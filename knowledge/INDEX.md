@@ -9,6 +9,10 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [The author's e-mail in the draft is intentional](author-email-in-draft.md) — before removing personal data from the repository, or when editing the draft's author block
 - [The author keeps the protocol small](author-prefers-small-protocol.md) — before recommending a new command, member, rule or mechanism to the author, and when fixing a finding: prefer removing rules
 
+## Repository
+
+- [Signed commits and tags from Claude Code](signed-commits.md) — before committing, tagging or pushing; when GPG signing fails
+
 ## Protocol specification
 
 - [Freesia's threat model and settled security decisions](threat-model.md) — before judging a risk, ranking review findings or proposing any security change: lists what the author has rejected

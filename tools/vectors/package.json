@@ -1,0 +1,9 @@
+{
+  "name": "freesia-vectors-check",
+  "private": true,
+  "description": "Checks the Freesia test vectors with libsodium-wrappers, the library the PWA uses",
+  "license": "MIT",
+  "dependencies": {
+    "libsodium-wrappers": "0.8.4"
+  }
+}

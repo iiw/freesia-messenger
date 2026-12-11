@@ -1,0 +1,47 @@
+# Freesia: repository layout
+
+Freesia is a monorepo. Each component lives in its own folder with its own stack and build.
+
+```
+landing/            project landing page
+clients/            all clients of the Freesia protocol, one folder each
+  freesia-pwa/      PWA client
+  freesia-desktop/  desktop client (planned)
+  freesia-cli/      console client (first version in plan stage 3, full client in stage 12)
+server/             Freesia server and its Docker Compose deployment
+tools/              developer tools: vectors/ makes and checks the test vectors (added after the first tag)
+spec/               the protocol specification (an Internet-Draft) and its test vectors: all an independent implementation needs
+docs/               project documentation: architecture of our server, repository layout, related projects
+freesia-plan.md     implementation plan: protocol, server, client, admin API
+README.md           project overview and philosophy
+CLAUDE.md           instructions for Claude Code, including the self-review rules
+knowledge/          knowledge base written by Claude Code during work; INDEX.md is its index
+LICENSE             MIT license for the whole repository
+```
+
+| Folder | Contents | Stack |
+|---|---|---|
+| `landing/` | Project landing page | Next.js |
+| `clients/freesia-pwa/` | Messenger PWA client. Served from static hosting, separately from the server (see [architecture.md](architecture.md), section 1) | Plain JS, HTML, CSS; Oat components vendored into the folder |
+| `clients/freesia-desktop/` | Desktop client (planned) | Not chosen yet |
+| `clients/freesia-cli/` | Console client, a full client next to the PWA. Its first version is built in plan stage 3 to test the protocol, the full version in stage 12 | Go |
+| `spec/` | The protocol specification, an Internet-Draft: source `draft-buzanov-freesia.md` and its renderings `draft-buzanov-freesia.txt` and `draft-buzanov-freesia.html`; the test vectors `test-vectors.json`. The only normative description of the protocol, and all an independent implementation needs | Markdown (kramdown-rfc), JSON |
+| `docs/` | Project documentation: the architecture of our server, the repository layout, related projects | Markdown |
+| `server/` | Everything server-side from the [Freesia plan](../freesia-plan.md): message server, admin API. A Modulith monolith; its internals are described in [architecture.md](architecture.md). Anyone can host a server from here with Docker Compose | Go, PostgreSQL, Docker Compose |
+| `tools/vectors/` | The generator of the test vectors and three independent checkers, with `check.sh` that reruns them all. Added in the commit after the tag `draft-buzanov-freesia-00`, since the first commit holds documents only | Python, Node.js, Go |
+| `knowledge/` | Knowledge base that Claude Code keeps while working on the project: one file per piece of knowledge, indexed in `INDEX.md` (rules in [CLAUDE.md](../CLAUDE.md)). Public like the rest of the repository: no secrets or personal data | Markdown |
+
+Every new client gets its own folder under `clients/` and is self-contained: it shares no code with other clients or with the server, and the PWA folder is deployed as is. All clients speak the same protocol, specified in [draft-buzanov-freesia.md](../spec/draft-buzanov-freesia.md), and must pass the same test vectors ([test-vectors.json](../spec/test-vectors.json), appendix A of the draft).
+
+## Rendering the specification
+
+The draft is written in Markdown for [kramdown-rfc](https://github.com/cabo/kramdown-rfc) and rendered with [xml2rfc](https://github.com/ietf-tools/xml2rfc). After every change to `draft-buzanov-freesia.md`, render it again and commit the `.txt` and `.html` files together with the source:
+
+```
+cd spec
+kramdown-rfc draft-buzanov-freesia.md > draft-buzanov-freesia.xml
+xml2rfc --text --html draft-buzanov-freesia.xml
+rm draft-buzanov-freesia.xml
+```
+
+The rendering must finish without warnings. The intermediate `.xml` file is not kept: it can always be made again from the source, and it is what gets uploaded when the draft is submitted to the IETF Datatracker.

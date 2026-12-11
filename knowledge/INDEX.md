@@ -12,6 +12,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 ## Repository
 
 - [Signed commits and tags from Claude Code](signed-commits.md) — before committing, tagging or pushing; when GPG signing fails
+- [A logo with a painted "transparent" checkerboard](painted-checkerboard-logo/README.md) — when an image looks transparent but is a JPEG, or before putting a new logo or picture into the README
 
 ## Protocol specification
 

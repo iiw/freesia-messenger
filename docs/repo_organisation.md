@@ -26,7 +26,7 @@ LICENSE             MIT license for the whole repository
 | `clients/freesia-desktop/` | Desktop client (planned) | Not chosen yet |
 | `clients/freesia-cli/` | Console client, a full client next to the PWA. Its first version is built in plan stage 3 to test the protocol, the full version in stage 12 | Go |
 | `spec/` | The protocol specification, an Internet-Draft: source `draft-buzanov-freesia.md` and its renderings `draft-buzanov-freesia.txt` and `draft-buzanov-freesia.html`; the test vectors `test-vectors.json`. The only normative description of the protocol, and all an independent implementation needs | Markdown (kramdown-rfc), JSON |
-| `docs/` | Project documentation: the architecture of our server, the repository layout, related projects | Markdown |
+| `docs/` | Project documentation: the architecture of our server, the repository layout, related projects; `images/` holds the project logo used by the README | Markdown, PNG |
 | `server/` | Everything server-side from the [Freesia plan](../freesia-plan.md): message server, admin API. A Modulith monolith; its internals are described in [architecture.md](architecture.md). Anyone can host a server from here with Docker Compose | Go, PostgreSQL, Docker Compose |
 | `tools/vectors/` | The generator of the test vectors and three independent checkers, with `check.sh` that reruns them all. Added in the commit after the tag `draft-buzanov-freesia-00`, since the first commit holds documents only | Python, Node.js, Go |
 | `knowledge/` | Knowledge base that Claude Code keeps while working on the project: one file per piece of knowledge, indexed in `INDEX.md` (rules in [CLAUDE.md](../CLAUDE.md)). Public like the rest of the repository: no secrets or personal data | Markdown |

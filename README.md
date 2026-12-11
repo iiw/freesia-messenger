@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/freesia-logo.png" alt="Freesia logo: a bouquet of white freesias" width="220"></p>
+
 # Freesia Messenger
 
 An end-to-end encrypted messenger built on cyber-libertarian principles.

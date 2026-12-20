@@ -33,4 +33,4 @@ Fix in the branch, then build the squash again. Use `git merge --squash` on `mai
 
 ## Source
 
-Squash of `feature/server-and-clients` into `main`, 2026-12-20. The author: «выполни все проверки, даже если там скачивание пакетов требуется, сделай селф ревью коммита по приватности».
+Squash of `feature/server-and-clients` into `main`, 2026-12-20. The author: "run all the checks, even if they need packages downloaded, and self-review the commit for privacy".

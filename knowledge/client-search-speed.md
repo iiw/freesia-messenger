@@ -28,7 +28,7 @@ The console client keeps every message in memory, so its scan costs little; an i
 
 ## Decision
 
-No trigram index for now (the author, 2026-12-14: «то есть поиск сейчас и так быстро работает без триграм? тогда надо починить 1 вариант»). The search still checks every text, but since PWA 138 it reads them from index keys, not whole messages (the author, 2026-12-18, on whole-history reads: «не только этот но и другие которые могут быть связаны с прочтением всей истории по всем чатам за раз»). The PWA.s search keeps the full scan, sorts every match newest first, returns the true count and 200 at a time (`after` goes on past the last message shown); the measurement says the scan is fast enough up to tens of thousands of messages. Cheaper steps come first: read in `getAll()` batches instead of a cursor (about twice as fast). Measure on an iPhone with a large chat ([bulk-messages](bulk-messages/README.md)) before adding an index.
+No trigram index for now (the author, 2026-12-14: "so search is already fast without trigrams? then fix option 1"). The search still checks every text, but since PWA 138 it reads them from index keys, not whole messages (the author, 2026-12-18, on whole-history reads: "not only this one but also the others that may come from reading the whole history of all chats at once"). The PWA.s search keeps the full scan, sorts every match newest first, returns the true count and 200 at a time (`after` goes on past the last message shown); the measurement says the scan is fast enough up to tens of thousands of messages. Cheaper steps come first: read in `getAll()` batches instead of a cursor (about twice as fast). Measure on an iPhone with a large chat ([bulk-messages](bulk-messages/README.md)) before adding an index.
 
 ## How to repeat the measurement
 
@@ -42,4 +42,4 @@ Since PWA 138 (database version 4) search reads texts and file names from the ke
 
 ## Source
 
-The author's question «можно ли строить индекс для поиска по триграммам прямо в обоих клиентах?», after search showed only 200 results, 2026-12-14.
+The author's question "can a trigram search index be built right in both clients?", after search showed only 200 results, 2026-12-14.

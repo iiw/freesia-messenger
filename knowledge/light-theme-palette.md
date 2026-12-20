@@ -17,4 +17,4 @@
 
 **Rejected.** New neutral palettes not derived from the current one: the author preferred the current cream.
 
-**Source.** Author's words, 2026-12-18: «цвет фона немного желтит - предложи для светлой темы более естественный цвет, ближе к Бумаге»; then «больше всего нравится вариант как сейчас, от него отталкивайся и сделай градации менее желтые»; chose «ступень 1 - минус 25%»; after the emulator screenshots, «давай сделай ступень 2 и заново в эмуляторе покажи».
+**Source.** Author's words, 2026-12-18: "the background is a bit yellowish: suggest a more natural colour for the light theme, closer to Paper"; then "I like the current variant most: start from it and make the steps less yellow"; chose "step 1, minus 25%"; after the emulator screenshots, "make step 2 and show it in the emulator again".

@@ -5,7 +5,7 @@
 | [engine_zz_bulk.go](engine_zz_bulk.go) | Goes into a copy of `clients/freesia-cli/internal/engine/`: `SendBulk()` queues texts and sends them in batches, one sync per batch |
 | [main_zz_bulk.go](main_zz_bulk.go) | Goes into the root of the same copy: the `bulk CHAT N` command, which sends "Сообщение i из N" |
 
-**Situation.** The author asks for a long chat to test the client, for example «напиши в чат со мной 3000 сообщений». The messages come from a console-client test account that is already the author's contact; see the stand notes in the private repository.
+**Situation.** The author asks for a long chat to test the client, for example "write 3000 messages into the chat with me". The messages come from a console-client test account that is already the author's contact; see the stand notes in the private repository.
 
 **Essence.**
 
@@ -57,4 +57,4 @@ The check prints `3000 0`.
 
 **Pitfalls.** `grep -c "Alice (CLI): …"` finds 0 lines: the sender's own messages are printed as "Alice (CLI) (you): …".
 
-**Source.** The author's request of 2026-12-13, «напиши в чат со мной 3000 сообщений».
+**Source.** The author's request of 2026-12-13, "write 3000 messages into the chat with me".

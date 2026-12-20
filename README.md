@@ -4,6 +4,8 @@
 
 An end-to-end encrypted messenger built on cyber-libertarian principles.
 
+[Website](https://freesia-messenger.org) · [Web app](https://freesia-web.org)
+
 ## Philosophy
 
 Freedom online should not depend on anyone's permission or good behavior. It should rest on code that anyone can read and run.

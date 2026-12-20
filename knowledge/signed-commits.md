@@ -29,7 +29,7 @@ First publication of the repository, 2026-12-11. The author asked for commits si
 
 ## Branches before version 1
 
-CLAUDE.md says the author commits straight to `main` until version 1. For the large first commit of the server and the clients the author asked otherwise: "вообще в отдельной ветке лучше пока закоммить, не пушь" (2026-12-12). The work went to the branch `feature/server-and-clients` as signed commits (one per area: server, PWA, CLI, interop, docs, knowledge) and was not pushed. Before committing a large change, ask whether it goes to `main` or to a branch; never push unless asked.
+CLAUDE.md says the author commits straight to `main` until version 1. For the large first commit of the server and the clients the author asked otherwise: "actually, better commit in a separate branch for now, don't push" (2026-12-12). The work went to the branch `feature/server-and-clients` as signed commits (one per area: server, PWA, CLI, interop, docs, knowledge) and was not pushed. Before committing a large change, ask whether it goes to `main` or to a branch; never push unless asked.
 
 How such a branch reaches `main` (the author's plan for the refactoring, 2026-12-12): when the work is done, squash all local commits of the branch into one signed commit, switch to `main`, cherry-pick that commit, and push only it, so `main` gets one commit with the code:
 
@@ -45,4 +45,4 @@ git push origin main             # only when the author has asked for it
 
 The squash of 2026-12-20 used `git merge --squash` instead of `reset --soft`: on `main`, `git merge --squash feature/server-and-clients` and `git commit -S`. It gives the same tree, and the branch is left untouched as a local backup (the author's wish). Compare `git rev-parse 'main^{tree}'` with the branch's tree. Before the push, check the commit as in [privacy-review-before-push.md](privacy-review-before-push.md).
 
-While the server and clients are unpublished (until that push), the author allows bug fixes and refactoring to land together, and there is no compatibility to keep with old stored state or old APIs: "код приложений пока не пушился и не публиковался, поэтому все изменения можно вносить вместе" (2026-12-12).
+Until that push the author allowed bug fixes and refactoring to land together, with no compatibility to keep with old stored state or old APIs: "the applications' code has not been pushed or published yet, so all changes can land together" (2026-12-12). That ended on 2026-12-20: version 1 (server, PWA, console client) went to `main` as the signed commit 9c01c04, and freesia-web.org serves the PWA from it. From then on a change may meet real users' stored data and devices, so ask the author before breaking compatibility (my inference, not yet the author's words); new work goes into `feature/<name>` branches (CLAUDE.md), and the old branch `feature/server-and-clients` stays local and is never pushed: the author does not want its history public.

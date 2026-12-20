@@ -5,6 +5,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 ## Working with the author
 
 - [Ask questions as a numbered list](questions-as-numbered-list.md) — before asking the author anything: design choices, unclear requirements
+- [The author's words go into the repository in English](quotes-in-english.md) — before quoting the author in knowledge, the plan or a commit message
 - [README and public texts: writing style](readme-writing-style.md) — before writing or editing README.md or other public texts about Freesia
 - [The author's e-mail in the draft is intentional](author-email-in-draft.md) — before removing personal data from the repository, or when editing the draft's author block or the landing's contact page
 - [The author keeps the protocol small](author-prefers-small-protocol.md) — before recommending a new command, member, rule or mechanism to the author, and when fixing a finding: prefer removing rules
@@ -49,7 +50,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [Trying the PWA on a phone over the local network](pwa-on-phone-over-lan/README.md) — when the author wants to see the client on a phone, deploy or update the test stand (the PWA or the landing page), or a page on a LAN address says "Missing: OPFS"
 - [A frozen PWA page: finding the loop](frozen-pwa-page.md) — when a click in the PWA leaves the browser pane timing out with the pane in view, or a screen re-renders itself from an event listener
 - [Service worker caches belong to the origin](service-worker-caches-per-origin.md) — before changing install or activate in sw.js, or adding a service worker registration
-- [Settled client UI decisions](settled-client-ui-decisions.md) — when the author asks for «десктоп версия»; before proposing a new prompt, permission request, onboarding step or shortcut list in a client, or changing client defaults such as notifications or automatic file downloads; before changing what a push notification says; before proposing an export of all chats; before deleting local data of a left group or hidden chat
+- [Settled client UI decisions](settled-client-ui-decisions.md) — when the author asks for "desktop version"; before proposing a new prompt, permission request, onboarding step or shortcut list in a client, or changing client defaults such as notifications or automatic file downloads; before changing what a push notification says; before proposing an export of all chats; before deleting local data of a left group or hidden chat
 - [A push for one's own message: `here` was never sent](push-own-message-here.md) — when a device gets a push for its own message or while the app is open, or before changing when the PWA sends `here`, or when the PWA test suite hangs after a change to push or the service worker
 - [ZIP files of history exports: writing and checking them](zip-history-exports.md) — before changing how a client writes or reads a history ZIP, or when one client cannot read the other's
 - [Checking the PWA's own QR encoder and decoder](qr-codec-testing.md) — before changing js/qr/, or when a QR code does not scan; to check our codes against the browser's BarcodeDetector

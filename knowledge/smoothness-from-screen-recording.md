@@ -29,4 +29,4 @@ Read the PNGs with Read, then match each gap against them: was the screen moving
 
 The gaps in that recording were the lock screen, app switching and moments when the screen was still.
 
-**Source.** The author's recording, sent with «впечатляет, зацени плавность», 2026-12-13.
+**Source.** The author's recording, sent with "impressive, look at the smoothness", 2026-12-13.

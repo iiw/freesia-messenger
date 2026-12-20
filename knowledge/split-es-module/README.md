@@ -47,4 +47,4 @@
 - ESLint `no-undef`: a third-party package, not to be run.
 - Moving by hand with an editor: the first try left the JSDoc of `h()` on top of `SPRITE`.
 
-**Source.** The refactoring of the overnight code, 2026-12-13 (commit "refactor(pwa): split the chat screen and the DOM helpers into modules"). The author asked to «пройтись рефакторингом по коду написанному за ночь».
+**Source.** The refactoring of the overnight code, 2026-12-13 (commit "refactor(pwa): split the chat screen and the DOM helpers into modules"). The author asked to "go over the code written overnight with a refactoring".

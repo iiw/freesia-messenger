@@ -25,4 +25,4 @@ The landing page (`landing/public/shots/`, `landing/lib/terminal.js`) needs new 
 
 ## Source
 
-Landing page rework, 2026-12-19: the author asked for PWA screenshots and console examples («Нужно добавить скриншоты PWA, примеры консольных команд»).
+Landing page rework, 2026-12-19: the author asked for PWA screenshots and console examples ("PWA screenshots and examples of console commands need to be added").

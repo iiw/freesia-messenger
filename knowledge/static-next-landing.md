@@ -75,8 +75,8 @@ Changing `landing/` (Next.js 16, App Router): its build, its languages, or what 
 
 ## Source
 
-The clients' page and the three buttons, 2026-12-20: the author's «в наборе кнопок надо первым пунктом поставить Clients… Сделай полноценную страницу с клиентами но без скриншотов, максимально компактную».
+The clients' page and the three buttons, 2026-12-20: the author's "in the set of buttons, put Clients first… Make a full page with the clients but without screenshots, as compact as possible".
 
-The second rework, 2026-12-20 (the two phones, the page's parts in the top bar, the figure with a real frame, the counts, the link checks): the author's «посиди и подумай как сделать лендинг лучше и интереснее, и сделай».
+The second rework, 2026-12-20 (the two phones, the page's parts in the top bar, the figure with a real frame, the counts, the link checks): the author's "sit and think how to make the landing better and more interesting, and do it".
 
-Landing page, 2026-12-19, `landing/`. The author's request: «лэндинг в этой же ветке, на актуальном next.js, минималистичный, в цветах PWA… каждая страница была закеширована, локализации как в PWA и автоматические».
+Landing page, 2026-12-19, `landing/`. The author's request: "the landing in this same branch, on current Next.js, minimalist, in the PWA's colours… every page cached, translations as in the PWA and automatic".

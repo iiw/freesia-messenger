@@ -10,6 +10,6 @@ CLAUDE.md forbids committing personal information. The author's own contact addr
 
 ## Source
 
-The landing page: the author, 2026-12-19: «страницу contact author с моим именем и имейл», and «ссылку contact author только в футере» (the top bar has only the name and GitHub).
+The landing page: the author, 2026-12-19: "a contact author page with my name and e-mail", and "the contact author link only in the footer" (the top bar has only the name and GitHub).
 
 The author's answer to the question about the draft's author block, 2026-12-10 (translated): "The name is right, the e-mail is …".

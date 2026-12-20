@@ -66,5 +66,5 @@ How to verify: send a 1 MiB `put` as one frame at 8 KB/s from a raw client again
 
 Way out: count the reader's progress like the writer's (skip Pings while a frame arrives and progressed within the interval), and send long records in fragments (`Conn.Writer` and chunks).
 
-Decided by the author (2026-12-18), not fixed: «мне не нужна передача файлов на скорости ниже этой» (about 93 kbit/s), and the console client stays as it is. A fix would need the server, the PWA and the draft: the PWA's own probe (a `get` after 30 s of silence, lost 45 s later) cuts its upload at about 75 s, as the draft's Keepalive section says. Do not report it again as a finding.
+Decided by the author (2026-12-18), not fixed: "I do not need file transfer at speeds below this" (about 93 kbit/s), and the console client stays as it is. A fix would need the server, the PWA and the draft: the PWA's own probe (a `get` after 30 s of silence, lost 45 s later) cuts its upload at about 75 s, as the draft's Keepalive section says. Do not report it again as a finding.
 

@@ -41,4 +41,4 @@ adb forward tcp:9333 localabstract:chrome_devtools_remote   # Chrome DevTools pr
 
 **Not testable there:** a real slow link (`adb emu network speed` barely throttles), real jank, Doze timing of a real phone, scanning a QR through the camera by hand.
 
-**Source.** Side session "Android: проверить PWA 125 на эмуляторе", 2026-12-18; report with screenshots in the session's notes (`android-emulator-pwa125-report.md`).
+**Source.** Side session "Android: check PWA 125 on the emulator", 2026-12-18; report with screenshots in the session's notes (`android-emulator-pwa125-report.md`).

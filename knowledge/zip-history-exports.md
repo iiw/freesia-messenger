@@ -26,4 +26,4 @@
 - To test a spoiled CRC, write a correct ZIP and then change a byte of the entry's data in the output. `writeZip` computes the CRC from the data, so it cannot write a wrong one. `test/archives.test.js` finds the bytes by searching for a known content.
 - The console client keeps no copy of files it sent (it sends them from their path), so its export or deleted-chat archive holds only the files it downloaded. The PWA keeps a sent file under `file/<id>` from the upload, so its export includes those.
 
-**Source.** Files in history exports and deleted chats kept as archives, 2026-12-14. The author answered «добавить» to adding downloaded files to exports (plan 3.8, point 1).
+**Source.** Files in history exports and deleted chats kept as archives, 2026-12-14. The author answered "add" to adding downloaded files to exports (plan 3.8, point 1).

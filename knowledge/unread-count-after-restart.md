@@ -15,7 +15,7 @@ Messages that came while the PWA was closed showed no unread count in the chat l
 
 ## Settled: no syncing of read positions
 
-The author asked whether the server could keep a timestamp of the last message read, and after the options (plaintext on the server: against the draft; an encrypted `read` number in the blob's chat entry: allowed, at a cost) decided on 2026-12-15: «оставляем текущую реализацию, разные клиенты раздельно показывают свои непрочитанные, без синхронизации на сервере». Recorded in `freesia-plan.md`, section 9. Do not propose it again.
+The author asked whether the server could keep a timestamp of the last message read, and after the options (plaintext on the server: against the draft; an encrypted `read` number in the blob's chat entry: allowed, at a cost) decided on 2026-12-15: "we keep the current implementation: different clients show their unread counts separately, without syncing on the server". Recorded in `freesia-plan.md`, section 9. Do not propose it again.
 
 ## How to reproduce and verify
 

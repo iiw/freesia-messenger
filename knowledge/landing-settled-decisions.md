@@ -8,17 +8,17 @@ Adding, removing or moving a button, a link or a page of `landing/`, or writing 
 
 Each was made by the author; do not reopen one without a new reason.
 
-- **The buttons under the hero** (2026-12-20): "Clients" first, then "Get Server", then the specification. The author: «в наборе кнопок надо первым пунктом поставить Clients, который ведет на отдельную страницу лендинга… Второй кнопкой должно быть Get Server, тоже ведет на гитхаб, в раздел релизы».
+- **The buttons under the hero** (2026-12-20): "Clients" first, then "Get Server", then the specification. The author: "in the set of buttons, put Clients first, leading to a separate page of the landing… The second button must be Get Server, also leading to GitHub, to the releases section".
   - The label on the page is "Get the server". That wording is mine: the page writes sentence case and full phrases ("Read the specification"). The author named the button "Get Server".
   - The same three buttons close the main page, in the order of "Three ways to use Freesia" (use, host, write). That placement is mine too.
-  - In translation the first button says "client apps" in eleven languages and the second "download the server" in all but two: the audits' findings, not the author's words ([landing-tools](landing-tools/README.md), "New text in 19 languages"). The Russian labels are «Клиенты» and «Скачать сервер»: «клиенты» is the word of the author's own message, and «Скачать сервер» the author had not seen as of 2026-12-20.
-- **No "Read the code" button** (2026-12-20): «Read the code кнопку нужно убрать с лэндинга, она дублирует функционал». The GitHub button of the top bar does that job. Do not bring back a second link to the repository's front page among the buttons.
-- **The clients page** (2026-12-20), `/<code>/clients/`: «PWA — ведет на freesia-web.org, CLI — ведет на github, и прочее будет добавляться… полноценную страницу с клиентами но без скриншотов, максимально компактную».
+  - In translation the first button says "client apps" in eleven languages and the second "download the server" in all but two: the audits' findings, not the author's words ([landing-tools](landing-tools/README.md), "New text in 19 languages"). The Russian labels are «Клиенты» ("Clients") and «Скачать сервер» ("Download the server"): «клиенты» is the word of the author's own message, and «Скачать сервер» the author had not seen as of 2026-12-20.
+- **No "Read the code" button** (2026-12-20): "the Read the code button must go from the landing, it duplicates functionality". The GitHub button of the top bar does that job. Do not bring back a second link to the repository's front page among the buttons.
+- **The clients page** (2026-12-20), `/<code>/clients/`: "PWA leads to freesia-web.org, CLI leads to GitHub, and others will be added… a full page with the clients but without screenshots, as compact as possible".
   - A card per client, no pictures, two sentences each. A new client is a new card (the landing's README, "The clients' page").
 - **Where the project's own copy of the web app lives**: `https://freesia-web.org/` (the author, 2026-12-20). It is written once, as `WEB_APP` in `landing/lib/links.js`. On that day the name did not resolve yet, and the repository had no release: both links lead nowhere until the author publishes them.
-- **GitHub in the top bar and the footer, with its logo** (2026-12-19): «в футере и хедере ссылки на гитхаб с лого как это принято на технологических лэндингах».
-- **The author's page** (2026-12-19) holds the author's name and e-mail, and its link stands in the footer only: «страницу contact author с моим именем и имейл», then «ссылку contact author только в футере». The e-mail is allowed there: [author-email-in-draft.md](author-email-in-draft.md).
-- **Phone and computer** (2026-12-19): «дизайн лендинга должен быть респонсивный, ну или хотя бы выглядеть норм и на телефоне и на компьютере». Look at every change at phone and computer widths before showing it.
+- **GitHub in the top bar and the footer, with its logo** (2026-12-19): "links to GitHub with the logo in the footer and the header, as is usual on technology landing pages".
+- **The author's page** (2026-12-19) holds the author's name and e-mail, and its link stands in the footer only: "a contact author page with my name and e-mail", then "the contact author link only in the footer". The e-mail is allowed there: [author-email-in-draft.md](author-email-in-draft.md).
+- **Phone and computer** (2026-12-19): "the landing's design must be responsive, or at least look fine on both a phone and a computer". Look at every change at phone and computer widths before showing it.
 
 ## Pitfalls
 

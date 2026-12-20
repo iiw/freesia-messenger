@@ -22,4 +22,4 @@ A `head` below n is impossible for an honest server in the same generation (the 
 
 ## Source
 
-The author's answers, 2026-12-12: «1. выбрал бы» (process the record) and «не вижу конфликта, запись все равно должна показаться» (no draft change).
+The author's answers, 2026-12-12: "I would choose 1" (process the record) and "I see no conflict, the record must be shown anyway" (no draft change).

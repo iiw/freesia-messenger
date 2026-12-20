@@ -116,4 +116,4 @@ The key in the figure moves with the scroll ([static-next-landing.md](../static-
 
 ## Source
 
-The landing's second rework, 2026-12-20 (the author: «посиди и подумай как сделать лендинг лучше и интереснее, и сделай»): the figure with a real frame, the sizes, the link checks; the three audits and the code review of the same day.
+The landing's second rework, 2026-12-20 (the author: "sit and think how to make the landing better and more interesting, and do it"): the figure with a real frame, the sizes, the link checks; the three audits and the code review of the same day.

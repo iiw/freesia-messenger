@@ -24,4 +24,4 @@ To see it in the browser pane: let a new version wait (raise `VERSION`, `registr
 
 ## Source
 
-PWA audit follow-up, bug 1, 2026-12-14. The self-activation: review round 12, 2026-12-18; the author: «поправь поведение».
+PWA audit follow-up, bug 1, 2026-12-14. The self-activation: review round 12, 2026-12-18; the author: "fix the behaviour".

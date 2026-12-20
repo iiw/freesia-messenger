@@ -24,8 +24,8 @@ Rules about time and ownership made the attack narrower and the rule longer,
 and never closed it. Only data that the user alone can write would do.
 
 **Not added: a member in the account blob** ("continued by"). Offered to the
-author on 2026-12-17, who doubted it: «насчет этого не уверен, противоречит
-философии» ([The author keeps the protocol small](author-prefers-small-protocol.md)).
+author on 2026-12-17, who doubted it: "not sure about this, it contradicts
+the philosophy" ([The author keeps the protocol small](author-prefers-small-protocol.md)).
 So the other devices stay unaware, and can still write to the old group. Do not
 propose the member again unless the author raises it.
 

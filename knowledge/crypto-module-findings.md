@@ -48,5 +48,5 @@ for the callers; the draft's sections on tags and Privacy Considerations.
 
 ## Source
 
-The author pasted an outside review of `crypto.js` on 2026-12-18 with «исправь то что посчитаешь критичным»;
+The author pasted an outside review of `crypto.js` on 2026-12-18 with "fix what you consider critical";
 nothing was judged critical.

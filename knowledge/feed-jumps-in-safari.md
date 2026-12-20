@@ -27,4 +27,4 @@ const nextFrame = target.getBoundingClientRect().top; // equals `before`
 ```
 2026-12-14: before 354, same task 747, next frame 354.
 
-**Source.** The author's screen recording of 2026-12-14: «сообщение перескакивает».
+**Source.** The author's screen recording of 2026-12-14: "the message jumps".

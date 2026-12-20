@@ -12,7 +12,7 @@ Editing `README.md` or any other public text about Freesia: the philosophy, the 
 - The README philosophy has grown past one A4 page (about 840 words). The author accepted this, so do not trim it unasked.
 - Claim no more than the README and the draft say. A fresh reviewer of the landing page (2026-12-19) found a short "the server sees" list (the draft's Privacy Considerations also list which boxes a connection uses, and push shows which chats share a device), "words that cannot be turned against you" (the README says only "proof": a contact can still quote you), "nothing a quantum computer breaks" for the whole system (HTTPS and push use public keys), and "an IETF Internet-Draft" (the README says "written as"). Take wordings from the README and check each claim there before publishing.
 
-- The landing text of 2026-12-19 (commit 324760f: plain sentences, one fact each, a contrast with other messengers stated without naming them) is the model the author approved: «лэндинг теперь мне нравится и написан хорошо, продолжай в том же духе».
+- The landing text of 2026-12-19 (commit 324760f: plain sentences, one fact each, a contrast with other messengers stated without naming them) is the model the author approved: "I like the landing now and it is well written, keep it up".
 - Name a known idea by its usual technical term rather than describing it: the author replaced the card title "Servers stay apart" with "No federation".
 - To show what sets Freesia apart, compare with other messengers in general words ("Some popular messengers…", "Most messengers…"), each claim true of well-known ones (Telegram's secret chats, photo compression, history kept only on the phone), and keep naming competitors to docs/related_projects.md (a choice made on 2026-12-19 without asking the author: a named claim goes stale as other apps change).
 
@@ -24,7 +24,7 @@ Editing `README.md` or any other public text about Freesia: the philosophy, the 
   - "any static host": it must serve HTTPS, on an origin of its own.
   - "No federation" text: say that every member connects to the chat's server directly, and that chats do not move to a new server.
 - Push notifications: say that they are empty, so Apple and Google learn only when a message arrives for a device, not which chat or what it says (server/README.md, "Push notifications"). The author asked for this on 2026-12-19, after "Push notifications tell Apple and Google when a message arrives" read as if they knew more.
-- "Contact the author": in every language the word for the author of a work, never "developer" or "creator", even where translators find "author" ambiguous; if needed, "Freesia's author". The author: «я бы указал именно с "автором" связаться, а не с разработчиком и не писателем».
+- "Contact the author": in every language the word for the author of a work, never "developer" or "creator", even where translators find "author" ambiguous; if needed, "Freesia's author". The author: "I would say contact the 'author', not the developer and not the writer".
 
 - Claims the fact-check of the second rework (2026-12-20) found overstated; don't bring them back:
   - "files freed from the phone come back with a tap": only while the server still has them. The app frees only files the server still holds, but then that copy is the only one, and any participant of a direct chat can delete the chat on the server. Say "a tap downloads one again while it is still there".

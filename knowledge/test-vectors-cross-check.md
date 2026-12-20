@@ -42,4 +42,4 @@ Fixed inputs tell one story: Alice (master secret 00..3f) has direct chats with 
 
 ## Source
 
-Writing the draft and its vectors, 2026-12-10. The tools moved from a session scratchpad into `tools/vectors/` the same day, on the author's answer "да, после тега добавить в репозиторий" (yes, add them to the repository after the tag).
+Writing the draft and its vectors, 2026-12-10. The tools moved from a session scratchpad into `tools/vectors/` the same day, on the author's answer "yes, add them to the repository after the tag" (yes, add them to the repository after the tag).

@@ -242,4 +242,4 @@ Two fresh readers of the eighteenth round's fixes (8 and 12 minutes) found each 
 
 ## Source
 
-The author's request: «запусти для сервера, CLI и PWA независимых агентов на каждый - сделать селф ревью кода с целью проверить готово ли к мержу, нет ли критических багов», 2026-12-15. For the draft itself see [spec-review-with-fresh-agents.md](spec-review-with-fresh-agents.md).
+The author's request: "start an independent agent for each of the server, the CLI and the PWA to self-review the code: is it ready to merge, are there critical bugs", 2026-12-15. For the draft itself see [spec-review-with-fresh-agents.md](spec-review-with-fresh-agents.md).

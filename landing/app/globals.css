@@ -1,0 +1,429 @@
+/* The PWA's palette (clients/freesia-pwa/css), light and dark by the system */
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#FAF9F5, #0F140E);
+  --foreground: light-dark(#262B22, #ECE8DA);
+  --card: light-dark(#FFFEFC, #161C15);
+  --muted-foreground: light-dark(#686C5E, #A6AB99);
+  --secondary: light-dark(#F0EEE7, #1E251C);
+  --border: light-dark(#E4E1D7, #2A3227);
+  --primary: light-dark(#3B7228, #A3CF72);
+  --primary-foreground: light-dark(#FFFFFF, #132008);
+  --throat: light-dark(#F4D36A, #E5C55C);
+  --bullet: light-dark(#9A7410, #E5C55C); /* the throat's yellow, dark enough to see on cream */
+  /* message bubbles as in the PWA: someone else's and the user's own */
+  --bubble-in: light-dark(#EDEBE4, #1E251C);
+  --bubble-own: light-dark(#E2EDCB, #2A3B1F);
+  --radius: 1rem;
+  --measure: 44rem;
+  --wide: 64rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: var(--primary); text-underline-offset: 0.2em; }
+a:focus-visible, .button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+h1, h2, h3 { line-height: 1.25; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.5rem; letter-spacing: -0.01em; }
+h3 { font-size: 1.0625rem; }
+p, li { text-wrap: pretty; }
+p { margin: 0; }
+.lead, .tagline { text-wrap: balance; }
+
+.hero, main, footer {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding-inline: 1.5rem;
+}
+
+.hero {
+  padding-block: 2.5rem 3.5rem;
+  text-align: center;
+  display: grid; gap: 3rem; justify-items: center;
+}
+/* the width is set: an item that a grid does not stretch is never narrower
+   than its longest unbreakable run, whatever the column */
+.pitch { width: 100%; max-width: var(--measure); min-width: 0; }
+/* text keeps a readable line inside the wider page */
+section > :is(h2, p, .limits, blockquote, h3), figcaption, .pair > div { max-width: var(--measure); }
+.hero .mark { display: block; margin: 0 auto 1rem; }
+.hero h1 { font-size: 2.75rem; letter-spacing: -0.02em; }
+.tagline { margin-top: 0.5rem; color: var(--muted-foreground); }
+.lead { margin: 2rem auto 0; max-width: 34rem; font-size: 1.375rem; line-height: 1.45; }
+.platforms { margin: 1.75rem auto 0; max-width: 30rem; color: var(--muted-foreground); font-size: 0.9375rem; text-wrap: balance; }
+.actions.start { justify-content: flex-start; margin-top: 0.25rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin-top: 2.25rem; }
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  text-decoration: none;
+  font-weight: 500;
+}
+.button:hover { background: var(--secondary); }
+.button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.button.primary:hover { filter: brightness(1.08); }
+
+section {
+  padding-block: 3rem;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 1.25rem;
+}
+/* a grid's own column is as wide as the longest run its items cannot break
+   (a Japanese phrase, a Korean word), even when that is wider than the grid;
+   a set column keeps the grid's width, and the run breaks inside instead */
+section, .hero, .ledger ul, .limits, .foot, .pick, .ways-to-write, .ways-to-write > div,
+.apart li, .stop, .way figcaption, .how li, .pair > div, figure { grid-template-columns: minmax(0, 1fr); }
+.intro { color: var(--muted-foreground); }
+section.follows { border-top: 0; padding-top: 0.5rem; }
+.thesis { font-size: 1.1875rem; }
+
+.grid, .steps, .limits, .langs { list-style: none; margin: 0; padding: 0; }
+
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); margin-top: 0.5rem; }
+.grid li { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+.grid p, .steps p { margin-top: 0.4rem; color: var(--muted-foreground); font-size: 1rem; }
+
+.ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 1rem; }
+.ledger > div { border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; background: var(--card); }
+.ledger > div:last-child { background: transparent; border-style: dashed; }
+.ledger ul { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.3rem; }
+.ledger li { padding-inline-start: 1.5rem; position: relative; }
+.ledger li::before { position: absolute; inset-inline-start: 0; font-weight: 600; }
+.ledger > div:first-child li::before { content: "●"; content: "●" / ""; color: var(--bullet); font-size: 0.7em; top: 0.35em; }
+.ledger > div:last-child li::before { content: "✕"; content: "✕" / ""; color: var(--primary); }
+
+.limits { display: grid; gap: 0.75rem; }
+.limits li { padding-inline-start: 1.25rem; position: relative; }
+.limits li::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 0.65em;
+  width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--bullet);
+}
+
+.steps { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); counter-reset: step; }
+.steps li { counter-increment: step; }
+.steps h3::before { content: counter(step) ". "; color: var(--primary); }
+
+footer { padding-block: 0 4rem; }
+.foot {
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  display: grid;
+  gap: 1.25rem;
+}
+/* lines of even length, not one word alone on the last */
+.langs { display: block; text-wrap: balance; }
+.langs li { display: inline-block; margin-block: 0.2rem; margin-inline-end: 1rem; }
+.langs a { color: var(--muted-foreground); text-decoration: none; }
+.langs a:hover { color: var(--foreground); text-decoration: underline; }
+.langs a[aria-current="page"] { color: var(--foreground); font-weight: 600; }
+
+.pick { max-width: 30rem; margin: 0 auto; padding: 5rem 1.5rem; text-align: center; display: grid; gap: 1.5rem; justify-items: center; }
+.pick .langs li { margin-inline: 0.5rem; }
+
+@media (max-width: 30rem) {
+  .hero { padding-block: 3rem 2.5rem; }
+  /* on a phone the buttons take the column's width, wherever they stand */
+  .actions, .actions.start { flex-direction: column; align-items: stretch; }
+  .actions a { text-align: center; }
+  .grid { gap: 0.75rem; }
+  .grid li { padding: 1rem; }
+  .hero h1 { font-size: 2.25rem; }
+  .lead { font-size: 1.1875rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .button { transition: background-color 120ms ease, filter 120ms ease; }
+}
+h2 { scroll-margin-top: 1.5rem; }
+
+.nowrap { white-space: nowrap; }
+
+/* the bar on top: the name home, GitHub on the other side */
+.topbar {
+  max-width: var(--wide); margin: 0 auto; padding: 1rem 1.5rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+.topbar a { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--foreground); text-decoration: none; font-weight: 600; }
+.topbar .brand { font-size: 1.125rem; letter-spacing: -0.01em; }
+.topbar .github { padding: 0.4rem 0.85rem; border: 1px solid var(--border); border-radius: 999px; font-weight: 500; font-size: 0.9375rem; }
+.topbar .github:hover { background: var(--secondary); }
+.topbar .icon, .icon.inline { fill: currentColor; flex: none; }
+/* the page's parts, on a wide screen only: those that do not fit on the
+   line wrap under it, out of sight ("clip": a list that hides its overflow
+   scrolls when the keyboard reaches a hidden link, and the bar is left
+   showing that link alone) */
+.topbar .sections { display: none; }
+@media (min-width: 62rem) {
+  .topbar .sections {
+    flex: 1; min-width: 0; height: 1.75rem; overflow: hidden; overflow: clip;
+    display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.75rem;
+    list-style: none; margin: 0; padding: 0;
+  }
+  /* with the keyboard on one of its links the list shows all of itself:
+     the whole ring, and the link that did not fit */
+  .topbar .sections:has(:focus-visible) { overflow: visible; }
+  .topbar .sections a { color: var(--muted-foreground); font-weight: 500; font-size: 0.9375rem; line-height: 1.75rem; white-space: nowrap; }
+  .topbar .sections a:hover { color: var(--foreground); }
+  /* Nastaliq is tall: a line of the usual height would cut it */
+  :lang(ur) .topbar .sections { height: 2.75rem; }
+  :lang(ur) .topbar .sections a { line-height: 2.75rem; }
+}
+.foot-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.foot-links a { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--foreground); font-weight: 500; }
+
+/* the pages beside the main one: the clients' and the author's */
+.clients, .contact { min-height: 60vh; }
+:is(.clients, .contact) h1 { font-size: clamp(1.5rem, 7vw, 2rem); letter-spacing: -0.02em; overflow-wrap: break-word; }
+:is(.clients, .contact) section { min-width: 0; border-top: 0; }
+.contact section > *, .clients h1 { max-width: var(--measure); }
+.ways-to-write { margin: 0; display: grid; gap: 1rem; }
+.ways-to-write > div { padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); display: grid; gap: 0.25rem; }
+.ways-to-write dt { display: flex; align-items: center; gap: 0.5rem; color: var(--muted-foreground); font-size: 0.9375rem; }
+.ways-to-write dd { margin: 0; font-size: 1.1875rem; overflow-wrap: break-word; }
+
+/* the clients: a card for each, side by side where there is room; a card's
+   button stands at its foot, whatever the length of the text above it */
+.client-list { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.client-list > li {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; row-gap: 0.6rem;
+  padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
+}
+.client-list h2 { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1875rem; letter-spacing: 0; overflow-wrap: anywhere; }
+.client-list h2 .icon { fill: var(--primary); }
+.client-list li > p:not(.actions) { color: var(--muted-foreground); font-size: 1rem; }
+/* where a client runs: names of systems, each in a pill */
+.where { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.where li { padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--secondary); color: var(--muted-foreground); font-size: 0.8125rem; }
+.client-list .actions { margin-top: 0.4rem; column-gap: 1.25rem; align-self: start; }
+/* side by side, the cards share their rows: the titles, the systems, the
+   text and the buttons stand in line, though one card's links take two lines */
+@supports (grid-template-rows: subgrid) {
+  .client-list > li { grid-row: span 4; grid-template-rows: subgrid; }
+}
+/* the second link stands beside the button, and under it in the middle on a phone */
+.client-list .actions a:not(.button) { align-self: center; }
+
+/* the cards of what sets Freesia apart: an icon over each */
+.apart li { display: grid; gap: 0.4rem; align-content: start; }
+.apart .icon { width: 2.25rem; height: 2.25rem; padding: 0.45rem; border-radius: 0.75rem; fill: var(--primary); background: var(--secondary); margin-bottom: 0.35rem; }
+.apart p { margin-top: 0; }
+
+/* screenshots of the PWA, framed like a phone's screen */
+.phone { display: block; width: min(100%, 16.5rem); margin-inline: auto; }
+.phone img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--border); border-radius: 1.75rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 18px 40px -18px rgb(0 0 0 / 0.35);
+}
+
+/* the hero's two screens: the chat list in front, a chat behind it */
+.duo { position: relative; width: min(100%, 22rem); aspect-ratio: 100 / 147; }
+.duo .phone { position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 64%; margin: 0; }
+.duo .behind .phone { inset-block: 0 auto; inset-inline: auto 0; }
+/* a wide screen: the text on one side, the app on the other, both in the first screen */
+@media (min-width: 62rem) {
+  .hero { grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; column-gap: 4rem; padding-block: 2.5rem 4.5rem; text-align: start; }
+  .hero .mark { margin-inline: 0; width: 5.5rem; height: 5.5rem; }
+  .hero h1 { font-size: 3.25rem; }
+  .hero :is(.lead, .platforms) { margin-inline: 0; }
+  .hero .actions { justify-content: flex-start; }
+  .duo { width: 25rem; }
+}
+
+/* "Also in the app": plainer than the cards above, an icon by each title */
+.also { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 1.75rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); }
+.also li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem 0.75rem; align-items: start; align-content: start; }
+.also .icon { grid-row: 1 / span 2; fill: var(--primary); margin-top: 0.1rem; }
+.also p { grid-column: 2; color: var(--muted-foreground); font-size: 1rem; }
+
+/* the sizes of the system: a number over what it counts */
+.sizes { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 1rem; }
+/* a long word (Russian "криптографических") is hyphenated in the narrow
+   column, a short one is not: six letters stay on each side, and Safari,
+   which has no limit on the word's length, gets the same from that */
+.sizes li { padding-inline-start: 1rem; border-inline-start: 2px solid var(--border); color: var(--muted-foreground); font-size: 0.9375rem; line-height: 1.4; text-wrap: balance; hyphens: auto; hyphenate-limit-chars: 12 6 6; -webkit-hyphenate-limit-before: 6; -webkit-hyphenate-limit-after: 6; }
+.sizes b { display: block; margin-bottom: 0.2rem; font-size: clamp(2rem, 6vw, 2.75rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: var(--primary); font-variant-numeric: tabular-nums; }
+@media (max-width: 40rem) {
+  .sizes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* one message on its way: a phone, the server, a phone; the key goes round
+   the server. One under another on a phone, the key's road at the side */
+.way { gap: 1rem; }
+.route { display: grid; grid-template-columns: minmax(0, 1fr) 2.25rem; row-gap: 0.4rem; max-width: 34rem; }
+.stop {
+  grid-column: 1; min-width: 0; min-height: 6.5rem; padding: 0.85rem 1rem 1rem;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
+  display: grid; gap: 0.75rem; align-content: space-between;
+}
+/* (text beside an icon in a flex row: "anywhere" lets the row be narrower than its longest word) */
+.stop h3 { display: flex; align-items: center; gap: 0.4rem; color: var(--muted-foreground); font-size: 0.9375rem; font-weight: 500; overflow-wrap: anywhere; }
+/* the message is the test vector's, English on every page: the plain face
+   and line, whatever the page's language sets for its own text */
+.route .bubble { justify-self: start; padding: 0.45rem 0.85rem; border-radius: 1.1rem; background: var(--bubble-in); font-family: system-ui, sans-serif; line-height: 1.6; }
+.route .bubble.mine { justify-self: end; background: var(--bubble-own); }
+.leg { grid-column: 1; justify-self: center; display: flex; }
+.leg .icon { fill: var(--muted-foreground); transform: rotate(90deg); }
+.bypass {
+  grid-column: 2; grid-row: 1 / span 5; position: relative; margin-block: 3.25rem;
+  border: 2px dashed var(--bullet); border-inline-start: 0;
+  border-start-end-radius: 1rem; border-end-end-radius: 1rem;
+}
+.bypass .icon {
+  position: absolute; inset-block-start: calc(50% - 1rem); inset-inline-end: -1rem;
+  width: 2rem; height: 2rem; padding: 0.3rem; border-radius: 50%;
+  background: var(--background); fill: var(--bullet);
+}
+.stop:not(.middle) { border-radius: 1.5rem; }
+.frame .sealed { color: #D9D5C7; overflow-wrap: normal; }
+/* on a phone the record shows its first lines and fades: all 297 bytes
+   would fill the screen */
+@media (max-width: 30rem) {
+  .frame { max-height: 17rem; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+}
+.legend { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--foreground); overflow-wrap: anywhere; }
+.legend .icon { fill: var(--bullet); margin-top: 0.15rem; }
+.way figcaption { display: grid; gap: 0.6rem; }
+@media (min-width: 60rem) {
+  .route { grid-template-columns: 11rem auto minmax(0, 1fr) auto 11rem; column-gap: 0.6rem; row-gap: 0; max-width: none; }
+  .stop, .leg { grid-column: auto; grid-row: 2; }
+  .leg { align-self: center; }
+  .leg .icon { transform: none; }
+  html[dir="rtl"] .leg .icon { transform: scaleX(-1); }
+  .bypass {
+    grid-column: 1 / -1; grid-row: 1; height: 2.5rem; margin: 0 5.5rem;
+    border: 2px dashed var(--bullet); border-block-end: 0; border-radius: 1rem 1rem 0 0;
+  }
+  .bypass .icon { inset-block-start: -1rem; inset-inline: calc(50% - 1rem) auto; }
+}
+/* the key goes from one phone to the other as the reader scrolls past, and
+   rests when they do: nothing on the page moves by itself. It is moved by
+   "translate", in units of its road's own size, so no frame costs a layout.
+   Where a browser has no scroll timelines the key stays in the middle */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .route { view-timeline: --road block; }
+    .bypass { container-type: size; }
+    /* a phone: the key keeps its place a little above the middle of the
+       screen while its road passes (3.25rem: where the road begins and ends;
+       "dvh": the screen as it is now, with Safari's bar or without) */
+    .bypass .icon { animation: key-down linear both; animation-timeline: --road; animation-range: cover calc(55dvh + 3.25rem) cover calc(100% - 45dvh - 3.25rem); }
+    /* a wide screen: it crosses while its road, the figure's top, rises
+       from the lower third of the screen to near the top */
+    @media (min-width: 60rem) {
+      .bypass .icon { animation-name: key-across; animation-range: cover 30dvh cover 85dvh; }
+    }
+  }
+}
+html[dir="rtl"] .bypass { --way: -1; }
+@keyframes key-down {
+  from { translate: 0 -50cqh; }
+  to { translate: 0 50cqh; }
+}
+@keyframes key-across {
+  from { translate: calc(var(--way, 1) * -50cqw) 0; }
+  to { translate: calc(var(--way, 1) * 50cqw) 0; }
+}
+
+/* three steps, each with its screen; one under another on a phone */
+.how { list-style: none; margin: 0.5rem 0 0; padding: 0; counter-reset: step; display: grid; gap: 3rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); }
+.how li { counter-increment: step; display: grid; grid-template-rows: auto 1fr auto; gap: 0.5rem; }
+.how h3::before { content: counter(step) ". "; color: var(--primary); }
+.how p { color: var(--muted-foreground); font-size: 1rem; }
+.how .phone { margin-top: 1rem; }
+
+/* text beside a screen; the screen goes under it on a phone */
+.pair { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 3rem; }
+.pair > div { display: grid; gap: 1.25rem; }
+@media (max-width: 44rem) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+blockquote { margin: 0; padding-inline-start: 1.25rem; border-inline-start: 3px solid var(--bullet); font-size: 1.1875rem; }
+/* the sentence the project stands on, in a larger hand */
+.creed { border-inline-start-width: 4px; font-size: clamp(1.3125rem, 1rem + 1.6vw, 1.75rem); line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+figure { margin: 0; display: grid; gap: 0.6rem; }
+figcaption { color: var(--muted-foreground); font-size: 0.9375rem; }
+h3.ways { margin-top: 1rem; }
+:not(pre) > code { font: 0.92em ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; padding: 0.05em 0.3em; border-radius: 0.3em; background: var(--secondary); white-space: nowrap; }
+
+/* a terminal: dark in both themes, lines wrap instead of scrolling */
+.term {
+  margin: 0; padding: 1rem 1.1rem; border-radius: 0.75rem;
+  background: #161C15; color: #D9D5C7; border: 1px solid light-dark(#161C15, #2A3227);
+  font: 0.8125rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; text-align: left;
+}
+.term .ps { color: #A3CF72; user-select: none; -webkit-user-select: none; }
+.term .cmd { color: #F4F1E6; font-weight: 600; }
+.term .err { color: #C9B27A; }
+.term .out { color: #B5B9A8; }
+
+/* Japanese breaks lines between phrases, not inside a word (where supported) */
+:lang(ja) { word-break: auto-phrase; line-break: strict; } /* no line starts with ー or a small kana, in Safari too */
+/* Korean breaks lines only between words, at spaces */
+:lang(ko) { word-break: keep-all; }
+
+/* Arabic script needs more room between lines */
+:lang(ar) :is(p, li), :lang(ur) :is(p, li) { line-height: 1.85; }
+
+/* a word longer than the line breaks instead of overflowing; German hyphenates its long compounds */
+h1, h2, h3, p, li, dt, dd, figcaption { overflow-wrap: break-word; }
+:lang(de) :is(p, li, h3) { hyphens: auto; }
+/* Urdu is read in Nastaliq, which the phones and Macs ship; its letters are
+   tall. The face is set on the page and on a link to the page, and the rest
+   inherits it: ":lang(ur)" alone is every element, the lines of code too */
+body:lang(ur), a:lang(ur) { font-family: "Noto Nastaliq Urdu", system-ui, sans-serif; }
+:lang(ur) :is(h1, h2, h3, .button) { line-height: 1.9; }
+:lang(ur) :is(p, li) { line-height: 2.2; }
+
+/* on paper: no buttons or language list, and links show where they go */
+@media print {
+  :root { color-scheme: light; }
+  html, body, .grid li, .ledger > div, .stop, .client-list > li { background: #fff; }
+  .phone, .duo, .apart .icon, .also .icon, .topbar .sections { display: none; }
+  .bypass .icon { background: #fff; animation: none; }
+  .also li { display: block; }
+  .way, blockquote, .sizes { break-inside: avoid; }
+  .term { background: #fff; color: #000; border-color: #999; }
+  .term :is(.ps, .cmd, .err, .out, .sealed) { color: #000; }
+  .actions, .foot nav, .foot-links, .topbar .github { display: none; }
+  .grid li, .ledger > div, .term, .client-list > li { break-inside: avoid; }
+  /* a client's card is its links: on paper they stay, as plain lines with their addresses */
+  .client-list .actions { display: block; }
+  .client-list .actions a { display: block; margin-top: 0.25rem; padding: 0; border: 0; background: none; color: #000; font-weight: 500; }
+  h2, h3 { break-after: avoid; }
+  /* a heading stays with what follows it only between blocks, not between the rows of a grid */
+  section { display: block; }
+  section > :not(:first-child) { margin-top: 1.25rem; }
+  p { orphans: 2; widows: 2; }
+  /* the footer is its two lines (its links lead nowhere on paper), kept
+     together and on the last sheet of text when there is room */
+  footer { padding-bottom: 0; }
+  .foot { padding-top: 1.25rem; break-inside: avoid; }
+  /* an address is read left to right in Arabic and Urdu too: on its own
+     their text's direction moved a closing "/" in front of the address */
+  main a[href^="http"]::after { content: "(" attr(href) ")"; margin-inline-start: 0.3em; unicode-bidi: plaintext; font-size: 0.85em; word-break: break-all; }
+}
+/* iOS draws its default Telugu face without bold; Kohinoor Telugu has real weights */
+body:lang(te), a:lang(te) { font-family: "Kohinoor Telugu", system-ui, sans-serif; }

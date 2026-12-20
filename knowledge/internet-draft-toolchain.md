@@ -6,22 +6,28 @@ Editing `spec/draft-buzanov-freesia.md` and rendering it to `.txt` and `.html`. 
 
 ## Solution
 
-The system Ruby on the author's Mac is 2.6.10, and current versions of some kramdown-rfc dependencies need Ruby 2.7 or 3.2. Install the gems into a separate folder and pin two dependencies first:
+xml2rfc comes from Homebrew (`brew install xml2rfc`, 3.35.0). kramdown-rfc is not there (checked 2026-12-17); it is a Ruby gem. The system Ruby of macOS is 2.6.10, and current versions of some of its dependencies need Ruby 2.7 or 3.2, so two are pinned first. It is installed on the author's Mac in a folder of its own, not in a scratchpad, whose files are cleaned up after some days:
 
 ```
-export GEM_HOME=<dir>/gems GEM_PATH=<dir>/gems
-gem install --no-document connection_pool -v 2.5.5
-gem install --no-document json_pure -v 2.7.6
-gem install --no-document kramdown-rfc        # 1.7.43 worked
-python3 -m venv <dir>/idvenv && <dir>/idvenv/bin/pip install xml2rfc   # 3.35.0 worked
-export KRAMDOWN_REFCACHEDIR=<dir>/refcache     # cache of references fetched from bib.ietf.org
-<dir>/gems/bin/kramdown-rfc draft-buzanov-freesia.md > draft-buzanov-freesia.xml
-<dir>/idvenv/bin/xml2rfc --text --html draft-buzanov-freesia.xml
+export GEM_HOME="$HOME/.local/share/kramdown-rfc"
+/usr/bin/gem install --no-document connection_pool -v 2.5.5
+/usr/bin/gem install --no-document json_pure -v 2.7.6
+/usr/bin/gem install --no-document kramdown-rfc -v 1.7.43
+```
+
+Rendering, in `spec/`:
+
+```
+export GEM_HOME="$HOME/.local/share/kramdown-rfc"
+export KRAMDOWN_REFCACHEDIR="$GEM_HOME/refcache"     # references fetched from bib.ietf.org
+$GEM_HOME/bin/kramdown-rfc draft-buzanov-freesia.md > draft-buzanov-freesia.xml
+xml2rfc --text --html draft-buzanov-freesia.xml && rm draft-buzanov-freesia.xml
 ```
 
 ## How to verify
 
 - kramdown-rfc and xml2rfc print no warnings.
+- Besides the edited places, `git diff` of the `.txt` shows only the date and the expiry date, which the rendering sets to today and six months later. Anything else means that an earlier change was committed without rendering: on 2026-12-17 a whole paragraph of section 10.2 was found missing from the `.txt` and `.html` that way.
 - `awk 'length > 72' draft-buzanov-freesia.txt` prints nothing.
 
 ## Pitfalls
@@ -33,6 +39,8 @@ export KRAMDOWN_REFCACHEDIR=<dir>/refcache     # cache of references fetched fro
 - **`Figure too wide, reducing indentation`**: xml2rfc indents figures by 3 columns on a 72-column page, so figure lines must stay within 69 characters.
 - **`Expected a valid submissionType`**: set `submissiontype: IETF` in the front matter.
 - **`Unused reference`**: every listed reference must be cited in the text.
+
+- **A permission ("MAY leave out …") can switch off a rule elsewhere.** Before adding one, search the draft for every rule that names the thing left out. Leaving out Pings would have ended the push message the server owes after closing a connection "because it did not answer a Ping"; the sentence needed a bound and what counts instead.
 
 ## Source
 

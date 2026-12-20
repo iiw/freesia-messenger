@@ -1,0 +1,40 @@
+# Default deployment: the Freesia server and PostgreSQL in one stack.
+# Copy .env.example to .env, fill it in, then: docker compose up -d
+services:
+  db:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: freesia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: freesia
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freesia -d freesia"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging:
+      driver: local
+
+  server:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      FREESIA_DATABASE_URL: postgres://freesia:${POSTGRES_PASSWORD}@db:5432/freesia?sslmode=disable
+      FREESIA_ADMIN_LISTEN: 0.0.0.0:8081
+    ports:
+      - "443:443"
+      - "80:80"
+      # The admin API is reachable only from this machine.
+      - "127.0.0.1:8081:8081"
+    logging:
+      driver: local
+
+volumes:
+  db:

@@ -1,2 +1,11 @@
 # macOS Finder metadata
 .DS_Store
+
+# Server secrets: never commit
+server/.env
+
+# The operator's own root page (server/compose.page.yaml)
+server/page/
+
+# Console client binary built in its folder
+/clients/freesia-cli/freesia-cli

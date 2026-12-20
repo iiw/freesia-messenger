@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "title": "Freesia: ứng dụng nhắn tin mã hóa đầu cuối, không cần số điện thoại hay email",
+    "description": "Freesia là ứng dụng nhắn tin mã hóa đầu cuối. Không cần số điện thoại hay email: tài khoản của bạn là một khóa do bạn giữ. Bạn thêm người bằng mã QR, và ai cũng có thể chạy máy chủ."
+  },
+  "hero": {
+    "tagline": "Ứng dụng nhắn tin mã hóa đầu cuối, dựa trên các nguyên tắc của chủ nghĩa tự do cá nhân trên không gian mạng.",
+    "lead": "Bạn không cần số điện thoại hay email. Tài khoản của bạn là một khóa chỉ bạn giữ. Bạn thêm người bằng cách quét mã khi gặp nhau. Máy chủ lưu tin nhắn của bạn ở dạng mã hóa và không thể đọc chúng.",
+    "server": "Tải máy chủ về",
+    "spec": "Đọc đặc tả",
+    "platforms": "Một ứng dụng web bạn thêm vào màn hình chính trên iPhone và Android, cùng một ứng dụng khách dòng lệnh. Cả hai đều không có trên cửa hàng ứng dụng nào, nên không cửa hàng nào gỡ được chúng hay ép bạn cập nhật.",
+    "shot": "Danh sách cuộc trò chuyện của Freesia với Ruth, nhóm “Đi bộ cuối tuần”, Lena và Sam"
+  },
+  "apart": {
+    "title": "Những điều Freesia làm khác",
+    "items": [
+      {
+        "title": "Mọi cuộc trò chuyện đều được mã hóa đầu cuối",
+        "text": "Trò chuyện riêng, nhóm, tệp và lịch sử lưu trên máy chủ đều được mã hóa ngay trên thiết bị của bạn. Một số ứng dụng nhắn tin phổ biến chỉ mã hóa đầu cuối những cuộc trò chuyện một-một đặc biệt. Freesia không có loại trò chuyện nào khác."
+      },
+      {
+        "title": "Lịch sử của bạn trên mọi thiết bị",
+        "text": "Máy chủ giữ lịch sử các cuộc trò chuyện của bạn, được mã hóa bằng những khóa mà nó không bao giờ thấy. Đăng nhập bằng khóa của bạn trên điện thoại mới hay máy tính, và các cuộc trò chuyện của bạn sẽ trở lại cùng tin nhắn và tệp của chúng. Cuộc trò chuyện đã bị xóa khỏi máy chủ chỉ còn lại trên những thiết bị đã có nó từ trước. Nhiều ứng dụng nhắn tin mã hóa chỉ giữ lịch sử trên điện thoại, nên mất điện thoại mà không có bản sao lưu nghĩa là mất lịch sử."
+      },
+      {
+        "title": "Ảnh và tệp nguyên bản",
+        "text": "Ảnh, video hay tài liệu đến nguyên vẹn từng byte như khi được gửi, với chất lượng đầy đủ. Phần lớn ứng dụng nhắn tin thu nhỏ ảnh và video, trừ khi bạn gửi chúng dưới dạng tệp. Ảnh cũng giữ vị trí và các dữ liệu khác lưu trong đó, nên hãy xóa những dữ liệu đó trước nếu cần. Trên iPhone, thư viện ảnh chuyển đổi video trước khi ứng dụng nhận được: để gửi bản gốc, hãy chọn video trong ứng dụng Tệp."
+      },
+      {
+        "title": "Máy chủ của riêng bạn chỉ với vài lệnh",
+        "text": "Máy chủ là một chương trình Go cùng một cơ sở dữ liệu PostgreSQL. Docker Compose khởi động nó, và nó tự lấy chứng chỉ Let's Encrypt. Ứng dụng web là một thư mục tệp tĩnh, đặt được trên bất kỳ dịch vụ lưu trữ tĩnh nào có HTTPS. Bạn quyết định ai được nhận lời mời và được dùng bao nhiêu dung lượng."
+      },
+      {
+        "title": "Ẩn khỏi máy quét",
+        "text": "Dịch vụ nhắn tin chỉ trả lời ở một địa chỉ bí mật, là một đường dẫn ngẫu nhiên mà bạn đưa cho người dùng của mình. Các bot quét Internet, và bất kỳ ai khác không có địa chỉ đó, chỉ thấy một trang web bình thường: một trang trống, hoặc một trang do chủ máy chủ đặt ở đó. Họ không thể nhận ra đó là một máy chủ Freesia."
+      },
+      {
+        "title": "Mã nguồn mở và giao thức mở",
+        "text": "Mã nguồn theo giấy phép MIT. Giao thức được viết thành một Internet-Draft kèm các vectơ kiểm thử, nên ai cũng có thể viết ứng dụng khách hoặc máy chủ tương thích mà không cần mã của chúng tôi. Ứng dụng khách thứ hai của chúng tôi, freesia-cli, không dùng chung dòng mã nào với ứng dụng web: phần mã giao thức của nó tuân theo bản nháp và vượt qua cùng các vectơ kiểm thử."
+      }
+    ],
+    "more": "Freesia khác gì so với những dự án gần với nó nhất"
+  },
+  "how": {
+    "title": "Cách hoạt động",
+    "steps": [
+      {
+        "title": "Nhận lời mời",
+        "text": "Ai cũng có thể chạy một máy chủ Freesia. Hãy xin chủ máy chủ địa chỉ và mã mời. Sau đó ứng dụng tạo một khóa ngẫu nhiên, và khóa đó chính là tài khoản của bạn. Hãy lưu nó trong trình quản lý mật khẩu hoặc in ra thành mã QR. Nếu bạn làm mất, không ai khôi phục được, kể cả chủ máy chủ.",
+        "shot": "Màn hình nhắc bạn lưu khóa"
+      },
+      {
+        "title": "Gặp mặt và quét mã",
+        "text": "Để thêm ai đó, một người đưa ra mã QR và người kia quét nó. Mã chứa khóa của cuộc trò chuyện mới. Khóa đi từ màn hình sang camera, không bao giờ qua máy chủ, nên máy chủ không thể tráo nó. Nếu không thể gặp nhau, hãy gửi khóa dưới dạng văn bản qua một kênh bạn vốn đã tin cậy.",
+        "shot": "Mã cuộc trò chuyện kèm cảnh báo chỉ cho xem khi gặp trực tiếp"
+      },
+      {
+        "title": "Gửi",
+        "text": "Gửi văn bản, ảnh, video và tệp thuộc mọi loại. Tệp đến nguyên vẹn từng byte như khi được gửi. Ứng dụng không nén hay đổi kích thước tệp, nên ảnh vẫn giữ cả vị trí và các dữ liệu khác lưu trong đó.",
+        "shot": "Cuộc trò chuyện với Sam: tin nhắn và ảnh một hồ nước"
+      }
+    ]
+  },
+  "groups": {
+    "title": "Nhóm",
+    "text": [
+      "Mọi người trong nhóm đều đọc mọi tin nhắn bằng cùng một khóa. Mỗi tin nhắn còn mang một dấu cho từng liên hệ của người viết, và chỉ liên hệ đó kiểm tra được. Khi Lena viết và Lena là liên hệ của bạn, ứng dụng có thể xác nhận tin nhắn đó là của cô ấy. Thành viên không phải liên hệ của bạn chỉ hiện tên, kèm nhãn “chưa xác nhận người gửi”.",
+      "Dấu ấy thuyết phục bạn, không thuyết phục ai khác. Không ai dùng được nó để chứng minh với người khác rằng bạn đã viết gì."
+    ],
+    "shot": "Nhóm “Đi bộ cuối tuần” với tin nhắn của Lena, Sam và Ruth"
+  },
+  "features": {
+    "title": "Ứng dụng còn có",
+    "items": [
+      {
+        "title": "Tìm kiếm ngay trên điện thoại",
+        "text": "Tìm kiếm đọc các tin nhắn lưu trên thiết bị. Máy chủ không bao giờ thấy bạn tìm gì."
+      },
+      {
+        "title": "Thông báo không có nội dung",
+        "text": "Thông báo chỉ ghi “Tin nhắn mới”. Nội dung tin nhắn của bạn không bao giờ đến Apple hay Google."
+      },
+      {
+        "title": "Lịch sử trong một tệp",
+        "text": "Lưu một cuộc trò chuyện vào tệp, kèm ảnh và tệp của nó nếu bạn muốn. Tệp này không được mã hóa: ai có được nó cũng đọc được. Sau này cả hai ứng dụng khách Freesia đều mở được tệp đó, chỉ để đọc."
+      },
+      {
+        "title": "Mở được khi không có mạng",
+        "text": "Ứng dụng được lưu trên điện thoại, nên mở được khi không có kết nối và hiện các tin nhắn đã có."
+      },
+      {
+        "title": "19 ngôn ngữ",
+        "text": "Ứng dụng dùng ngôn ngữ của điện thoại và chế độ sáng hoặc tối của nó."
+      },
+      {
+        "title": "Giải phóng dung lượng trên điện thoại",
+        "text": "Xóa ảnh và tệp của một cuộc trò chuyện khỏi điện thoại khi bộ nhớ đầy. Ứng dụng chỉ xóa những gì máy chủ vẫn còn giữ, và bạn chỉ cần chạm vào một mục để tải lại, chừng nào mục đó vẫn còn trên máy chủ."
+      }
+    ]
+  },
+  "terminal": {
+    "title": "Trên dòng lệnh",
+    "text": "`freesia-cli` là ứng dụng khách thứ hai, viết bằng Go. Nó không dùng chung dòng mã nào với ứng dụng web và chạy với cùng các máy chủ. Mỗi lệnh làm xong việc của mình rồi thoát, nên dễ đưa vào script; chỉ có `listen` giữ kết nối.",
+    "note": "Hai tài khoản trên cùng một máy chủ, của Sam và của Anna. Sam đưa cho Anna khóa của một cuộc trò chuyện mới dưới dạng tệp, rồi gửi cho cô ấy một bức ảnh.",
+    "more": "Mọi lệnh, trong README của ứng dụng khách"
+  },
+  "why": {
+    "title": "Vì sao được làm như vậy",
+    "quote": "Tự do trên mạng không nên phụ thuộc vào sự cho phép hay thiện chí của bất kỳ ai. Nó nên dựa trên mã mà ai cũng đọc và chạy được.",
+    "more": "Toàn bộ triết lý, trong README",
+    "items": [
+      {
+        "title": "Không có khóa công khai",
+        "text": "Mọi khóa trong Freesia đều là bí mật chỉ những người dùng nó chia sẻ với nhau. Các thuật toán XChaCha20-Poly1305 và BLAKE2b do các nhà nghiên cứu độc lập thiết kế công khai, và máy tính lượng tử không phá được chúng. Không có gì trong giao thức đến từ NSA hay các cơ quan tình báo khác. Khóa công khai chỉ còn ở lớp HTTPS và thông báo đẩy bao quanh giao thức, vốn theo các chuẩn thông thường, kể cả thiết kế của NSA."
+      },
+      {
+        "title": "Không liên hợp giữa các máy chủ",
+        "text": "Các máy chủ không bao giờ trao đổi với nhau. Một cuộc trò chuyện nằm trên máy chủ của người đã bắt đầu nó, và mọi thành viên kết nối thẳng đến đó. Nó không bao giờ được sao chép sang máy chủ khác, nên không chủ máy chủ nào khác biết ai nói chuyện với ai. Nếu không thích luật của một máy chủ, hãy dùng máy chủ khác hoặc tự dựng máy chủ riêng. Cuộc trò chuyện không chuyển sang máy chủ mới: ở đó, bạn bắt đầu những cuộc trò chuyện mới, còn lịch sử cũ vẫn nằm trên các thiết bị của bạn."
+      },
+      {
+        "title": "Đủ nhỏ để kiểm tra",
+        "text": "Giao thức chỉ có một loại đối tượng và vài lệnh, đủ nhỏ để một người đọc và kiểm tra hết. Máy chủ lưu và đánh số các bản ghi, và không bảo đảm gì thêm. Giữ cho các thiết bị của bạn đồng bộ là việc của ứng dụng khách."
+      }
+    ],
+    "numbers": [
+      "thuật toán mật mã trong giao thức",
+      "lệnh mà ứng dụng khách có thể gửi",
+      "byte ngẫu nhiên và địa chỉ một máy chủ tạo thành một tài khoản hoàn chỉnh",
+      "dòng mã Go trong máy chủ, không tính mã kiểm thử và thư viện"
+    ]
+  },
+  "honest": {
+    "title": "Những gì máy chủ biết",
+    "lead": "Máy chủ chỉ là chiếc hộp chứa dữ liệu đã mã hóa. Nó không bao giờ giữ khóa, nên không thể đọc hay giả mạo tin nhắn của bạn.",
+    "way": {
+      "you": "Điện thoại của bạn",
+      "server": "Máy chủ",
+      "contact": "Điện thoại của liên hệ của bạn",
+      "key": "Khóa đi theo đường khác: từ màn hình sang camera, hoặc dưới dạng văn bản qua một kênh bạn vốn đã tin cậy.",
+      "caption": "Một vectơ kiểm thử từ bản đặc tả: tin nhắn “Hello”, cùng phần tiêu đề và bản ghi của khung dữ liệu mang nó. Máy chủ biết phải đặt tin nhắn vào hộp nào, kiểm tra một token truy cập và lưu 297 byte mà nó không thể mở. Tin nhắn được đệm thêm cho đến bội số kế tiếp của 256 byte, nên “Hello” có cùng kích thước với bất kỳ câu ngắn nào.",
+      "more": "Các vectơ kiểm thử, trong kho mã nguồn"
+    },
+    "seesTitle": "Máy chủ thấy",
+    "sees": [
+      "Địa chỉ mạng của bạn",
+      "Khi nào bạn kết nối, và bạn gửi bao nhiêu",
+      "Mỗi kết nối dùng những cuộc trò chuyện nào",
+      "Những cuộc trò chuyện nào được tạo bằng cùng một mã mời"
+    ],
+    "neverTitle": "Máy chủ không bao giờ có",
+    "never": [
+      "Khóa của bạn",
+      "Nội dung tin nhắn",
+      "Số điện thoại hay email của bạn"
+    ],
+    "limitsTitle": "Giới hạn đã biết",
+    "text": "Có những giới hạn là cố ý. Hãy biết chúng trước khi trông cậy vào Freesia.",
+    "limits": [
+      "Không có forward secrecy: nó không thể đi cùng một lịch sử mà điện thoại mới đọc được chỉ bằng khóa của bạn. Nếu khóa cuộc trò chuyện bị lộ, cả cuộc trò chuyện bị lộ, quá khứ lẫn tương lai, kể cả từ một bản sao dữ liệu máy chủ bị đánh cắp nhiều năm trước.",
+      "Ai thấy khóa cuộc trò chuyện, dưới dạng mã QR hay văn bản, đều có thể đọc cuộc trò chuyện mà không bị phát hiện. Chỉ đưa ra trong chốc lát và đừng bao giờ chụp ảnh nó.",
+      "Máy chủ có thể làm chậm, bỏ hoặc đảo thứ tự tin nhắn. Ngăn điều đó sẽ khiến giao thức lớn hơn nhiều.",
+      "Một nhóm dùng chung một khóa, nên thành viên bị xóa vẫn đọc được tin nhắn mới cho đến khi nhóm được tạo lại.",
+      "Thông báo đẩy không chứa gì cả: Apple và Google chỉ biết khi nào có tin nhắn đến thiết bị của bạn, chứ không biết tin nhắn đó thuộc cuộc trò chuyện nào hay nói gì. Thông báo đẩy cũng cho máy chủ thấy những cuộc trò chuyện nào nằm chung một thiết bị. Chủ máy chủ có thể tắt nó, và bạn có thể từ chối."
+    ],
+    "more": "Mọi giới hạn, trong README"
+  },
+  "host": {
+    "title": "Chạy máy chủ của riêng bạn",
+    "text": "Máy chủ là một chương trình Go cùng một cơ sở dữ liệu PostgreSQL. Trên một máy có tên miền, Docker Compose khởi động nó, và máy chủ tự lấy chứng chỉ Let's Encrypt. Sau đó bạn đưa cho mỗi người địa chỉ máy chủ và một mã mời.",
+    "client": "Ứng dụng web là một thư mục tệp tĩnh, không cần bước build. Hãy chép nó lên bất kỳ dịch vụ lưu trữ tĩnh nào có HTTPS, trên một địa chỉ riêng, tách khỏi máy chủ tin nhắn.",
+    "waysTitle": "Ba cách dùng Freesia",
+    "steps": [
+      {
+        "title": "Dùng",
+        "text": "Mở ứng dụng khách do người khác lưu trữ, nếu bạn tin họ."
+      },
+      {
+        "title": "Tự lưu trữ",
+        "text": "Tự lưu trữ ứng dụng khách và máy chủ từ mã nguồn. Hãy đọc chúng trước."
+      },
+      {
+        "title": "Viết",
+        "text": "Tự viết ứng dụng khách từ bản đặc tả. Nếu nó theo bản nháp và vượt qua các vectơ kiểm thử, nó sẽ hoạt động được với ứng dụng của chúng tôi."
+      }
+    ],
+    "spec": "Bản đặc tả có trước mã nguồn và được viết dưới dạng một Internet-Draft. Mã của chúng tôi là một bản hiện thực của nó: khi hai bên khác nhau, mã là bên sai.",
+    "more": "Chạy máy chủ, từng bước một"
+  },
+  "clients": {
+    "title": "Ứng dụng khách",
+    "meta": "Freesia: ứng dụng khách",
+    "lead": "Mọi ứng dụng khách ở đây đều là mã nguồn mở và chạy với bất kỳ máy chủ Freesia nào. Để tạo tài khoản, bạn cần địa chỉ của một máy chủ và mã mời từ chủ máy chủ đó. Sau đó khóa của bạn mở cùng một tài khoản trong mọi ứng dụng khách.",
+    "items": [
+      {
+        "title": "Ứng dụng web",
+        "where": [
+          "iPhone",
+          "Android",
+          "Máy tính"
+        ],
+        "text": "Ứng dụng này chạy trong trình duyệt, trên các phiên bản hiện tại của Safari, Chrome và Firefox, và mở được khi không có mạng. Trên điện thoại, hãy thêm nó vào màn hình chính: trên iPhone, chỉ sau đó thông báo mới hoạt động.",
+        "open": "Mở {site}",
+        "more": "Tự lưu trữ bản sao riêng"
+      },
+      {
+        "title": "Ứng dụng khách dòng lệnh",
+        "where": [
+          "macOS",
+          "Linux",
+          "Windows"
+        ],
+        "text": "`freesia-cli` là một bộ lệnh dùng trên dòng lệnh và trong script, chứ không phải một chương trình toàn màn hình. Nó được viết bằng Go, bạn tự biên dịch nó từ mã nguồn, và nó không dùng chung dòng mã nào với ứng dụng web.",
+        "open": "Xem trên GitHub"
+      }
+    ]
+  },
+  "footer": {
+    "contact": "Liên hệ tác giả",
+    "license": "Mã nguồn mở theo giấy phép MIT.",
+    "privacy": "Trang này không đặt cookie và không tải gì từ các trang web khác. Nếu bạn chọn một ngôn ngữ, trình duyệt của bạn sẽ ghi nhớ lựa chọn đó.",
+    "language": "Ngôn ngữ"
+  },
+  "contact": {
+    "title": "Liên hệ tác giả",
+    "meta": "Freesia: liên hệ tác giả",
+    "lead": "Freesia do Viktor Buzanov phát triển.",
+    "email": "Email",
+    "github": "GitHub",
+    "issues": "Bạn tìm thấy lỗi hoặc có ý tưởng? Hãy mở một issue trên GitHub để mọi người cùng thấy và tham gia.",
+    "security": "Nếu là lỗ hổng bảo mật, hãy gửi email thay vì mở issue, để lỗi được sửa trước khi bị công khai."
+  }
+}

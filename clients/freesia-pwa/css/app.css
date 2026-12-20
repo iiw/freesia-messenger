@@ -1,0 +1,1011 @@
+/* Freesia's own styles on top of Oat. Logical properties only, so the
+   layout mirrors for right-to-left languages. */
+
+@layer app {
+  /* Freesia's colours and shapes on top of Oat's theme, taken from the
+     logo: the page is the cream of the petals, the accent the green of the
+     leaves, the user's own bubbles the pale green of the buds, and the
+     yellow of the flower's throat a rare second accent (unread counts, the
+     message a search found), never text on a light background. The dark
+     theme is a night garden: a green-black page and petal-coloured text.
+     Every text colour keeps a contrast of at least 4.5:1 on the background
+     it sits on, in both themes. */
+  :root {
+    --background: light-dark(#FAF9F5, #0F140E);
+    --foreground: light-dark(#262B22, #ECE8DA);
+    --card: light-dark(#FFFEFC, #161C15);
+    --card-foreground: light-dark(#262B22, #ECE8DA);
+    --secondary: light-dark(#F0EEE7, #1E251C);
+    --secondary-foreground: light-dark(#262B22, #ECE8DA);
+    --muted: light-dark(#F0EEE7, #1E251C);
+    --muted-foreground: light-dark(#686C5E, #A6AB99);
+    --accent: light-dark(#F0EEE7, #1E251C);
+    --faint: light-dark(#F5F3ED, #1A2018);
+    --border: light-dark(#E4E1D7, #2A3227);
+    --input: light-dark(#E4E1D7, #2A3227);
+    --primary: light-dark(#3B7228, #A3CF72);
+    --primary-foreground: light-dark(#FFFFFF, #132008);
+    --ring: light-dark(#3B7228, #A3CF72);
+    --throat: light-dark(#F4D36A, #E5C55C);
+    --throat-foreground: light-dark(#3B2F00, #2B2200);
+    --radius-medium: 0.625rem;
+    --radius-large: 1rem;
+    /* message bubbles: someone else's, the user's own, and their small text */
+    --bubble-in: light-dark(#EDEBE4, #1E251C);
+    --bubble-in-meta: light-dark(#65695B, #A3A896);
+    --bubble-own: light-dark(#E2EDCB, #2A3B1F);
+    --bubble-own-meta: light-dark(#525F45, #B4C3A0);
+    /* the page's side margin, wider where the screen has rounded corners or a notch */
+    --page-pad: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+    /* the translucent background of the bars at the top and the bottom */
+    --bar-bg: color-mix(in srgb, var(--background) 82%, transparent);
+    /* red text: in the light theme a darker red than Oat's, 4.5:1 on the page */
+    --danger-text: light-dark(#b71c1c, var(--danger));
+    /* the size of a chat's picture in a list; the row separators start after it */
+    --avatar: 2.75rem;
+    /* Motion (MOTION in js/ui/motion.js mirrors these): how long a press
+       shows at least, then small, medium and screen-sized movements. */
+    --dur-press: 90ms;
+    --dur-1: 160ms;
+    --dur-2: 220ms;
+    --dur-3: 300ms;
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* which way "forward" is: screens slide in from the end side */
+    --vt-sign: 1;
+  }
+  [dir="rtl"] { --vt-sign: -1; }
+
+  /* Press feedback (pressFeedback() in js/ui/feedback.js sets data-pressed on
+     iPhone too, where :active needs a touch listener): buttons shrink a
+     little, rows take a tint. No double-tap zoom delay, no grey iOS flash. */
+  :is(button, a.button, [role=button], .chat-item, .search-hit) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :is(button, a.button) {
+    transition: background-color var(--dur-1) var(--ease-std), border-color var(--dur-1) var(--ease-std), color var(--dur-1) var(--ease-std), opacity var(--dur-1) var(--ease-std), scale var(--dur-1) var(--ease-out);
+  }
+  :is(button, a.button, [role=button])[data-pressed] { scale: 0.96; transition-duration: var(--dur-press); }
+  /* wide things shrink less: the same few pixels at the edges */
+  :is(.menu-rows > button, dialog .menu button, .file .video, .search-hit)[data-pressed] { scale: 0.98; }
+  :is(.chat-item, .search-hit, .menu-rows > button) { transition: background-color var(--dur-1) var(--ease-std), scale var(--dur-1) var(--ease-out); }
+  :is(.chat-item, .search-hit, .menu-rows > button):is([data-pressed], .opening) { background-color: color-mix(in srgb, var(--foreground) 9%, transparent); transition-duration: var(--dur-press); }
+
+  /* Focus rings where `all: unset` took Oat's away; inside the user's own
+     bubble a darker (lighter in the dark theme) green, at least 7:1 on it. */
+  :is(.chat-item, .search-hit, button.link):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .msg.own { --ring: light-dark(#2A5419, #C2E39A); }
+
+  /* A busy button (busy() in js/ui/feedback.js): Oat's spinner in place of the
+     label, so the button keeps its width; it shows only after 150 ms. */
+  :is(button, a.button)[aria-busy="true"] {
+    position: relative;
+    cursor: progress;
+    -webkit-text-fill-color: transparent;
+  }
+  :is(button, a.button)[aria-busy="true"] > * { visibility: hidden; }
+  :is(button, a.button)[aria-busy="true"]::before {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-block-start-color: currentColor;
+  }
+  /* "Copied.", "Saved." on the button that did it (doneIn()) */
+  button.done .ph { inline-size: 1.125em; block-size: 1.125em; }
+
+  /* An error under a field (the start screen): the field's own line. */
+  .field-error { margin-block-start: calc(var(--space-2) - var(--space-4)); color: var(--danger-text); font-size: var(--text-7); }
+
+  /* Screens slide (App.show() in js/ui/app.js, with view transitions):
+     forward, the new screen comes in from the end side over the old one,
+     which moves back a little; Back, the other way round. Mirrored in
+     right-to-left languages by --vt-sign. Never with less motion (the
+     script does not start one then). */
+  html[data-nav]::view-transition-old(root),
+  html[data-nav]::view-transition-new(root) {
+    animation-duration: var(--dur-3);
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+  html[data-nav=forward]::view-transition-new(root) { animation-name: vt-from-end; }
+  html[data-nav=forward]::view-transition-old(root) { animation-name: vt-to-start; }
+  html[data-nav=back]::view-transition-new(root) { animation-name: vt-from-start; }
+  html[data-nav=back]::view-transition-old(root) { animation-name: vt-to-end; z-index: 1; }
+  /* the screen on top casts a soft shadow on the one under it, so that two
+     white screens do not run into one */
+  html[data-nav=forward]::view-transition-new(root),
+  html[data-nav=back]::view-transition-old(root) {
+    box-shadow: calc(var(--vt-sign) * -6px) 0 24px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.5));
+  }
+  /* A search result the user tapped flies to the message it found
+     (searchHit() in js/ui/search.js, the feed's place()): over the slide,
+     in the same time, the row turning into the bubble. */
+  html[data-nav]::view-transition-group(found) {
+    animation-duration: var(--dur-3);
+    animation-timing-function: var(--ease-out);
+  }
+  @keyframes vt-from-end { from { transform: translateX(calc(var(--vt-sign) * 100%)); } }
+  @keyframes vt-to-start { to { transform: translateX(calc(var(--vt-sign) * -25%)); opacity: 0.6; } }
+  @keyframes vt-from-start { from { transform: translateX(calc(var(--vt-sign) * -25%)); opacity: 0.6; } }
+  @keyframes vt-to-end { to { transform: translateX(calc(var(--vt-sign) * 100%)); } }
+
+  html, body {
+    min-height: 100dvh;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* the page does not shift sideways when a scroll bar appears */
+    scrollbar-gutter: stable;
+  }
+
+  main.container {
+    max-width: 44rem;
+    margin-inline: auto;
+    padding-inline: var(--page-pad);
+    padding-block: var(--space-4) var(--space-8);
+  }
+  /* A screen with a bar starts at the very top: the bar does not move when
+     it sticks. */
+  main.container:has(> .screen > .bar:first-child) { padding-block-start: 0; }
+
+  /* Before the first screen: the logo with a spinner under it. */
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+    margin-block-start: 30dvh;
+  }
+  .loading::before { order: 1; }
+  .logo { border-radius: 22.5%; border: 1px solid var(--border); }
+  /* the line mark (icons/mark.svg): a freesia sprig in the logo's colours */
+  .mark { display: block; }
+
+  /* Numbers that change (times, counts) keep their width. */
+  :is(time, .badge, .meta) { font-variant-numeric: tabular-nums; }
+
+  /* Oat's coloured badges and alerts use the colour itself for the text,
+     which falls under 4.5:1 on its own tint: darker in the light theme,
+     lighter in the dark one. */
+  :is(.badge, [role=alert]):is([data-variant=warning], [data-variant=danger], [data-variant=success]) {
+    color: light-dark(color-mix(in srgb, var(--_variant-color) 75%, black), color-mix(in srgb, var(--_variant-color) 55%, white));
+  }
+  /* Oat lightens a primary button on hover, and white text on the lighter
+     green fell under 4.5:1: it darkens (lightens in the dark theme) instead. */
+  :is(button, a.button):not([data-variant], .ghost, .outline) {
+    --_hov: color-mix(in srgb, var(--primary), light-dark(black, white) 14%);
+  }
+
+  .mono { font-family: var(--font-mono); }
+  /* a secret shown as dots without being a password field */
+  .masked { -webkit-text-security: disc; }
+  .small { font-size: var(--text-8); }
+  .wrap { flex-wrap: wrap; }
+  .items-center { align-items: center; }
+
+  /* Arrows point the other way in right-to-left text. The individual
+     `scale` property, so that a transform on the icon does not undo it. */
+  [dir="rtl"] .flip { display: inline-block; scale: -1 1; }
+
+  /* Read by screen readers, not shown. */
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* One control height everywhere (2.5rem): Oat's text buttons and fields
+     come out at 39px, and its icon buttons, square in width only, collapsed
+     to the icon's height with an SVG inside. */
+  :is(button, a.button, select, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color])) { min-block-size: 2.5rem; }
+  button.icon { block-size: 2.5rem; }
+
+  /* iOS Safari zooms the page into any field whose text is smaller than
+     16px when it gets focus, and the layout slides away. Oat's fields use
+     14px (--text-7): on touch screens they get 16px. Zoom stays allowed. */
+  @media (pointer: coarse) {
+    :is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color]), textarea, select) { font-size: max(1rem, 16px); line-height: 1.375rem; }
+  }
+
+  /* Phosphor icons (vendor/phosphor): the size of the text, its colour. */
+  .ph { inline-size: 1.25em; block-size: 1.25em; fill: currentColor; flex: none; vertical-align: -0.25em; }
+  .chat-icon .ph { inline-size: 1.25rem; block-size: 1.25rem; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    justify-content: center;
+    margin-block: var(--space-6);
+  }
+
+  /* The bar at the top: from edge to edge, clear of the notch. On iOS the
+     status bar above it is painted in theme-color, the page's colour, so
+     the bar's top edge is solid in that colour (an evenly see-through bar
+     took the tint of the bubbles under it and stood apart from the status
+     bar as a band); downwards it turns see-through, the content blurred
+     under its lower part. */
+  .bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--page-pad));
+    padding-inline: var(--page-pad);
+    padding-block: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-2);
+    background: linear-gradient(var(--background) 15%, color-mix(in srgb, var(--background) 60%, transparent));
+    isolation: isolate;
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+    border-block-end: 1px solid var(--border);
+  }
+  /* While screens slide, the browser draws pictures of them without the
+     blur behind the bars, so the feed would show through: the bars are
+     solid until the slide ends. The header's solid layer then fades out
+     (an iPhone recording showed the gradient snapping in a moment after
+     the chat appeared). */
+  html[data-nav] :is(.bar, .composer) { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--background);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+  html[data-nav] .bar::before { opacity: 1; transition: none; }
+  /* The connection state (js/ui/status.js): floats under the bar, over the
+     content, and moves with the bar. */
+  .bar > .status-float {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-2));
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .status-float.appear > [role=alert] { animation: status-float-in var(--dur-2) var(--ease-out) both; }
+  @keyframes status-float-in { from { opacity: 0; transform: translateY(-0.5rem); } }
+  .status-float > [role=alert] {
+    pointer-events: auto;
+    margin: 0;
+    max-inline-size: 100%;
+    box-shadow: var(--shadow-medium);
+  }
+  /* Oat tints coloured alerts with a see-through colour; over the feed the
+     messages showed through. Same tint, laid over the page background. */
+  .status-float > [role=alert][data-variant] {
+    --_tint: light-dark(color-mix(in srgb, var(--_variant-color) 8%, transparent), color-mix(in srgb, var(--_variant-color) 20%, transparent));
+    background-color: var(--background);
+    background-image: linear-gradient(var(--_tint), var(--_tint));
+  }
+  .bar h1 {
+    flex: 1;
+    margin: 0;
+    /* one bar height, with or without buttons in it */
+    line-height: 2.5rem;
+    font-size: var(--text-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  button.icon {
+    min-inline-size: 2.5rem;
+    padding-inline: var(--space-2);
+  }
+
+  /* Chat list */
+  .chat-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  /* separators start at the text, not under the avatars */
+  .chat-list > li { position: relative; margin: 0; }
+  .chat-list > li + li::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: calc(var(--space-2) + var(--avatar) + var(--space-3)) 0;
+    border-block-start: 1px solid var(--border);
+  }
+  .chat-list .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-12);
+    text-align: center;
+  }
+  /* At the end of the Chats screen, after the list and the Archives link, a
+     faint sprig of the line mark (icons/mark.svg); not while the list is
+     empty (the mark is in it) or hidden by a search. */
+  .chats-screen:has(> .chat-list:not([hidden]) > li:not(.empty))::after {
+    content: "";
+    display: block;
+    margin: var(--space-12) auto 0;
+    inline-size: 5rem;
+    block-size: 5rem;
+    background: url(../icons/mark.svg) center / contain no-repeat;
+    opacity: 0.45;
+  }
+  .chat-item {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    inline-size: 100%;
+    padding: var(--space-3) var(--space-2);
+    border-radius: var(--radius-medium);
+    cursor: pointer;
+  }
+  /* only where there is a pointer that hovers: a tap on a phone left the tint behind */
+  @media (hover: hover) { :is(.chat-item, .search-hit):hover { background: var(--faint); } }
+  .chat-item:focus-visible { background: var(--faint); }
+  .chat-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: var(--avatar);
+    block-size: var(--avatar);
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: var(--text-5);
+    font-weight: var(--font-semibold);
+    line-height: 1;
+  }
+  /* A letter on a colour of the chat's own (--hue, set by js/ui/pictures.js). */
+  .chat-icon.letter {
+    background: light-dark(oklch(0.9 0.05 var(--hue)), oklch(0.36 0.06 var(--hue)));
+    color: light-dark(oklch(0.38 0.09 var(--hue)), oklch(0.92 0.04 var(--hue)));
+  }
+  /* The chat's picture (js/avatar.js): a square drawing in the circle. */
+  .chat-icon.picture { background: none; overflow: hidden; }
+  .chat-icon.picture svg, .member-pic svg { display: block; inline-size: 100%; block-size: 100%; }
+  /* A group member's small picture before the name (feed, Members). */
+  .member-pic {
+    display: inline-block;
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    vertical-align: -0.375rem;
+    margin-inline-end: 0.375rem;
+  }
+  .chat-main { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+  .chat-top, .chat-bottom { display: flex; gap: var(--space-2); justify-content: space-between; align-items: baseline; }
+  .chat-title, .chat-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-title { font-weight: var(--font-medium); }
+  .chat-name { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; }
+  .chat-mute { flex: none; display: inline-flex; color: var(--muted-foreground); }
+  .chat-mute svg { inline-size: 1rem; block-size: 1rem; }
+  .chat-top time { font-size: var(--text-8); flex: none; }
+  .chat-bottom .badge { min-inline-size: 1.375rem; padding-inline: 0.375rem; }
+  /* an unread count: the yellow of the flower's throat */
+  .chat-bottom .badge.count { background: var(--throat); color: var(--throat-foreground); }
+  /* a chat with unread messages */
+  .chat-item.unread .chat-title { font-weight: var(--font-semibold); }
+  .chat-item.unread .chat-preview { color: var(--foreground); }
+  .chat-item.unread time { color: var(--primary); font-weight: var(--font-semibold); }
+
+  /* Contacts (js/ui/contacts.js): the chat list's rows, one line each; a hidden contact is dimmed */
+  .contact-list .chat-top { align-items: center; }
+  .contact-row { display: flex; align-items: center; gap: var(--space-1); }
+  .contact-row > .chat-item { flex: 1; min-inline-size: 0; }
+  .contact-row > .icon { flex: none; font-size: var(--text-4); color: var(--muted-foreground); }
+  .contact-list .chat-item.muted :is(.chat-icon, .chat-title) { opacity: 0.6; }
+  .screen > input[type=search] { margin: 0; }
+
+  /* An invitation to a group above the chat list: a card of its own,
+     since it has buttons to press (the status line in the chat has none),
+     with the accent on its start edge. The text keeps its column beside
+     the buttons, so a long title wraps there instead of pushing the
+     buttons under it; on a very narrow screen they go under the text. */
+  .invitation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-inline-start: var(--space-1) solid var(--primary);
+    border-radius: var(--radius-medium);
+    background: var(--background);
+    font-size: var(--text-7);
+    overflow-wrap: anywhere;
+  }
+  .invitation-server { grid-column: 1 / -1; }
+  .invitation-server + div { grid-column: 1 / -1; }
+  @media (max-width: 22rem) { .invitation { grid-template-columns: minmax(0, 1fr); } }
+
+  /* What was not sent before its chat was deleted (js/ui/unsent.js). */
+  .unsent-items { max-block-size: 50vh; overflow-y: auto; overflow-wrap: anywhere; }
+  .unsent-items p { margin: 0; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+
+  .search-hit {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-medium);
+    cursor: pointer;
+  }
+
+  /* Chat */
+  /* The chat screen is fixed to the visible area (fitViewport in
+     js/ui/viewport.js sets --vv-h and --vv-y from visualViewport): the page
+     itself never scrolls, so iOS has nothing to pan when the keyboard
+     opens. The feed scrolls in its own scroller under the header and the
+     composer, which lie over it, so it shows blurred under them; its
+     top padding and a box at its end are their heights (--bar-h,
+     --composer-h). */
+  html:has(.screen.chat) { overflow: hidden; overscroll-behavior: none; }
+  .screen.chat {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    margin-inline: auto;
+    max-inline-size: 44rem;
+    block-size: var(--vv-h, 100dvh);
+    transform: translateY(var(--vv-y, 0px));
+    overflow: hidden;
+  }
+  .screen.chat > .bar { position: absolute; inset-block-start: 0; inset-inline: 0; margin-inline: 0; }
+  .screen.chat > .composer { position: absolute; inset-block-end: 0; inset-inline: 0; margin-inline: 0; }
+  /* The search in this chat (chatFinder() in js/ui/chat.js) takes the
+     header's place: the field and a close button in the bar, the messages
+     found under it, over the feed and the composer, down to the keyboard. */
+  .bar.finding > :not(.chat-find, .chat-find-results, .status-float) { display: none; }
+  /* The chat list's search (js/ui/chats.js): while it shows results it
+     sticks under the bar with its close button, so it can be ended however
+     far the results were scrolled. --bar-h is the bar's height. */
+  .list-search { display: flex; align-items: center; gap: var(--space-2); }
+  .list-search > input { flex: 1; min-inline-size: 0; margin: 0; }
+  /* these fields have a close button of their own: not the browser's too */
+  :is(.list-search, .chat-find) > input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  /* the end of a page of search results (showPages() in js/ui/search.js):
+     an observer inside a scrolling box does not see a target of no height */
+  .search-end { block-size: 1px; flex: none; }
+  .list-search.searching {
+    position: sticky;
+    inset-block-start: var(--bar-h, 0px);
+    z-index: 1;
+    margin-inline: calc(-1 * var(--page-pad));
+    padding: var(--space-2) var(--page-pad);
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+    border-block-end: 1px solid var(--border);
+  }
+  .chat-find { flex: 1; display: flex; align-items: center; gap: var(--space-2); min-block-size: 2.5rem; }
+  .chat-find > .ph { flex: none; color: var(--muted-foreground); }
+  .chat-find > input { flex: 1; min-inline-size: 0; margin: 0; }
+  .chat-find-results {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    block-size: calc(var(--vv-h, 100dvh) - var(--bar-h, 3.5rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-2) var(--page-pad);
+    background: var(--background);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .chat-find-results > * { flex: none; }
+  /* files dragged over the chat from the computer */
+  .screen.chat.dropping::after {
+    content: attr(data-drop);
+    position: absolute;
+    inset: var(--space-3);
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+    border: 2px dashed var(--primary);
+    border-radius: var(--radius-large);
+    background: color-mix(in oklab, var(--background) 88%, transparent);
+    color: var(--foreground);
+    font-weight: var(--font-semibold);
+    text-align: center;
+    pointer-events: none;
+  }
+  .chat-scroll {
+    /* a thin scroll bar where the system draws a wide one (Windows, Linux) */
+    scrollbar-width: thin;
+    block-size: 100%;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-inline: var(--page-pad);
+    padding-block: calc(var(--bar-h, 3.5rem) + var(--space-3)) 0;
+  }
+  /* The room under the feed for the composer is a box, not the scroller's
+     bottom padding: WebKit left that padding out of what scrolls when the
+     feed overflowed by less than it, and the last message stayed under
+     the composer (iOS). The gap before it adds var(--space-3). */
+  .chat-scroll::after {
+    content: '';
+    flex: none;
+    block-size: var(--composer-h, 3.5rem);
+  }
+  /* A short feed sits on the composer, as in other messengers: on iOS the
+     open keyboard shows only the bottom of the screen, and messages at the
+     top of the feed left that part blank. */
+  .feed-wrap {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  .feed {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Runs of one sender (arrange() in js/ui/message.js) sit closer together. */
+  .feed > li { margin-block: 0; }
+  .feed > li + li { margin-block-start: var(--space-2); }
+  .feed > .msg.cont { margin-block-start: 0.25rem; }
+  .feed > .day { align-self: center; margin-block: var(--space-4) var(--space-2); }
+  .feed > .day:first-child { margin-block-start: 0; }
+  .feed > .day > span, .note.pill {
+    display: inline-block;
+    padding: 0.125rem 0.625rem;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    color: var(--bubble-in-meta);
+    font-size: var(--text-8);
+    font-weight: var(--font-medium);
+  }
+  .feed > .day > span::first-letter { text-transform: uppercase; }
+  .note.pill { margin: 0; }
+
+  .msg {
+    --_meta: var(--bubble-in-meta);
+    --_radius: 1.125rem;
+    max-inline-size: min(85%, 32rem);
+    align-self: flex-start;
+    padding: 0.4375rem 0.75rem;
+    border-radius: var(--_radius);
+    background: var(--bubble-in);
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+  }
+  .msg.own { --_meta: var(--bubble-own-meta); align-self: flex-end; background: var(--bubble-own); }
+  /* Within a run the corners on the sender's side where two bubbles meet
+     are sharper, so each bubble keeps its own outline; the last one keeps
+     a sharp lower corner, the tail. */
+  .msg { --_joint: 0.375rem; }
+  .msg:not(.own).cont { border-start-start-radius: var(--_joint); }
+  .msg:not(.own) { border-end-start-radius: var(--_joint); }
+  .msg.own.cont { border-start-end-radius: var(--_joint); }
+  .msg.own { border-end-end-radius: var(--_joint); }
+  .msg .text-light { color: var(--_meta); }
+  /* The message a search found (flash() in js/ui/feed.js): a ring, a glow
+     and a tint in the yellow of the flower's throat that fade out; they stay still, and go after two
+     seconds, where the user asked for less motion. */
+  .msg { position: relative; }
+  .msg.flash::after {
+    content: "";
+    position: absolute;
+    inset: -0.1875rem;
+    border-radius: calc(var(--_radius) + 0.1875rem);
+    box-shadow: 0 0 0 2px var(--throat), 0 0 18px 2px color-mix(in srgb, var(--throat) 55%, transparent);
+    background: color-mix(in srgb, var(--throat) 22%, transparent);
+    pointer-events: none;
+    animation: msg-flash 1.6s var(--ease-std) both;
+  }
+  @keyframes msg-flash { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .msg.flash::after { animation: none; } }
+  .msg .text { margin: 0; white-space: pre-wrap; display: flow-root; }
+  .msg .author { font-size: var(--text-7); margin-block-end: 0.125rem; }
+  .msg.cont > .author { display: none; }
+  /* each member's name in a colour of its own (--hue from the sender) */
+  .msg .author > strong { color: light-dark(oklch(0.48 0.12 var(--hue)), oklch(0.8 0.1 var(--hue))); }
+  .msg .meta { font-size: var(--text-8); color: var(--_meta); white-space: nowrap; }
+  /* a copied message is its text, without the time and the check after it */
+  .msg .meta { -webkit-user-select: none; user-select: none; }
+  /* The state of the user's own message after its time: a clock while it
+     is being sent (only after a moment, a quick send never shows it), a
+     check once the server stored it, a warning when it could not be sent. */
+  .meta > .status:not(:empty) { margin-inline-start: 0.25rem; }
+  .meta > .status .ph { inline-size: 1.125em; block-size: 1.125em; vertical-align: -0.2em; }
+  .meta > .status.sending { animation: status-in var(--dur-1) 400ms both; }
+  @keyframes status-in { from { opacity: 0; } }
+  .meta > .status.failed { color: var(--danger-text); font-weight: var(--font-medium); }
+  .meta > .status.failed > * + * { margin-inline-start: 0.25rem; }
+  .meta > .status.failed > button.link { color: var(--foreground); font-weight: var(--font-normal); }
+  .msg.failed { box-shadow: inset 0 0 0 1px var(--danger); }
+  .msg > .meta { display: block; text-align: end; margin-block-start: var(--space-1); }
+  /* the time at the end of the last line of a text, or under it if the line is full */
+  .msg .text > .meta { float: inline-end; position: relative; inset-block-start: 0.3125rem; margin-inline-start: var(--space-2); }
+  .msg [role="alert"] { margin-block: var(--space-1); font-size: var(--text-7); }
+  .note { align-self: center; color: var(--muted-foreground); font-size: var(--text-7); text-align: center; }
+  .older { align-self: center; }
+  /* An archive attached to a chat (plan 3.8) ends at a line across the
+     feed, with its name and the day it was exported; the chat starts
+     under it. An archived file has no tile to press: it is not in the
+     archive. */
+  .feed > .archive-line {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block: var(--space-4);
+    color: var(--muted-foreground);
+    font-size: var(--text-8);
+    text-align: center;
+  }
+  .feed > .archive-line::before, .feed > .archive-line::after { content: ''; flex: 1; border-block-start: 1px dashed var(--border); }
+  .msg.archived .tile { cursor: default; }
+  .archives-link { align-self: center; }
+  .archive-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; text-align: start; }
+  button.link { all: unset; text-decoration: underline; cursor: pointer; }
+
+  /* A status in the feed (an invitation to a group, and later other events
+     of a chat): centred, without a bubble, a frame or a strong colour, in
+     the muted colour and a smaller size, so it reads as something that
+     happened, not as a card or a button to press. */
+  .msg.status {
+    align-self: center;
+    max-inline-size: min(90%, 28rem);
+    padding: 0.125rem var(--space-2);
+    background: none;
+    color: var(--muted-foreground);
+    font-size: var(--text-7);
+    text-align: center;
+    -webkit-user-select: text;
+    cursor: default;
+  }
+  .msg.status .text { display: block; }
+  .msg.status .text > .ph { inline-size: 1em; block-size: 1em; vertical-align: -0.125em; margin-inline-end: 0.375rem; }
+  .msg.status .text > .meta { float: none; inset-block-start: 0; }
+
+  /* A message with a picture or video: the picture alone, without a
+     bubble around it (a light picture in a light bubble ran into the
+     messages next to it), with a thin outline and the time on it. */
+  .msg.has-media { inline-size: 17rem; padding: 0; background: none; }
+  .msg.has-media > :not(.file), .msg.has-media .file > :not(.media-frame) { margin-inline: 0.75rem; }
+  .msg.has-media > .author { margin-block: 0 0.25rem; }
+  /* A file: a round tile, the name and the size, then Save and Share
+     once it is on this device. */
+  .file-row { display: flex; align-items: center; gap: var(--space-3); min-inline-size: min(14rem, 60vw); padding-block: 0.125rem; }
+  .file-info { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
+  .file-name { font-weight: var(--font-medium); overflow-wrap: anywhere; }
+  .file-sub { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--space-3); }
+  .file-size { font-size: var(--text-8); color: var(--_meta); font-variant-numeric: tabular-nums; }
+  .file-sub > .meta { margin-inline-start: auto; }
+  .file-actions { display: flex; flex: none; margin-inline-end: calc(-1 * var(--space-2)); }
+  .file-actions:empty { display: none; }
+  /* Oat's ghost buttons take the page's text colour: in a bubble they
+     take the bubble's. */
+  .msg button.ghost { color: inherit; }
+  .tile-box { position: relative; flex: none; display: grid; inline-size: 2.75rem; block-size: 2.75rem; }
+  .tile-box > .tile {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 1.25rem;
+  }
+  @media (hover: hover) { .tile-box > button.tile:hover { background: var(--_hov); } }
+  .tile-box > .tile[data-kind=done] { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
+  .tile-box.running > .tile { cursor: default; }
+  /* The progress ring inside the tile: --p (0 to 1) set by js/ui/message.js;
+     it spins until the first part arrives. */
+  .tile-box > .ring {
+    grid-area: 1 / 1;
+    margin: 0.1875rem;
+    border-radius: 50%;
+    pointer-events: none;
+    color: var(--primary-foreground);
+    background: conic-gradient(currentColor calc(var(--p, 0) * 1turn), color-mix(in srgb, currentColor 30%, transparent) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 0.1875rem), #000 calc(100% - 0.1875rem + 0.5px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 0.1875rem), #000 calc(100% - 0.1875rem + 0.5px));
+  }
+  .tile-box > .ring.spin { --p: 0.25; animation: ring-spin 1s linear infinite; }
+  @keyframes ring-spin { to { rotate: 1turn; } }
+  /* The preview and the file in one frame of one size (js/ui/message.js
+     sets its shape from whichever loads first). */
+  .media-frame {
+    position: relative;
+    inline-size: min(100%, 17rem);
+    aspect-ratio: 4 / 3;
+    max-block-size: 22rem;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  }
+  .media-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 14%, transparent);
+    pointer-events: none;
+  }
+  .media-frame > :is(.thumb, .media, .video) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .media-frame > .media { cursor: zoom-in; }
+  /* Not downloaded yet: the preview dimmed, a larger tile in the middle,
+     the size (or the progress) in a pill. */
+  .media-frame:not(.ready, .quiet) > .thumb { filter: brightness(0.7); }
+  /* A file already on this device: no tile or size over its preview while
+     it is read. The file fades in once drawn; the tile and size fade out. */
+  .media-frame.quiet > :is(.tile-box, .size-pill) { visibility: hidden; }
+  .media-frame > :is(.media, .video) { opacity: 0; transition: opacity var(--dur-1) var(--ease-std); }
+  .media-frame.loaded > :is(.media, .video) { opacity: 1; }
+  .media-frame > :is(.tile-box, .size-pill) { transition: opacity var(--dur-1) var(--ease-std); }
+  .media-frame.loaded > :is(.tile-box, .size-pill) { opacity: 0; pointer-events: none; }
+  .media-frame > .tile-box { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; inline-size: 3rem; block-size: 3rem; }
+  .media-frame > .tile-box > .tile { background: rgb(0 0 0 / 0.55); color: #fff; font-size: 1.5rem; }
+  @media (hover: hover) { .media-frame > .tile-box > button.tile:hover { background: rgb(0 0 0 / 0.7); } }
+  .media-frame > .tile-box > .ring { color: #fff; }
+  .media-frame > .size-pill {
+    position: absolute;
+    inset-block-start: 0.375rem;
+    inset-inline-start: 0.375rem;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: var(--radius-full);
+    background: rgb(0 0 0 / 0.6);
+    color: #fff;
+  }
+  .media-frame > .meta {
+    position: absolute;
+    inset-block-end: 0.375rem;
+    inset-inline-end: 0.375rem;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: var(--radius-full);
+    background: rgb(0 0 0 / 0.6);
+    color: #fff;
+    pointer-events: none;
+  }
+  /* A video in the feed shows its first frame and a play mark; it plays in
+     the viewer. */
+  .file .video { cursor: pointer; }
+  .file .video video { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .file .video .ph { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; inline-size: 3rem; block-size: 3rem; padding: var(--space-3); border-radius: 50%; background: rgb(0 0 0 / 0.5); color: #fff; pointer-events: none; }
+
+  /* The media viewer (js/ui/media.js): the whole screen, black. It only
+     fades in, without Oat's zoom. */
+  dialog.viewer { inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #000; box-shadow: none; overflow: hidden; }
+  dialog.viewer[open] { display: flex; flex-direction: column; }
+  dialog.viewer, dialog.viewer[open], dialog.viewer[open].closing { transform: none; }
+  @starting-style { dialog.viewer[open] { transform: none; } }
+  /* The picture takes what the buttons under it leave, so a video's own
+     controls stay clear of them. */
+  dialog.viewer > :is(img, video) { display: block; flex: 1; min-block-size: 0; inline-size: 100%; object-fit: contain; }
+  /* a sideways swipe is the app's (next picture), not a pan of the page */
+  dialog.viewer { touch-action: pinch-zoom; }
+  dialog.viewer > video { touch-action: auto; }
+  dialog.viewer button.icon { inline-size: 3rem; block-size: 3rem; border-radius: 50%; border: 0; background: rgb(255 255 255 / 0.14); color: #fff; }
+  @media (hover: hover) { dialog.viewer button.icon:hover { background: rgb(255 255 255 / 0.24); } }
+  dialog.viewer button .ph { inline-size: 1.5rem; block-size: 1.5rem; }
+  dialog.viewer > .close { position: absolute; inset-block-start: max(var(--space-3), env(safe-area-inset-top)); inset-inline-end: max(var(--space-3), env(safe-area-inset-right)); background: rgb(0 0 0 / 0.5); }
+  /* A video has the system's own buttons in its upper corners on a phone
+     (sound, full screen): Close gets a row above it, in the same place. */
+  dialog.viewer:has(> video) > .close { position: static; order: -1; align-self: flex-end; flex: none; margin: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right)) var(--space-3); }
+  /* the focus is on the video for a keyboard's sake; on a phone its ring only shows as a line under it */
+  @media (pointer: coarse) { dialog.viewer > video { outline: none; } }
+  /* the previous and the next picture, with a mouse (a swipe on a touch screen) */
+  dialog.viewer > .nav { position: absolute; inset-block-start: 50%; translate: 0 -50%; background: rgb(0 0 0 / 0.5); }
+  dialog.viewer > .nav.prev { inset-inline-start: max(var(--space-3), env(safe-area-inset-left)); }
+  dialog.viewer > .nav.next { inset-inline-end: max(var(--space-3), env(safe-area-inset-right)); }
+  @media (hover: none) { dialog.viewer > .nav { display: none; } }
+  dialog.viewer > .viewer-actions {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-6);
+    padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+  }
+  .viewer-actions:empty { display: none; }
+
+  /* The composer: from edge to edge, the feed blurred under it. */
+  .composer {
+    position: sticky;
+    inset-block-end: 0;
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-end;
+    margin-inline: calc(-1 * var(--page-pad));
+    padding-inline: var(--page-pad);
+    padding-block: var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+    border-block-start: 1px solid var(--border);
+  }
+  /* Clear of the rounded corners and the home indicator; while typing the
+     keyboard covers them. */
+  .composer:focus-within { padding-block-end: var(--space-2); }
+  /* One height for the row: the field (one line), the file button and Send.
+     Oat gives fields a top margin and icon buttons no height of their own.
+     The field is a pill. */
+  .composer textarea { flex: 1; resize: none; margin: 0; padding-block: calc(var(--space-2) - 1px); padding-inline: var(--space-4); border-radius: 1.25rem; line-height: 1.5rem; min-block-size: 2.5rem; box-sizing: border-box; }
+  .composer > button { position: relative; block-size: 2.5rem; flex: none; border-radius: var(--radius-full); }
+  /* A touch area of at least 44px around the 40px buttons. */
+  .composer > button::after { content: ""; position: absolute; inset: -0.125rem; }
+  .composer > .attach { color: var(--muted-foreground); font-size: 1.25rem; }
+  .composer > .send { font-size: 1.125rem; }
+  /* Send is never disabled (iOS needs its mousedown): dimmed while the field is empty. */
+  .composer > .send.empty { opacity: 0.45; }
+  @media (hover: hover) { .composer > .send.empty:hover { background-color: var(--primary); } }
+  /* Back to the newest messages, over the composer at the end side, with
+     the count of new ones. */
+  .composer > .jump {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-3));
+    inset-inline-end: var(--page-pad);
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-medium);
+    font-size: 1.25rem;
+  }
+  @media (hover: hover) { .composer > .jump:hover { background: var(--faint); } }
+  .composer > .jump > .badge {
+    background: var(--throat);
+    color: var(--throat-foreground);
+    position: absolute;
+    inset-block-start: -0.5rem;
+    inset-inline-end: -0.25rem;
+    min-inline-size: 1.375rem;
+    padding-inline: 0.375rem;
+    justify-content: center;
+  }
+  /* Nobody can write here: a note, and under it the text that was not sent. */
+  .composer.closed { flex-direction: column; align-items: center; text-align: center; color: var(--muted-foreground); font-size: var(--text-7); }
+  .composer > .unsent { margin: 0; max-inline-size: 100%; max-block-size: 6rem; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--foreground); -webkit-user-select: text; user-select: text; }
+
+  .members { list-style: none; padding: 0; }
+
+  /* QR codes */
+  .qr svg { display: block; inline-size: min(280px, 70vw); block-size: auto; }
+  .scan-video { inline-size: 100%; max-block-size: 60vh; background: #000; border-radius: var(--radius-medium); }
+
+  dialog { max-inline-size: min(32rem, 92vw); }
+  /* A dialog going away (modal() in js/ui/dialogs.js): it fades and sinks a
+     little, a sheet slides down, the viewer only fades; the backdrop fades
+     with it. Shorter than coming in. */
+  dialog[open].closing {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.96);
+    transition: opacity var(--dur-1) var(--ease-in), transform var(--dur-1) var(--ease-in);
+  }
+  dialog[open].closing::backdrop { background-color: rgb(0 0 0 / 0); transition: background-color var(--dur-1) var(--ease-in); }
+
+  /* A menu of actions (the chat menu): rows of plain buttons, the
+     destructive ones last and red. On a phone it is a sheet at the bottom
+     of the screen. */
+  dialog > .menu { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-3); }
+  .menu > h3 {
+    margin: 0;
+    padding-inline: var(--space-3);
+    font-size: var(--text-6);
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .menu-rows { display: flex; flex-direction: column; }
+  .menu-rows > button { justify-content: flex-start; min-block-size: 2.75rem; padding-inline: var(--space-3); font-size: var(--text-6); font-weight: var(--font-normal); white-space: normal; text-align: start; }
+  .menu-rows > button:not([data-variant]) + button[data-variant=danger] { margin-block-start: var(--space-2); }
+  /* a little darker than Oat's red in the light theme: 4.5:1 also on the hover tint */
+  .menu-rows > button[data-variant=danger] { color: var(--danger-text); }
+  @media (max-width: 40rem) {
+    dialog.sheet {
+      inline-size: 100%;
+      max-inline-size: none;
+      max-block-size: 85dvh;
+      margin: auto 0 0;
+      border-block-end: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      transform: translateY(100%);
+    }
+    dialog.sheet[open] { transform: none; }
+    @starting-style { dialog.sheet[open] { transform: translateY(100%); } }
+    dialog.sheet[open].closing { opacity: 1; transform: translateY(100%); transition: transform var(--dur-2) var(--ease-in); }
+    dialog.sheet[open].closing::backdrop { transition-duration: var(--dur-2); }
+    dialog.sheet > .menu { padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom)); }
+  }
+
+  /* Cards (settings, forms): headings smaller than the screen's title. */
+  .card { border-radius: var(--radius-large); padding: var(--space-4); }
+  .card > :is(h2, h3) { margin: 0; font-size: var(--text-6); }
+  /* the card's gap spaces its lines; Oat's paragraph margin doubled it */
+  .card > p { margin: 0; }
+
+  /* Toasts: iOS Safari sometimes gives the popover container the full
+     screen height, and the toast stretched with it and caught taps on the
+     page below. Toasts keep their own height, the empty container lets
+     taps through, and a toast never gets wider than the screen. A toast
+     stays where it is while the screen under it slides: outside the
+     picture of the page that a view transition moves. */
+  .toast-container { view-transition-name: toasts; inset-block-end: auto; block-size: fit-content; max-block-size: 100dvh; align-items: start; align-content: start; pointer-events: none; }
+  /* A toast on a surface of its own: a shade off the page, a soft shadow
+     in light and a faint edge in dark, so it stands apart without being
+     loud; the text in the page's colour, lines spaced for reading. A
+     warning, a failure or a success keeps its coloured start edge. */
+  .toast-container > .toast {
+    background: light-dark(#f3f3f5, #26262b);
+    border: 1px solid light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+    border-radius: var(--radius-large);
+    box-shadow: 0 8px 28px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.5)), 0 1px 3px rgb(0 0 0 / 0.08);
+    padding: 0.75rem 1rem;
+    line-height: 1.35;
+  }
+  /* A toast goes with a swipe up, left or right (swipeAway() in
+     js/ui/feedback.js): the page does not scroll under the finger. */
+  .toast-container > .toast { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .toast-container > .toast.dragging { transition: none; }
+  .toast-container > .toast.flung { transition: translate var(--dur-2) var(--ease-in), opacity var(--dur-2) var(--ease-in); }
+  .toast-container > .toast:is([data-variant=success], [data-variant=warning], [data-variant=danger]) { border-inline-start: 0.25rem solid var(--_variant-color); }
+  .toast-container > .toast .toast-message { color: var(--foreground); }
+  .toast-container > .toast { align-self: start; block-size: auto; min-inline-size: min(20rem, calc(100vw - 2 * var(--space-4))); max-inline-size: min(28rem, calc(100vw - 2 * var(--space-4))); }
+  dialog .menu button { inline-size: 100%; }
+
+  /* Text fields fill a row; checkboxes and switches keep their size. */
+  .hstack > input:not([type=checkbox], [type=radio]) { flex: 1; min-inline-size: 0; }
+  .hstack > input:is([type=checkbox], [type=radio]) { flex: none; }
+
+  /* Oat pads only the header, sections and footer of a dialog form; the
+     app's dialogs are one padded form or block. An alert keeps its own
+     padding: without it the text touched its coloured bar and the edge. */
+  dialog > form { padding: var(--space-6); overflow-y: auto; }
+  dialog > form > :is(p, div, section, footer):not([role=alert]) { padding: 0; }
+  .bar button.icon { font-size: var(--text-4); }
+
+  /* Settings → App version: a label and its number on one row, like a
+     phone's own "About" screen. */
+  .versions { margin: 0; }
+  .versions > div { display: flex; justify-content: space-between; gap: var(--space-4); padding-block: var(--space-2); }
+  .versions > div + div { border-block-start: 1px solid var(--border); }
+  .versions dt { color: var(--muted-foreground); }
+  .versions dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .versions + * { margin-block-start: var(--space-2); }
+}
+
+/* Oat gives buttons and other elements a display value, which would
+   override the hidden attribute. */
+[hidden] { display: none !important; }

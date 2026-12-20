@@ -1,0 +1,21 @@
+# Override for a server behind a reverse proxy (Caddy, nginx) on the same
+# machine, which handles HTTPS. Name it in .env:
+#   COMPOSE_FILE=compose.yaml:compose.proxy.yaml
+# The server speaks plain HTTP on 127.0.0.1:8080 and accepts connections
+# only from the stack's own network, whose subnet is fixed here, so that
+# it trusts X-Forwarded-For only from the proxy.
+services:
+  server:
+    environment:
+      FREESIA_TLS: "off"
+      FREESIA_LISTEN: ":8080"
+      FREESIA_TRUSTED_PROXY: 172.30.0.0/16
+    ports: !override
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/16

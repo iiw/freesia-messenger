@@ -659,10 +659,13 @@ and keeps the records of a box in order itself ({{receiving}}).
 ## Keepalive and Reconnection {#keepalive}
 
 After sending `hi` ({{frame-hi}}), the server sends a WebSocket Ping
-frame every 30 seconds. A client answers with a Pong frame, as
-WebSocket implementations do on their own. A server SHOULD close a
-connection that has not answered a Ping for 60 seconds: until it
-does, it withholds push notifications from the device behind that
+frame every 30 seconds. While it is sending other frames, it MAY
+leave out Pings, as long as no more than 60 seconds pass without any
+frame; a client that takes none of these frames for 60 seconds then
+counts as one that has not answered a Ping. A client answers with a
+Pong frame, as WebSocket implementations do on their own. A server
+SHOULD close a connection that has not answered a Ping for 60
+seconds: until it does, it withholds push notifications from the device behind that
 connection ({{cmd-here}}). A client that can observe Ping frames
 SHOULD treat a connection over which nothing has arrived for 75
 seconds as lost. Browsers do not show Ping frames to applications. A
@@ -1115,6 +1118,10 @@ named in `here` by a connection that is still open:
 * a `Topic` header ({{Section 5.4 of RFC8030}}) with one fixed value
   for all messages, so that the push service keeps only the latest
   undelivered message for a device; `new` is RECOMMENDED;
+* an `Urgency` header ({{Section 5.3 of RFC8030}}); `high` is
+  RECOMMENDED, since every push message leads to a notification the
+  user sees, and a push service may hold back messages of lower
+  urgency while the device saves power;
 * VAPID authentication ({{RFC8292}}) with the server's P-256 key
   pair: a JWT signed with ES256 whose `aud` is the origin of the
   endpoint, whose `exp` is at most 24 hours ahead and whose `sub` is
@@ -1132,6 +1139,16 @@ A server that closes a connection which sent `here`, because it did
 not answer a Ping, then sends one push message to that endpoint if
 records were stored, in boxes the endpoint is subscribed to, after
 the last Pong arrived: the device may not have received them.
+
+A push message carries no data, so one can stand for several
+records. A server MAY send one push message for several records
+stored in a box while a push message for that box waits to be sent,
+and MAY wait until 2 seconds have passed since its last push message
+to an endpoint before sending the next one, which then covers every
+record stored meanwhile in the boxes the endpoint is subscribed to. A
+server MAY drop push messages when too many are waiting to be sent: a
+client that misses one learns of the new records when it next
+connects ({{receiving}}).
 
 The endpoint is a URL supplied by a client, so a server makes
 requests on a client's behalf. A server MUST accept only `https`
@@ -2768,6 +2785,7 @@ of these values ({{json}}):
 | Retrying a `put` refused for quota or a disabled code ({{sending}}) | once an hour |
 | Push `TTL` | 86400 seconds |
 | Push `Topic` | `new` |
+| Push `Urgency` | `high` |
 | Secret path entropy | at least 128 bits |
 | Default invite code quota | 1000 boxes, 53687091200 bytes (50 GiB) |
 {: title="Recommended values"}

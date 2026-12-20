@@ -1,0 +1,10 @@
+{
+  "name": "freesia-pwa",
+  "private": true,
+  "description": "Freesia PWA client: plain ES modules, no build step",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'test/*.test.js'"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "{n} messages found": {
+    "one": "{n} message found",
+    "other": "{n} messages found"
+  },
+  "Download all files": "Download all files",
+  "Downloading the files of this chat…": "Downloading the files of this chat…",
+  "The files of this chat are on this device.": "The files of this chat are on this device.",
+  "All files of this chat are already on this device.": "All files of this chat are already on this device.",
+  "{done} of {total}": "{done} of {total}",
+  "Send this file?": "Send this file?",
+  "Send these files?": "Send these files?",
+  "Drop files here to send them": "Drop files here to send them",
+  "Previous": "Previous",
+  "Next": "Next",
+  "{name} invited you to the group {title}": "{name} invited you to the group {title}",
+  "You invited {name} to the group {title}": "You invited {name} to the group {title}",
+  "{n} messages": {
+    "one": "{n} message",
+    "other": "{n} messages"
+  }
+}

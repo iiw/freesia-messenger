@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "title": "Freesia: telefon numarası ya da e-posta gerektirmeyen, uçtan uca şifreli bir mesajlaşma uygulaması",
+    "description": "Freesia uçtan uca şifreli bir mesajlaşma uygulamasıdır. Telefon numarası ya da e-posta yok: hesabınız, sizde duran bir anahtardır. İnsanları QR koduyla eklersiniz ve herkes bir sunucu çalıştırabilir."
+  },
+  "hero": {
+    "tagline": "Siber-özgürlükçü ilkeler üzerine kurulmuş, uçtan uca şifreli bir mesajlaşma uygulaması.",
+    "lead": "Telefon numarasına ya da e-postaya ihtiyacınız yok. Hesabınız yalnızca sizde olan bir anahtardır. İnsanları, buluştuğunuzda bir kod tarayarak eklersiniz. Sunucu mesajlarınızı şifreli olarak saklar ve onları okuyamaz.",
+    "server": "Sunucuyu indirin",
+    "spec": "Spesifikasyonu okuyun",
+    "platforms": "iPhone ve Android'de ana ekrana eklediğiniz bir web uygulaması ve bir konsol istemcisi. İkisi de hiçbir uygulama mağazasında değil, bu yüzden hiçbir mağaza onları kaldıramaz ya da size güncelleme dayatamaz.",
+    "shot": "Freesia sohbet listesi: Ruth, “Hafta sonu yürüyüşü” grubu, Lena ve Sam"
+  },
+  "apart": {
+    "title": "Freesia neyi farklı yapıyor",
+    "items": [
+      {
+        "title": "Her sohbet uçtan uca şifreli",
+        "text": "Kişisel sohbetler, gruplar, dosyalar ve sunucuda tutulan geçmiş, hepsi cihazınızda şifrelenir. Bazı popüler mesajlaşma uygulamaları uçtan uca şifrelemeyi yalnızca özel birebir sohbetlerde yapar. Freesia'da başka türde sohbet yoktur."
+      },
+      {
+        "title": "Geçmişiniz her cihazda",
+        "text": "Sunucu sohbetlerinizin geçmişini, kendisinin asla görmediği anahtarlarla şifrelenmiş olarak saklar. Yeni bir telefonda ya da bilgisayarda anahtarınızla giriş yapın; sohbetleriniz mesajları ve dosyalarıyla geri gelir. Sunucudan silinen bir sohbet yalnızca onu zaten almış olan cihazlarda kalır. Birçok şifreli mesajlaşma uygulaması geçmişi yalnızca telefonda tutar, bu yüzden yedeği olmayan bir telefonu kaybetmek, geçmişi de kaybetmek demektir."
+      },
+      {
+        "title": "Fotoğraflar ve dosyalar orijinal haliyle",
+        "text": "Bir fotoğraf, video ya da belge, gönderildiği haliyle bayt bayt aynı ve tam kalitede ulaşır. Çoğu mesajlaşma uygulaması, dosya olarak göndermediğiniz sürece fotoğrafları ve videoları küçültür. Fotoğraf, içinde saklanan konumu ve diğer verileri de korur; gerekiyorsa önce bunları silin. iPhone'da fotoğraf arşivi bir videoyu uygulamaya ulaşmadan önce dönüştürür: orijinalini göndermek için videoyu Dosyalar uygulamasından seçin."
+      },
+      {
+        "title": "Birkaç komutla kendi sunucunuz",
+        "text": "Sunucu, PostgreSQL veritabanı kullanan tek bir Go programıdır. Docker Compose onu başlatır ve sunucu Let's Encrypt sertifikasını kendisi alır. Web uygulaması, HTTPS sunan herhangi bir statik barındırma hizmetine konabilecek bir statik dosya klasörüdür. Kimin davet alacağına ve ne kadar alan kullanacağına siz karar verirsiniz."
+      },
+      {
+        "title": "Taramalardan gizli",
+        "text": "Mesajlaşma hizmeti yalnızca gizli bir adreste, kullanıcılarınıza verdiğiniz rastgele bir yolda yanıt verir. İnterneti tarayan botlar ve o adresi bilmeyen herkes sıradan bir web sitesi görür: boş bir sayfa ya da sunucu sahibinin oraya koyduğu bir sayfa. Bunun bir Freesia sunucusu olduğunu anlayamazlar."
+      },
+      {
+        "title": "Açık kod ve açık protokol",
+        "text": "Kod MIT lisansı altındadır. Protokol, test vektörleriyle birlikte bir Internet-Draft olarak yazıldı; bu yüzden herkes bizim kodumuz olmadan uyumlu bir istemci ya da sunucu yazabilir. İkinci istemcimiz freesia-cli, web uygulamasıyla hiç kod paylaşmaz: protokol kodu taslağı izler ve aynı test vektörlerinden geçer."
+      }
+    ],
+    "more": "Freesia'nın kendisine en yakın projelerden farkı"
+  },
+  "how": {
+    "title": "Nasıl çalışır",
+    "steps": [
+      {
+        "title": "Davet alın",
+        "text": "Herkes bir Freesia sunucusu çalıştırabilir. Sahibinden adresi ve bir davet kodu isteyin. Ardından uygulama rastgele bir anahtar üretir ve bu anahtar sizin hesabınızdır. Onu bir parola yöneticisinde saklayın ya da QR kodu olarak yazdırın. Kaybederseniz, sunucunun sahibi de dahil, kimse onu geri getiremez.",
+        "shot": "Anahtarınızı kaydetmenizi isteyen ekran"
+      },
+      {
+        "title": "Buluşun ve tarayın",
+        "text": "Birini eklemek için biriniz bir QR kodu gösterir, diğeri onu tarar. Kod, yeni sohbetinizin anahtarını taşır. Anahtar ekrandan kameraya geçer ve asla sunucudan geçmez, bu yüzden sunucu onu değiştiremez. Buluşamıyorsanız, anahtarı zaten güvendiğiniz bir kanaldan metin olarak gönderin.",
+        "shot": "Yalnızca yüz yüze gösterilmesi gerektiği uyarısıyla bir sohbet kodu"
+      },
+      {
+        "title": "Gönderin",
+        "text": "Metin, fotoğraf, video ve her türden dosya gönderin. Dosya, gönderildiği haliyle bayt bayt aynı ulaşır. Uygulama onu sıkıştırmaz ya da boyutunu değiştirmez, bu yüzden bir fotoğraf içinde saklanan konumu ve diğer verileri de korur.",
+        "shot": "Sam ile bir sohbet: mesajlar ve bir göl fotoğrafı"
+      }
+    ]
+  },
+  "groups": {
+    "title": "Gruplar",
+    "text": [
+      "Bir gruptaki herkes her mesajı aynı anahtarla okur. Her mesaj ayrıca yazarının her kişisi için bir işaret taşır ve onu yalnızca o kişi doğrulayabilir. Lena yazdığında ve Lena kişileriniz arasındaysa, uygulama mesajın ona ait olduğunu doğrulayabilir. Kişileriniz arasında olmayan bir üye yalnızca adıyla gösterilir ve “yazar doğrulanmadı” olarak işaretlenir.",
+      "İşaret sizi ikna eder, başka kimseyi değil. Kimse onu, ne yazdığınızı başkalarına kanıtlamak için kullanamaz."
+    ],
+    "shot": "Lena, Sam ve Ruth'un mesajlarıyla “Hafta sonu yürüyüşü” grubu"
+  },
+  "features": {
+    "title": "Uygulamada ayrıca",
+    "items": [
+      {
+        "title": "Telefonunuzda arama",
+        "text": "Arama, cihazda saklanan mesajları okur. Sunucu ne aradığınızı asla görmez."
+      },
+      {
+        "title": "Metinsiz bildirimler",
+        "text": "Bildirimde yalnızca “Yeni mesaj” yazar. Mesajlarınızın metni asla Apple'a ya da Google'a gitmez."
+      },
+      {
+        "title": "Bir dosyada geçmiş",
+        "text": "Bir sohbeti, isterseniz fotoğrafları ve dosyalarıyla birlikte bir dosyaya kaydedin. Dosya şifreli değildir: eline geçen herkes onu okuyabilir. Daha sonra iki Freesia istemcisi de onu yalnızca okunur olarak açabilir."
+      },
+      {
+        "title": "Çevrimdışı açılır",
+        "text": "Uygulama telefonda saklanır, bu yüzden bağlantı olmadan açılır ve elindeki mesajları gösterir."
+      },
+      {
+        "title": "19 dil",
+        "text": "Uygulama, telefonunuzun dilini ve açık ya da koyu ayarını kullanır."
+      },
+      {
+        "title": "Telefonda alan boşaltma",
+        "text": "Telefon dolduğunda bir sohbetin fotoğraflarını ve dosyalarını telefondan kaldırın. Uygulama yalnızca sunucunun hâlâ sakladıklarını kaldırır; bunlardan herhangi biri, orada durduğu sürece tek dokunuşla yeniden indirilir."
+      }
+    ]
+  },
+  "terminal": {
+    "title": "Terminalde",
+    "text": "`freesia-cli`, Go ile yazılmış ikinci bir istemcidir. Web uygulamasıyla hiç kod paylaşmaz ve aynı sunucularla çalışır. Her komut işini yapıp çıkar, bu yüzden betiklere uyar; bağlı kalan tek komut `listen` komutudur.",
+    "note": "Bir sunucuda iki hesap: Sam'inki ve Anna'nınki. Sam, yeni bir sohbetin anahtarını Anna'ya dosya olarak verir, sonra ona bir fotoğraf gönderir.",
+    "more": "Tüm komutlar istemcinin README'sinde"
+  },
+  "why": {
+    "title": "Neden böyle yapıldı",
+    "quote": "İnternetteki özgürlük kimsenin iznine ya da iyi niyetine bağlı olmamalı. Herkesin okuyup çalıştırabileceği koda dayanmalı.",
+    "more": "Felsefenin tamamı README'de",
+    "items": [
+      {
+        "title": "Açık anahtar yok",
+        "text": "Freesia'daki her anahtar, yalnızca onu kullanan kişilerin paylaştığı bir sırdır. Algoritmalar, yani XChaCha20-Poly1305 ve BLAKE2b, bağımsız araştırmacılar tarafından açık bir süreçle tasarlandı ve kuantum bilgisayarlar onları kıramaz. Protokolde NSA'dan ya da başka istihbarat kurumlarından gelen hiçbir şey yok. Açık anahtarlar yalnızca protokolü saran HTTPS ve push katmanlarında kalır; bu katmanlar NSA tasarımları da dahil olağan standartları izler."
+      },
+      {
+        "title": "Federasyon yok",
+        "text": "Sunucular birbiriyle asla konuşmaz. Bir sohbet, onu başlatan kişinin sunucusunda yaşar ve her üye doğrudan oraya bağlanır. Sohbet asla başka bir sunucuya kopyalanmaz, bu yüzden başka hiçbir sunucunun sahibi kimin kiminle konuştuğunu öğrenemez. Bir sunucunun kurallarını beğenmezseniz başka birini kullanın ya da kendinizinkini kurun. Sohbetler taşınmaz: orada yenilerini başlatırsınız, eski geçmiş ise cihazlarınızda kalır."
+      },
+      {
+        "title": "Denetlenecek kadar küçük",
+        "text": "Protokolde tek tür nesne ve birkaç komut var; bir kişinin tamamını okuyup denetleyebileceği kadar küçük. Sunucu kayıtları saklar ve numaralar, bundan fazlasını garanti etmez. Cihazlarınızı eşzamanlı tutmak istemcilerin işidir."
+      }
+    ],
+    "numbers": [
+      "kriptografik algoritma kullanan bir protokol",
+      "komut gönderebilen bir istemci",
+      "rastgele bayt ve bir sunucu adresinden ibaret bir hesap",
+      "satır Go kodundan oluşan bir sunucu, testler ve kütüphaneler hariç"
+    ]
+  },
+  "honest": {
+    "title": "Sunucunun bildikleri",
+    "lead": "Sunucu, şifreli veriler için bir kutudur. Hiçbir zaman anahtar tutmaz, bu yüzden mesajlarınızı ne okuyabilir ne de sahtesini yapabilir.",
+    "way": {
+      "you": "Telefonunuz",
+      "server": "Sunucu",
+      "contact": "Kişinizin telefonu",
+      "key": "Anahtar başka bir yoldan gider: ekrandan kameraya ya da zaten güvendiğiniz bir kanaldan metin olarak.",
+      "caption": "Spesifikasyondan bir test vektörü: “Hello” mesajı ile onu taşıyan çerçevenin başlığı ve kaydı. Sunucu, onu hangi kutuya koyacağını öğrenir, bir erişim belirtecini doğrular ve açamadığı 297 baytı saklar. Bir mesaj, dolgu eklenerek 256 baytın bir sonraki katına tamamlanır; bu yüzden “Hello”, herhangi bir kısa cümleyle aynı boyuttadır.",
+      "more": "Test vektörleri kod deposunda"
+    },
+    "seesTitle": "Sunucunun gördükleri",
+    "sees": [
+      "Ağ adresiniz",
+      "Ne zaman bağlandığınız ve ne kadar gönderdiğiniz",
+      "Her bağlantının hangi sohbetleri kullandığı",
+      "Hangi sohbetlerin aynı davet koduyla oluşturulduğu"
+    ],
+    "neverTitle": "Sunucuda asla olmayanlar",
+    "never": [
+      "Anahtarlarınız",
+      "Mesajlarınızın metni",
+      "Telefon numaranız ya da e-postanız"
+    ],
+    "limitsTitle": "Bilinen sınırlar",
+    "text": "Bazı sınırlar bilerek konuldu. Freesia'ya güvenmeden önce onları bilin.",
+    "limits": [
+      "İleri yönlü gizlilik yok: yeni bir telefonun yalnızca anahtarınızla okuduğu bir geçmişle bir arada olamaz. Bir sohbet anahtarı sızarsa tüm sohbet sızar; geçmişi de geleceği de, yıllar önce çalınmış bir sunucu verisi kopyasından bile.",
+      "Bir sohbet anahtarını QR kodu ya da metin olarak gören herkes, sohbeti fark edilmeden okuyabilir. Onu kısa süre gösterin ve asla fotoğrafını çekmeyin.",
+      "Sunucu mesajları geciktirebilir, atabilir ya da sıralarını değiştirebilir. Bunu önlemek protokolü çok daha büyütürdü.",
+      "Bir grup tek bir anahtarı paylaşır, bu yüzden çıkarılan bir üye grup yeniden oluşturulana kadar yeni mesajları okuyabilir.",
+      "Anlık bildirimler boştur: Apple ve Google yalnızca cihazınıza ne zaman mesaj geldiğini öğrenir; mesajın hangi sohbetten olduğunu ya da içinde ne yazdığını öğrenmez. Bildirimler ayrıca sunucuya hangi sohbetlerin aynı cihazda olduğunu gösterir. Sunucu sahipleri bunları kapatabilir, siz de reddedebilirsiniz."
+    ],
+    "more": "Tüm sınırlar README'de"
+  },
+  "host": {
+    "title": "Kendi sunucunuzu çalıştırın",
+    "text": "Sunucu, PostgreSQL veritabanı kullanan tek bir Go programıdır. Alan adı olan bir makinede Docker Compose onu başlatır ve sunucu Let's Encrypt sertifikasını kendisi alır. Sonra her kişiye sunucunun adresini ve bir davet kodu verirsiniz.",
+    "client": "Web uygulaması, derleme adımı olmayan bir statik dosya klasörüdür. Onu HTTPS destekleyen herhangi bir statik barındırma hizmetine, mesaj sunucusundan ayrı, kendine ait bir adrese kopyalayın.",
+    "waysTitle": "Freesia'yı kullanmanın üç yolu",
+    "steps": [
+      {
+        "title": "Kullanım",
+        "text": "Güveniyorsanız, başka birinin barındırdığı bir istemciyi açın."
+      },
+      {
+        "title": "Barındırma",
+        "text": "İstemciyi ve sunucuyu kaynak koddan kendiniz barındırın. Önce onları okuyun."
+      },
+      {
+        "title": "Yazma",
+        "text": "Spesifikasyondan yola çıkarak kendi istemcinizi yazın. Taslağa uyar ve test vektörlerini geçerse, bizimkiyle çalışır."
+      }
+    ],
+    "spec": "Spesifikasyon koddan önce geldi ve bir Internet-Draft olarak yazıldı. Bizim kodumuz onun bir uygulamasıdır: ikisi uyuşmadığında yanlış olan koddur.",
+    "more": "Adım adım sunucu çalıştırma"
+  },
+  "clients": {
+    "title": "İstemciler",
+    "meta": "Freesia: istemciler",
+    "lead": "Buradaki her istemci açık kaynaklıdır ve herhangi bir Freesia sunucusuyla çalışır. Hesap oluşturmak için bir sunucunun adresi ve sahibinden alacağınız bir davet kodu gerekir. Ardından anahtarınız her istemcide aynı hesabı açar.",
+    "items": [
+      {
+        "title": "Web uygulaması",
+        "where": [
+          "iPhone",
+          "Android",
+          "Bilgisayarlar"
+        ],
+        "text": "Tarayıcıda, yani Safari, Chrome ve Firefox'un güncel sürümlerinde çalışır ve çevrimdışı açılır. Telefonda onu ana ekrana ekleyin: iPhone'da bildirimler ancak bundan sonra çalışır.",
+        "open": "{site} adresini açın",
+        "more": "Kendi kopyanızı barındırın"
+      },
+      {
+        "title": "Konsol istemcisi",
+        "where": [
+          "macOS",
+          "Linux",
+          "Windows"
+        ],
+        "text": "`freesia-cli`, terminal ve betikler için bir komut kümesidir; tam ekran bir program değildir. Go ile yazılmıştır, onu kaynak koddan kendiniz derlersiniz ve web uygulamasıyla hiç kod paylaşmaz.",
+        "open": "GitHub'da görüntüleyin"
+      }
+    ]
+  },
+  "footer": {
+    "contact": "Freesia'nın yazarıyla iletişim",
+    "license": "MIT lisansıyla açık kaynak.",
+    "privacy": "Bu sayfa çerez kullanmaz ve başka sitelerden hiçbir şey yüklemez. Bir dil seçerseniz tarayıcınız bunu hatırlar.",
+    "language": "Dil"
+  },
+  "contact": {
+    "title": "Freesia'nın yazarıyla iletişim",
+    "meta": "Freesia: yazarla iletişim",
+    "lead": "Freesia'yı Viktor Buzanov geliştiriyor.",
+    "email": "E-posta",
+    "github": "GitHub",
+    "issues": "Bir hata mı buldunuz, yoksa bir fikriniz mi var? Başkalarının da görüp katılabilmesi için GitHub'da bir issue açın.",
+    "security": "Bir güvenlik açığı bulduysanız bunun yerine e-postayla yazın; böylece açık, herkes öğrenmeden önce kapatılabilir."
+  }
+}

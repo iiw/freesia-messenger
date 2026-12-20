@@ -1,0 +1,133 @@
+{
+  "label": "freesia/avatar/v1",
+  "vectors": [
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "seed": "2fcb4afd97566404a6355c455db532fd9adac52c6307db58137dcad5cfcc22fe",
+      "svgSha256": {
+        "pixels": "7841203b7f41204cc9d494cad1282ddf77711ed0c5dcef5b86d9aff0a091669d",
+        "quilt": "eadcd041b15128e8f7762b4c53b53875ead7795d318da54e6eb2888c2dc9f579",
+        "person": "6f130710b5cef10170483b7d6d021ef6eddaccf44fef3b2b6eae7f13e825366a",
+        "creature": "12071c0b52eae8dd7235d309f9fc2cca9b8719aeb2d05267496959fc6c977939",
+        "shapes": "d642c8c9071713d660045cecf9ffd4631e7d9e3a6834329296a4305f03deac4f",
+        "animal": "70de8844dfa69f54a78cb6cb8100179408636ad68b279da0cd9a53ef6cdaf3a5",
+        "emoji": "77bd4ec10db85c68b9d21a528777398469af09c0786be3fe3e5280b0b6a27a73",
+        "sprite": "6d5a8351c82994c5647168155d305ed03cf76976aaacf74bda7f873738254ad5",
+        "spriteBust": "4574ea7b18b0ca21a2d72ac4bda68f2598f2049204c9b3248c86105390842d0e",
+        "group": "8def8dabf5d9092747a327b9195e8489a966c44b6fd90f200692c215125061d2"
+      }
+    },
+    {
+      "key": "25262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344",
+      "seed": "fe2663bfc3b611a1c20c5fc09076d626b6d1b4ac1dbce229837477a41bde5db2",
+      "svgSha256": {
+        "pixels": "f571799910cf06696e06321dc4c339d1da397ac93e08fabedde0b501bd32dbe8",
+        "quilt": "a863c6ceed65d747a832c9417baee80b320aa2939dc07b588574a72b7114c649",
+        "person": "be77ed87ebb789020a342d640fd66413210e7c2725a128c511e2ab0d86ef3e36",
+        "creature": "558bff9ae4fb312199ab3fa3854497f83697ab471516440874c3caa47e240569",
+        "shapes": "469e87f7bdec3f86a160374cd81ef6c29aefda942c8441b4663f550a5099f4a6",
+        "animal": "4ae36f0a9577c8fd6c6472dfed83d16fc7518f4ca2aa46ac9b43d1a512f787c6",
+        "emoji": "71b6152c7edbcca16d7e1d3ab7c457fc95e2760c8d8ab70be7b79cc08acfa538",
+        "sprite": "1871214ea11fb2be304f8858c0248c1a064355b6d954d4e8f8a9344d1b0332da",
+        "spriteBust": "29c5db1d2aea0aac2d9e6d5437eb3b82266d97c3aa7a91f7b8fd1e46c0cd0c96",
+        "group": "e24bcb66527332491516d70a76d1b08a3f6b49ab49bb226d267a53a8a807e4d4"
+      }
+    },
+    {
+      "key": "4a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+      "seed": "efbeaabc3c2557b85bc0fb408e01ffc33d6e4049859f7d4fc1d7f7f9cd6951c3",
+      "svgSha256": {
+        "pixels": "9cf6b995cf0cdd4f6f55d9dbd97b84e8d235e2b33f865c5361554581b206b77f",
+        "quilt": "2c05935d2747fa31ba49d603612a8dca19be5c7e99f0be7d3ce71a4a59d766f8",
+        "person": "5d686a382000c5ac0c4bee99bdd03d932a6b738dbe88de5250816d1a2bf7d5ea",
+        "creature": "2542af6ab88f3532c0cef6a22a75afb45cb4c6de377a997e4d918586e62feda4",
+        "shapes": "40780cb96fffe04a8c6845f404d546a652d08060e727514908243ee928381de9",
+        "animal": "8938dc4e8981f4677f629db9434ae8d0a8263f1e9c9b582a1a1223b1aefbe6c1",
+        "emoji": "8dabfd99e475b2dc801c4075c5c2a1fd84de3f81f62ca6d86e142a392f46ae2c",
+        "sprite": "2584d5b33e202c4f105f4be8aaae4cf7f0b6cb724d766771918033ee66227d6c",
+        "spriteBust": "eeb28723b9542d264e98380634e63075802ac315fe9b0eaaeae35ce6d93af299",
+        "group": "d87e10e7b7434853e281879f5672a5331dd9a20a51cd5b362e71077a26396317"
+      }
+    },
+    {
+      "key": "6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e",
+      "seed": "c76207893ee0e189c31a5dc714c9ef5357dc31a1268f47cfbaca957a7128cca5",
+      "svgSha256": {
+        "pixels": "2775af6b9cd67b916c61006a147989efa4a5db69d3ebef5308c297b5e76b7d31",
+        "quilt": "63906bf7256739173211052cea3411d23b3b81c66f62b363e16a66ee3f0f5669",
+        "person": "6cc47d09fcbe3ae6e8b16b7e76dce1fec946d49f8deb0d7e3765ceda96d77c2b",
+        "creature": "fc42e10d1deb865e72753c3bb9741e7231dcd2cde50f0107beb1ef045b57a5cd",
+        "shapes": "db67d9296d3bc61ef32153fcfb48b5103338a5b8323e2e654e9bf13698171444",
+        "animal": "c7579cfccc9446b70b75172f004eca7db70cf9ac4d4cdbd31f5878dc0085e2c1",
+        "emoji": "b57c78cf36a84ec48f0a9af3685d0e4f5a606b8045077e9451e64bb4830e3d3d",
+        "sprite": "160c20c07919ef6415adadd96c2720dd8cc393c5c40098d0d31d5fb009b20751",
+        "spriteBust": "0180b40f85c20e44ef3540478190cbed93d4c88347cf748bd41a8fa84be4ba59",
+        "group": "e898addc26aa5501f78891a823fed0190fc3e96973d063ff89e98f736a9f8456"
+      }
+    },
+    {
+      "key": "9495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3",
+      "seed": "96ba21fc12304f7946057b347e2638e61e9800f94158ad7438a4f80913ee7692",
+      "svgSha256": {
+        "pixels": "881bf0dc85e8b86f077c456f0a7b02d8ba548c19eeba1065430ba3b7640cda5e",
+        "quilt": "5e46f927028f8fea4887de42348a3271c231db9d0dbeb67a0f0a466f09fe0038",
+        "person": "7e50d2e669111d4b9731e4acacfc4de2703f7ccc31699a2fd417034b0a94a1ba",
+        "creature": "7b198443a50b65521aaab21d3a3716431838a9e1bc3db73b5229f831ef1c2143",
+        "shapes": "20ed2f320d34b40133030c13e7629729df150496298602151146f084aa87a94e",
+        "animal": "a714164a536a057ce4baacd0d97aa75c33de715d923676937ac89ef3cfef20c6",
+        "emoji": "8ed98e62c888f9bebf4d1fa0e0d858393772131697120a4de141ce3f6864a864",
+        "sprite": "97dde08ea211ad75fa72ba3f8cc94acde7b41e0c45691ffdf36a0866a6d3c4fe",
+        "spriteBust": "3b03e32a2c47e92bbe6381ea5d3718e6f86ee8b734f932e7fac393b42f17e8ab",
+        "group": "1fee8358b15a22f73446b3e851fcdec4101ed10fc6f3f0c873879db15bad0131"
+      }
+    },
+    {
+      "key": "b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8",
+      "seed": "4b113d0d7904e163ca094d2dd08640464aac21720e7832d4e43efaa48e89f1f0",
+      "svgSha256": {
+        "pixels": "bebb28a21d6c64c6aa13bdbfc530bfc578bd201ba4f91613c414efbbc3812a0b",
+        "quilt": "0b1d2f7ccadd99678e27fd7b0f53f68c9fa71ed749af5961baefd0eaa1a55cb4",
+        "person": "e4e0ab176ff33841e5dd51ca928bd57d19ff58e39eb215b3fd33565bf23ef6dc",
+        "creature": "1c51600dce08244322c7c26efee8ed569a811aacadabea87fff7b7e3e9eb9e45",
+        "shapes": "7df2fd99939c4e4428ae4da6d35ea3563638237f6a11098ca0f28c47205f771a",
+        "animal": "0e0e93e940668e9ce3c77dad5514e9b876144ec9d8c600e2182f25ce0ca70c05",
+        "emoji": "a70f181790ad7ce85145edda33b3c6302d4b725dc0eb1b1f75aa8503ac0b913d",
+        "sprite": "dc174ea95c61c563ea97482d8977bfa3bebed7d9f80b829ae8cc851de4609900",
+        "spriteBust": "96395f518c723ca4e7a0ecde6e6203acfd0da9985df8f02162e426ada13a667a",
+        "group": "5b05fccbeff102eb64049cf1882d8903405604e69514e4862f874ae50d3ee37c"
+      }
+    },
+    {
+      "key": "dedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfd",
+      "seed": "2bf3286384fc14d29aa793757c4873283e4e7d1be12f72b7612fd220b2010685",
+      "svgSha256": {
+        "pixels": "1991d57fb628fbd69972d12b6ac4e4ee8f69d74fe9863a3cff865890d03c4b23",
+        "quilt": "affb09f26bde8ae9eb4c48e2e6c2bf96fbab3a5e7437afb34e81ebf7a97b9bb7",
+        "person": "8286e3e355bf79a66687ab8d4b29cf794108f91d5178508e7b56d85f0b4f64bd",
+        "creature": "9f432cc5a9f1bf1fdbe0c745399f35d68882cb801227e89da730166a04f9ad25",
+        "shapes": "0fb85d6ec3439b17e7fedeb5e9c9e261b6d89594399d1999fa3f7b97c5b35fd3",
+        "animal": "18712bd93a1d6adddd15bf7cb43f1877a8d06eb5f8de14ef5c011e3004035c03",
+        "emoji": "47f46f1419a1fe192851038e4e5348e01fe9f5c571d88aba31837c9a1ba5c0f9",
+        "sprite": "1f1c7e9413fe7f38898f359e967db7d880c86e09ff51a75766717091ddfafacf",
+        "spriteBust": "d16d3d416e3c45b8643eadb518208ae8f0458603166e6d1db3b0c8c3a093d2f9",
+        "group": "8d83316ea616fe65868cc3daeb07cb4ce16be2d0db5710ba07ece6bb6448cc8e"
+      }
+    },
+    {
+      "key": "030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122",
+      "seed": "396d3b40635f8aa15caa419115b900088963958a0e319659f3a2848d30f17e2d",
+      "svgSha256": {
+        "pixels": "3610a6c3144f7a9415fc0d8a6359e976bca4f4976201f12a1d3f3bcdfc7ce039",
+        "quilt": "8a080cbc4044e19a2a47371b768cfaf725e9cc03c38ae0187614c3505a4e2a06",
+        "person": "9da697e4fd3130baa849b93737e327d8b142fa02e0da5ccdc2450b37c3ed844d",
+        "creature": "a92887f9ab77dcb3e2cf3283eaa84577f5013a7d0ece554cd2e1fd788c00ff08",
+        "shapes": "0d4d9a95b45a648a887aa8c880483e4887a4918961d31b3dd88662146fe8f7f0",
+        "animal": "55f3a6e0f71a79641331fb8dac6e5ceb0981ae718dbae27b4733df24df87395e",
+        "emoji": "608f78cf3f9dfb2cb98ffe4d5fc28dba51661720cd60d20f8167f3cdbe699961",
+        "sprite": "b913a1467ac16fc3bc26622c679e1c9fc2a0587c56f2dc5b3305027df7780b4a",
+        "spriteBust": "a8af3b365e65ed0ec08897c753f35c91db8d19a1c02908a31bbfc0daf8eee71c",
+        "group": "f6b3690dcc9426593901a953306acfe9d6772dd563bcac0e4d5199ef2d636812"
+      }
+    }
+  ]
+}

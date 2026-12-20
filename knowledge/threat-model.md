@@ -38,6 +38,8 @@ There will be no app store versions; the plan's Client row records this.
 
 Decided on 2026-12-11: the master secret in a cloud password manager is the user's choice. The client does not care where the key is kept. It shows the key masked like a password, with a copy button, and adds no passphrase wrapping. The author's words: "пользователь руками его туда скопирует и положит. Приложение об этом не должно заботиться, оно должно только предоставлять кнопку копирования ключа и скрывать его за звездочками как пароль". This is in the plan, section 5, step "Save key".
 
+Decided on 2026-12-12: a push about the user's own message reaching the user's other devices is accepted. The server must not know which devices belong to one person, so it cannot tell them apart. A device avoids pushes only through `here` while it is on screen; a service worker cannot drop a push after it arrives (the push is empty, and Safari requires a notification for every push). The author: "Это меня устраивает."
+
 ## Source
 
 Writing draft-buzanov-freesia-00, 2026-12-11, in answer to a review that named device seizure as the main risk. The author also said, after the rejected changes: "Это уже отход от моей первоначальной идеи." The author's words on the threat model: "Я делаю не мессенджер для того чтоб быть секретным когда тебя хватают за руку, а для того чтоб быть независимым от third party и секретным для third party."

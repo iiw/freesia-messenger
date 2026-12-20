@@ -113,7 +113,7 @@ Both operations are **manual only, by design**: each is started by the user for 
 
 1. **Export.** The client writes the history of a chat (messages and, optionally, files already downloaded) to a local file. The file holds plaintext, so the client warns that whoever gets the file can read it.
 2. **Import.** The client opens such a file as an archive: a read-only chat on this device, without the other participants. Nothing is written to any server, so one participant's import never changes what the others see, and nobody can write into an archive. An archive is not listed in the blob, so the user's other devices do not see it.
-3. **Deleted chats.** When a chat is deleted on the server, each device keeps the history it already has as an archive, read only, until the user deletes it. Deletion erases a chat on the server, not on its participants' devices (draft, sections 13.6 and 17).
+3. **Deleted chats.** When a chat is deleted on the server, each device keeps the history it already has as an archive, read only, until the user deletes it; the chat's messages on that device go with it. Deletion erases a chat on the server, not on its participants' devices (draft, sections 13.6 and 17).
 4. **An archive as the beginning of a chat.** The user can attach an archive to a chat, for example the old chat with the same person after moving to another server. The client then shows the archive above the chat's first message, marked as an archive. The attachment exists only on that device and is never written to a server. When the user accepts the replacement of a direct chat (draft, section 13.3), the client offers to attach the old chat's history to the new one.
 5. **Leaving a server.** Chats never move. A user who leaves a server starts new chats on another one; the old history stays on the devices, and an exported file can be imported as an archive on any device and attached to the new chat.
 6. The file format is our clients' own, not part of the protocol. It is fixed in stage 10, so that the PWA and the console client read each other's files.
@@ -137,7 +137,7 @@ The protocol develops forward-compatibly and changes only when a new feature nee
 The protocol is language-agnostic. The Freesia server is written in Go and keeps its data in PostgreSQL 19, the latest stable major version (released November 2026). The default deployment is Docker Compose straight from the repository: the server and PostgreSQL in one stack, so anyone can host their own server (4.5). Libraries:
 
 - **PostgreSQL driver:** `github.com/jackc/pgx/v5`, used directly through its pool `pgxpool`. It transfers `BYTEA` in binary form, which matters because every record lives in the database; `lib/pq` is in maintenance mode and sends `BYTEA` as hex text.
-- **WebSocket:** `github.com/coder/websocket`: maintained, no dependencies of its own, full `context` support (used for the first-request timeout of the silent mode, 3.6).
+- **WebSocket:** `github.com/coder/websocket`: maintained, no dependencies of its own, full `context` support. The first-request timeout of the silent mode (3.6) is a timer, not a read deadline: a context deadline on a read drops the connection without the close frame the silent mode sends.
 - **Web Push:** our own code on the standard library, no third-party library. Pushes are empty: an HTTP `POST` to the endpoint with no body and no `Content-Encoding`, only the `TTL` and `Topic` headers and the VAPID `Authorization` header (RFC 8030, RFC 8292). A subscription is deleted when the push service answers `404`, `410` or `403` (a subscription made for an earlier VAPID key). Endpoints are accepted only on push services the owner allows, by default those of common browsers, and one network address can subscribe at most 10 new endpoints to a box per hour, so clients cannot turn the server into a request cannon or crowd a group's endpoint slots. The VAPID JWT is signed with ES256 through `crypto/ecdsa`. An empty push needs no payload encryption (RFC 8291). Chrome and Firefox accept it and deliver `event.data` as `null`; Apple's documentation allows an empty payload and says `Content-Encoding` may then be omitted. Safari has no invisible pushes, which the service worker already respects: it shows "New message" for every push (5.6).
 - **Migrations:** our own runner, about 50 lines. Each module embeds its SQL files (`internal/<module>/migrations/001_….sql`) with `embed`; one service table `schema_migrations` records the pairs "module, number" already applied. On startup modules are migrated in dependency order (`invite` before `box`), each file in its own transaction.
 - **TLS:** `golang.org/x/crypto/acme/autocert` for built-in Let's Encrypt certificates (the default), with its certificate cache kept in PostgreSQL through the `autocert.Cache` interface. The other two TLS modes, certificate files and plain HTTP behind a reverse proxy, need only the standard library (4.5).
@@ -151,9 +151,9 @@ CREATE TABLE invites (
   id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   code_hash BYTEA NOT NULL UNIQUE,      -- BLAKE2b-256(code)
   note      TEXT NOT NULL DEFAULT '',
-  max_boxes INTEGER NOT NULL,           -- quota: number of boxes
+  max_boxes BIGINT NOT NULL,            -- quota: number of boxes
   max_bytes BIGINT NOT NULL,            -- quota: total record volume
-  boxes     INTEGER NOT NULL DEFAULT 0,
+  boxes     BIGINT NOT NULL DEFAULT 0,
   bytes     BIGINT NOT NULL DEFAULT 0,
   enabled   BOOLEAN NOT NULL DEFAULT TRUE,
   created   BIGINT NOT NULL             -- ms
@@ -187,25 +187,26 @@ CREATE TABLE push (
 );
 ```
 
-`put` is a single PostgreSQL transaction: lock the box row and the invite code row (`SELECT … FOR UPDATE`), check the token and `expect`, check the invite code and quota, insert the record with `seq = head + 1`, update `head`, `bytes` and the code counters. The box row lock also makes the records of one box commit in `seq` order, so a record never becomes readable before an earlier one: the draft requires this, since a client takes a missing record for a deleted one (draft, section 6).
+`put` is a single PostgreSQL transaction: lock the box row and the invite code row (`SELECT … FOR UPDATE`), check the token, that the invite code is active, `expect`, and the quota (in the draft's order), insert the record with `seq = head + 1`, update `head`, `bytes` and the code counters. The box row lock also makes the records of one box commit in `seq` order, so a record never becomes readable before an earlier one: the draft requires this, since a client takes a missing record for a deleted one (draft, section 6).
 
-**All data lives in one PostgreSQL database.** Records of every size, up to 1 MiB, are stored in `records.data`; PostgreSQL moves large values out of the table rows itself (TOAST). There is no data directory and no files on disk: every write and every deletion is one transaction, so the data and the counters never drift apart. Space freed by deleted records is reused by new ones. The same database keeps the server's own service data: the applied migrations (`schema_migrations`) and the certificates of the `autocert` mode (`tls_cache`, 4.5), both owned by `platform`.
+**All data lives in one PostgreSQL database.** Records of every size, up to 1 MiB, are stored in `records.data`; PostgreSQL moves large values out of the table rows itself (TOAST); `records.data` uses `STORAGE EXTERNAL`, so the encrypted records, which do not compress, are not tried. There is no data directory and no files on disk: every write and every deletion is one transaction, so the data and the counters never drift apart. Space freed by deleted records is reused by new ones. The same database keeps the server's own service data: the applied migrations (`schema_migrations`) and the certificates of the `autocert` mode (`tls_cache`, 4.5), both owned by `platform`.
 
 ### 4.3. Connection handling
 
 - An in-memory map "box → subscribed connections" is kept.
 - After a successful `put` the record is fanned out to subscribers.
-- Each connection has its own send queue with a byte limit. If it overflows, the connection is closed with status 1013: the client reconnects and catches up with `get`.
+- Each connection has its own send queue with a byte limit. If it overflows, the connection is closed with status 1013: the client reconnects and catches up with `get`. A `get` waits while much is queued: its answers never overflow the queue.
 - The token is compared in constant time.
+- **Database outage** (author's decision, 2026-12-12): the server does not treat an unreachable PostgreSQL as an error. Requests, the first one included, wait without any answer, error or close until the database is back, then get their answers in order. This applies only to failures to reach the database. A `put` or `del` whose commit outcome is unknown (the database connection broke during the commit) drops the WebSocket without a close frame, as a network failure would; the client resends after reconnecting and recognises a record that was stored after all by its bytes. Once the database answers again the server checks whether such a write landed and, if it did, delivers its record or `gone` to the subscribers and sends its pushes; the same holds for the boxes of a deleted invite code. The draft is not changed for this: a client that takes a long silence or a broken connection before `hi` as a refusal lets the user try again by hand (the PWA's "Try again", the console client's `sync --retry`), which also takes back an account stopped by that refusal.
 
 ### 4.4. Limits and abuse protection
 
 - **Invite codes.** A box is created only with an active code. A code has two quotas: number of boxes and total record volume. Defaults: 1000 boxes and 50 GB (53 687 091 200 bytes).
-- **Server-wide limit.** A quota is a ceiling, not a reservation: 20 codes of 50 GB each can take up to 1 TB. The configuration sets a server-wide storage limit; once it is reached, new records are rejected with `limit`.
+- **Server-wide limit.** A quota is a ceiling, not a reservation: 20 codes of 50 GB each can take up to 1 TB. The configuration sets a server-wide storage limit; once it is reached, new records are rejected with `limit`. It is checked inside each `put` without a server-wide lock, so parallel writes under different codes can pass it by about one record each.
 - **Accounting.** A write to an existing box counts against the code the box was created with. Deleting a box or records frees quota.
 - **Disabled code.** Boxes cannot be created and its boxes cannot be written to; reading and deleting are allowed.
 - **Sizes.** A record is up to 1 MiB. File size is limited only by the code quota.
-- **Per-IP rate limits:** new connections, `put`, failed token and invite code checks.
+- **Per-IP rate limits:** new connections, `put`, failed token and invite code checks. The defaults are built in (60 connections a minute with a burst of 30, 10 failed checks a minute with a burst of 20, 100 `put`s a second with a burst of 500); optional `FREESIA_LIMIT_*` settings change them for a server whose users share few addresses, for example behind a carrier NAT.
 - **Subscription limit** per connection.
 
 ### 4.5. Operations
@@ -219,8 +220,9 @@ CREATE TABLE push (
   - **Paths.** The proxy either passes every path to the server unchanged, so the root page, `404` and the secret path behave exactly as without a proxy (3.6), or, next to a real website, passes only the secret path to the server and serves everything else from that site.
   - **Camouflage.** A server behind nginx or Caddy next to a real website hides best: the TLS handshake and the headers are the proxy's, and the root shows a living site. Without a proxy a careful probe can recognise Go's TLS stack. The owner documentation says this plainly.
   - **WebSocket.** The proxy must pass the WebSocket upgrade and keep long idle connections open. Caddy does this by default; nginx needs a few lines. The owner documentation gives ready configurations for both, with the access log turned off.
+- **Startup:** the server does not exit when the database cannot be reached: it logs this once, keeps trying, and migrates and starts listening once the database answers. A server started together with its database by Docker Compose or after a reboot therefore needs no ordering. While running, a request that needs the database gets no answer until the database answers again or the connection ends; the server keeps the connection, and a `put` or `del` whose commit outcome is unknown drops it so the client asks again.
 - **Logs:** without box identifiers, tokens, IP addresses or the secret path. A reverse proxy in front of the server keeps no access log: it would record IP addresses and the secret path.
-- **Backups:** the PostgreSQL database alone: `pg_dump` for a small server, a physical backup (`pg_basebackup` or WAL archiving) for a large one. Backup retention is short: deleted data keeps living in the copies, and a stolen copy stays dangerous forever (section 2). **Restoring:** after loading a backup and before clients connect, the owner runs `freesia restored N`, where N counts the restores of this server, this one included, and is kept apart from the backups: it raises the head of every box by N × 2^32, so that sequence numbers given out after the backup are never given out again and clients take the lost records for deleted ones (draft, section 6). Boxes deleted after the backup come back with it, and a device that missed the deletion uses such a box again, for example an account box closed after a master secret change; the server keeps no list of deleted boxes, so the more recent the backup, the smaller this risk.
+- **Backups:** the PostgreSQL database alone: `pg_dump` for a small server, a physical backup (`pg_basebackup` or WAL archiving) for a large one. Backup retention is short: deleted data keeps living in the copies, and a stolen copy stays dangerous forever (section 2). **Restoring:** after loading a backup and before clients connect, with the server stopped, the owner runs `freesia restored N` (it works on the database directly, 6.5), where N counts the restores of this server, this one included, and is kept apart from the backups: it raises the head of every box by N × 2^32, so that sequence numbers given out after the backup are never given out again and clients take the lost records for deleted ones (draft, section 6). Boxes deleted after the backup come back with it, and a device that missed the deletion uses such a box again, for example an account box closed after a master secret change; the server keeps no list of deleted boxes, so the more recent the backup, the smaller this risk.
 - **Configuration** comes from environment variables (in Docker Compose, from the local `.env`): address, secret path, optional static page for the root, PostgreSQL connection, limits, server-wide storage limit, default quotas for new codes, admin port and token, push on/off, allowed push services, VAPID keys, TLS mode and its settings (domain, certificate files, trusted proxy addresses).
 - **Push can be turned off.** With push off, the server sends `hi` without the `vapid` field, rejects `push` and `here` with `bad`, and never contacts push services. A client that gets `hi` without `vapid` does not offer notifications.
 - **Delivery:** Docker Compose from the repository is the default deployment: the server and PostgreSQL (image `postgres:19`) in one stack, with the database in a volume. PostgreSQL is reachable only inside the stack, and the admin port is published only on `127.0.0.1`. Secrets (the database password, `admin_token`) come from a local `.env` file that is never committed; the repository holds `.env.example` with placeholders. For a server behind a reverse proxy, the override file `compose.proxy.yaml` switches TLS to `off`, publishes the server only on `127.0.0.1:8080` for the proxy, and sets `FREESIA_TRUSTED_PROXY` to the stack's own network, whose subnet the file fixes: `docker compose -f compose.yaml -f compose.proxy.yaml up -d`. The server image and binary can also run against an existing PostgreSQL.
@@ -250,6 +252,7 @@ Freesia is not a circumvention tool, and a PWA cannot become one: the browser do
 - **Files:** chunked reading via `File.slice()`, on-disk storage via OPFS (origin private file system) in a worker.
 - **QR codes:** our own code, no library. Generation is our own encoder. Recognition takes camera frames (`getUserMedia`) and uses the built-in `BarcodeDetector` where the browser has it, otherwise our own decoder. The decoder is the largest piece of our own code in the client; pasting the key as text always remains.
 - **Interface components: Oat** ([oat.ink](https://oat.ink), github.com/knadh/oat, MIT): semantic HTML styled by CSS, a few components as Web Components with minimal JavaScript, no dependencies. It is vendored: its CSS and JS files are copied into `clients/freesia-pwa/` together with its license and are maintained there as our own code; nothing is pulled in or updated automatically. Before use, its few `left`/`right` rules are changed to logical properties, so the layout mirrors for Arabic and Urdu (5.10).
+- **Icons: Phosphor** ([phosphoricons.com](https://phosphoricons.com), MIT), regular weight. Only the icons the client uses are copied, into one SVG sprite in `clients/freesia-pwa/vendor/phosphor/` with its license; they take the text colour, and arrows are mirrored for right-to-left languages. Emoji are not used as interface icons: each platform draws them differently.
 - **Colour scheme:** Oat's default theme, as on the oat.ink home page: neutral and almost monochrome, near-black primary buttons on white cards, light grey borders, soft coloured badges for statuses (green, amber, red). Light or dark follows the system setting through CSS `light-dark()`.
 - **No other third-party code except `libsodium-wrappers`.** Browsers' WebCrypto has neither XChaCha20-Poly1305 nor BLAKE2b, and our own JavaScript implementation of them would be riskier than one well-studied library. It is kept in the client folder at a pinned version.
 
@@ -273,16 +276,17 @@ Freesia is not a circumvention tool, and a PWA cannot become one: the browser do
 
 | Store | Key | Contents |
 |---|---|---|
-| `kv` | name | Master secret, server address, settings |
-| `chats` | `box_id` | Secret, server, my id, title, `via`, generation, `left`, `replaces`, cursor, notifications on or off on this device |
+| `kv` | name | Master secret, server address, settings, the chats whose notifications are off on this device |
+| `chats` | chat id (`box_id`) | Secret, server, my id, title, `via`, generation, `left`, `replaces`, cursor |
 | `messages` | `[box_id, seq]` | Decrypted messages; index by `id` |
 | `outbox` | `id` | Ready encrypted records waiting to be sent |
-| `transfers` | `file_id` | File uploads and downloads: name, size, parts done, `first`, `last` |
-| `archives` | `id` | Chats imported from export files and chats deleted on the server (3.8): title, names and messages, read-only, and the chat the archive is attached to, if any; their files go to OPFS |
+| `transfers` | `file_id` | File uploads (by file id) and interrupted downloads (by `down/`, the file id and the file's hash): name, size, parts done, `first`, `last`; for a download, the parts written and the files box position reached |
+| `archives` | `id` | Chats imported from export files and chats deleted on the server (3.8): title and names, read-only, and the chat the archive is attached to, if any; their files go to OPFS |
+| `archiveMsgs` | archive id and position | The messages of each archive |
 
 The files themselves are stored in OPFS, not in IndexedDB.
 
-The local database is a full copy of the history, not a cache: it keeps the history alive when a server dies (the one-failure rule, section 1). If it is cleared, everything is restored from the server using the master secret. Files are part of the copy only once downloaded. On startup the client calls `navigator.storage.persist()` so the browser does not evict the data.
+The local database is a full copy of the history, not a cache: it keeps the history alive when a server dies (the one-failure rule, section 1). If it is cleared, everything is restored from the server using the master secret. Files are part of the copy only once downloaded; the clients other than the console client download them automatically by default (5.8). On startup the client calls `navigator.storage.persist()` so the browser does not evict the data.
 
 ### 5.4. Screens
 
@@ -290,11 +294,11 @@ The local database is a full copy of the history, not a cache: it keeps the hist
 2. **Save key:** a mandatory step after creation: copy the key into a password manager, or save it as a file or a QR code. The key is shown masked, like a password, with a "Copy" button. Where the user keeps it is the user's choice: the client adds no protection of its own, such as a passphrase over the key, and never sends it anywhere. The same applies to key export in the settings.
 3. **Chat list** with search across all chats. Archives, imported or left by deleted chats, are listed apart, read only, and the user can delete them.
 4. **Chat:** feed, input field, "File" button, send status, file upload and download progress, search in this chat, a notifications switch for this chat on this device; for a direct chat, hiding it (adding the same key again brings it back under the same identity; the client warns that a hidden chat stops confirming authorship in shared groups, both ways, and that invitations sent through it are not seen) and replacing it with a new key after a leak. An archive attached to the chat is shown above its first message, marked as an archive; the chat's menu attaches or detaches one.
-5. **Add contact:** "Show code", "Copy key as text", "Scan code" and "Paste key". The code is shown only on request and briefly, with a warning that whoever sees it can read the chat: no photos, no forwarding, text only through a trusted channel. Pasted key text goes into a masked field. Once the other side's `hello` arrives, the key is never shown or copied again. The chat shows how its key was exchanged: in person or as text. If a third participant writes to a direct chat, the client warns that someone else knows its key.
+5. **Add contact:** "Show code", "Copy key as text", "Scan code" and "Paste key". The code is shown only on request and briefly, with a warning that whoever sees it can read the chat: no photos, no forwarding, text only through a trusted channel. Pasted key text goes into a masked field. Once the other side's `hello` arrives, the key is never shown or copied again, and the chat shows how it was exchanged: in person or as text. If a third participant writes to a direct chat, the client warns that someone else knows its key. **Contacts**, a screen of its own opened from the chat list, lists every direct chat by name, hidden ones marked, with "Add contact" on top. A contact is renamed from the chat menu; the name is the user's own, kept in the blob, and only the user's devices see it.
 6. **Group:** messages from members who are not my contacts are marked "author not confirmed", a forged message is shown with a warning, and the client warns about a message in the user's name that they did not send and about two members with names that look alike; create, invite contacts or show the QR code (with the same warning), joining only after the user accepts an invitation, member list, leave (the group stays in the blob marked as left, so rejoining continues under the same identity), recreate without a selected member (members confirm the move to the new group), delete (creator only).
-7. **Settings:** name, server, language, key export, key change, chat history export and import, data deletion, sign out on this device, app update.
+7. **Settings:** name, server, language, key export, key change, chat history export and import, deleting the downloaded files from this device (only those the server still has; they are downloaded again only on request), automatic downloads of files on this device (on by default, see 5.8), sign out on this device, app update.
 
-**Search** runs on the device only, over the decrypted messages in IndexedDB: message texts and file names, case ignored. The server never takes part.
+**Search** runs on the device only, over the decrypted messages in IndexedDB: message texts and file names, case ignored. The server never takes part. Results come newest first with the number of every match, 200 at a time: the next ones load as the user scrolls to the end. A full scan is fast enough without an index (`knowledge/client-search-speed.md`).
 
 **Sign out on this device** erases the master secret and all local data on this device: the database, the files in OPFS and the push subscription. The server is not touched, and other devices keep working. Before it, the client reminds the user that signing back in needs the saved key and that messages not yet sent will be lost.
 
@@ -323,7 +327,7 @@ If the server has push turned off (4.5), `hi` arrives without `vapid`, and the c
 
 ### 5.7. Security requirements
 
-- Content Security Policy: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' wss:; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`.
+- Content Security Policy: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' wss: ws://127.0.0.1:* ws://localhost:*; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`. The loopback `ws:` sources exist for testing against a local server, which the draft allows without TLS only on a loopback address. The policy is set in a `<meta>` tag of `index.html`, so the client carries it to any static hosting. Browsers ignore `frame-ancestors` in a `<meta>` tag, so the tag leaves it out and the hosting adds `frame-ancestors 'none'` as a header where it can (the client works without it).
 - No third-party scripts, fonts or analytics.
 - **Decrypted data is shown only as text.** Message text, names, group titles, file names and MIME types go into the page through `textContent`, never as HTML. One injected script would read the master secret from the local database.
 - **Received files never run in the app's origin.** Images and videos are shown only through `<img>` and `<video>` elements with blob URLs, and the app never navigates to a received file: a blob URL shares the app's origin. Any other file, HTML included, can only be saved or passed on through "Share".
@@ -341,19 +345,20 @@ How this is done:
 - **Receiving:** parts are written to disk as they download. The file never sits fully in memory, so large videos do not hit the phone's memory limit.
 - **Preview:** if the browser can open the image or a video frame, the client makes a small JPEG for the feed. Otherwise it shows an icon, the name and the size.
 - **Viewing and saving:** photos and videos open in the app when the browser supports the format, following the rules in 5.7. Any file can be saved or passed on through the system "Share" menu.
-- **Local copies:** downloaded files stay in OPFS as part of the full local copy (5.3); settings show how much space they take. They can be cleared, after which they exist only on the server.
+- **Automatic downloads:** every client except the console client downloads all files by itself by default, so the local copy holds them too (5.3). In the PWA a setting on this device, "Download files automatically", is on by default and turns this off. While it is on and the app is open, every file of every chat that is not on the device downloads in the background, one at a time, newest first: files of the history (a new device) and new files as they arrive. The user's Download joins a download of the same file instead of starting a second one. Files whose space the user freed, and files found missing on the server or damaged, are not downloaded again automatically; only a tap on Download brings one back, or "Download all files" in the chat's menu, which downloads every file of that chat not on the device. When a file does not fit on the device, there is one warning, and for a day only smaller files are downloaded automatically, together at most half of the space that was free. Turning the setting off starts no new download; one already running finishes. The console client downloads a file only on request.
+- **Local copies:** downloaded files stay in OPFS as part of the full local copy (5.3); settings show how much space they take. They can be cleared, after which they exist only on the server and are not downloaded again automatically. A file the server no longer has is kept: this copy may be the only one.
 
 Platform limitations the client cannot work around:
 
 - **iOS transcodes some media itself when picking from Photos.** HEIC may turn into JPEG, and video may be compressed before the file reaches the app. The behavior depends on the iOS version. The original is guaranteed when picking through Files, and in the photo picker with the setting "Options → Format → Current". The client shows this hint on iPhone.
-- **Transfers run only while the app is open.** The system suspends a backgrounded PWA; after returning, uploads and downloads resume from the same point.
+- **Transfers run only while the app is open.** The system suspends a backgrounded PWA; after returning, uploads and downloads resume from the same point: a download that lost its connection keeps the parts it has and asks the server only for the rest. The file shows how much is downloaded ("12 MB of 95.4 MB"), also for an interrupted download, and automatic downloads try a server they could not reach again after a while.
 - **Viewing depends on the browser.** For example, HEIC does not open in Chrome on Android. The file is still saved unchanged.
 - **File size on the phone** is limited by free space: while sending, a file temporarily takes it twice.
 
 ### 5.9. Supported browsers
 
 - Current versions of Chrome, Safari (including iOS) and Firefox. Browsers older than about six years are not supported.
-- The client decides by features, not by version numbers. At startup it checks what it needs: ES modules, WebAssembly, WebSocket, IndexedDB, OPFS, Service Worker, `crypto.getRandomValues`, CSS `light-dark()`, and for push the Push API. Without a required feature it shows "this browser is not supported" instead of breaking halfway.
+- The client decides by features, not by version numbers. At startup it checks what it needs: ES modules, WebAssembly, WebSocket, IndexedDB, OPFS, Service Worker, `crypto.getRandomValues`, CSS `light-dark()`, and for push the Push API. Without a required feature it shows "this browser is not supported" instead of breaking halfway. A browser without ES modules cannot run that check, so `index.html` also loads a small classic script with `nomodule` that shows the same text.
 - In practice the lower bound is set by OPFS, by push on iOS and by CSS `light-dark()` (Safari 17.5, Chrome 123, Firefox 120, all from 2024), which arrived in browsers only in recent years.
 
 ### 5.10. Interface languages
@@ -406,7 +411,7 @@ Creation response:
  "boxes": 0, "bytes": 0, "created": 1764750000000}
 ```
 
-Other responses do not include the `code` field. Errors are an HTTP status (400, 401, 404, 429) and the body `{"error": "…"}`.
+Other responses do not include the `code` field. Errors are an HTTP status (400, 401, 404, 405 for a wrong method, 429, 500) and the body `{"error": "…"}`; while the database is down a request waits, and a change whose outcome is unknown gets no answer: the connection is closed.
 
 ### 6.4. Boundaries
 
@@ -428,10 +433,15 @@ docker compose exec server freesia invite disable <id>
 docker compose exec server freesia invite enable <id>
 docker compose exec server freesia invite delete <id>
 docker compose exec server freesia stats
-docker compose exec server freesia restored <N>
 ```
 
-- The commands do not touch the database themselves: they call the admin API on its local port with `admin_token` from the same configuration. All checks and side effects stay in one place, for example deleting a code closes the subscriptions to its boxes, and the commands need the running server.
+After restoring a backup, with the server stopped:
+
+```
+docker compose run --rm server restored <N>
+```
+
+- The `invite` and `stats` commands do not touch the database themselves: they call the admin API on its local port with `admin_token` from the same configuration. All checks and side effects stay in one place, for example deleting a code closes the subscriptions to its boxes, and these commands need the running server. `restored` is the exception: it must run before clients connect, so it works on the database directly, with the server stopped.
 - `invite create` prints the code once, like the API.
 - `invite delete` is irreversible, so it asks for the code's `id` to be typed again; `--yes` skips the question for scripts.
 - Output is a plain table; `--json` gives the API's JSON for scripts.
@@ -452,7 +462,7 @@ Estimates are approximate, for one developer.
 | 7 | Groups | Owner token on the server, creation, invitations, members, authorship tags, leaving, recreation | 4–6 days |
 | 8 | Installation | Manifest, service worker, controlled updates, testing on iOS and Android | 3–5 days |
 | 9 | Push | `push` and `here` commands, unsubscribing with `"off": true`, VAPID, notifications, per-chat notifications switch | 3–5 days |
-| 10 | Keys and deletion | Key export, master secret change, replacing chats after a leak, chat history export and import as archives, deleted chats kept as archives, attaching an archive to a chat, starting again with a new invite code after the old one was deleted, data deletion, sign out on this device | 3–5 days |
+| 10 | Keys and deletion | Key export, master secret change, replacing chats after a leak, chat history export and import as archives, deleted chats kept as archives, attaching an archive to a chat, starting again with a new invite code after the old one was deleted, deleting downloaded files from the device, sign out on this device | 3–5 days |
 | 11 | Launch | Deployment, backups, documentation for server owners, translations into the other 18 languages, external code audit | 1 week |
 | 12 | Console client: full | Account, chats, groups, files, export and import, keys, a full local copy (the one-failure rule) | 1–2 weeks |
 
@@ -463,6 +473,7 @@ Stages 0–8 give a working messenger with files and groups in roughly 7–10 we
 - **Deleting a single file from the server.** The `del` command gets a lower range bound; the client erases a range if it contains parts of that file only.
 - **Replies (quoting a message), read receipts.** New `type` values (3.11).
 - **Text in notifications.** The service worker fetches and decrypts the record itself.
+- **The chat's title in the in-app message about a deleted chat.** The message shown inside the open app says only "A chat was deleted on the server"; it will name the chat, with the title from the device's local copy. The server still learns no titles, and push notifications do not change.
 
 **Not planned:** voice messages, editing and deleting messages, reactions, calls, comparison codes. Calls would also need relay servers (TURN), and a direct connection shows each side the other's IP address. A comparison code, a short code two people read out to check that they hold the same key, catches only a key swapped in transit by someone who relays messages between two chats, not a key that was copied; keys are exchanged in person or over a channel both trust, and the client shows how each key came. A later version can add one without breaking older clients.
 
@@ -474,7 +485,7 @@ Stages 0–8 give a working messenger with files and groups in roughly 7–10 we
 - **Invite codes and admin API:** box creation without a code and with a disabled code, quota exhaustion, quota release on deletion, requests without the admin token, deleting a code together with its data. Admin commands: each command against a running server, `invite delete` without confirmation does nothing.
 - **Files:** the hash of the received file equals the hash of the sent one for photos, videos and arbitrary files; a file over 2 GB; connection drop and restart mid-send; two simultaneous sends into one chat; quota exhaustion mid-file.
 - **Originals on phones:** for each picking method on iOS and Android, compare the hash with the original file pulled from the device over a cable.
-- **Whole protocol:** two clients in an automated test (Playwright) — contact, messaging, connection drop, duplicate record, second device.
+- **Whole protocol:** two clients in our own automated tests, without a browser automation framework — contact, messaging, connection drop, duplicate record, second device: the PWA's core against its fake server (`clients/freesia-pwa/test/`), the console client against the real server (`clients/freesia-cli/internal/integration`), and the two clients against each other (`tools/interop/`).
 - **Compatibility:** a client meets content from a future version (unknown fields, an unknown `type` with and without `quiet`, a chat of an unknown `kind` in the blob, a key of an unknown `kind`, a record with another first byte): nothing breaks, placeholders appear, and after the blob is rewritten the unknown parts are still there. A server ignores unknown fields; a first request without `v` is not accepted; with a server of a lower version the client does not use newer features.
 - **Languages:** a missing translation falls back to English; plural forms for Russian and Arabic; the Arabic and Urdu layout mirrors, and a message in Latin script inside it reads correctly.
 - **Client security:** HTML and scripts in messages, names, group titles and file names show up as plain text; received HTML and SVG files never open inside the app.
@@ -489,7 +500,7 @@ Stages 0–8 give a working messenger with files and groups in roughly 7–10 we
 
 ## 9. Deviations from what was discussed
 
-- **There is no "acknowledge" command.** With indefinite storage the server has nothing to delete after delivery, and each device remembers its own read position. Three commands remain, plus two commands for push (`push` and `here`).
+- **There is no "acknowledge" command.** With indefinite storage the server has nothing to delete after delivery, and each device remembers its own read position. Read positions are not synced between a user's devices: each device shows its own unread messages. An encrypted read position in the blob was considered and declined (2026-12-15): every mark would rewrite the whole blob, and the times of those writes would hint at when the user reads. Three commands remain, plus two commands for push (`push` and `here`).
 - **Commands are JSON, records are binary frames.** Initially everything went as JSON with base64; with files this would add a third to the traffic, so records are sent as is.
 - **A chat is a shared messages box** for both sides, and the account blob is the same kind of box. This decision was made while drafting the plan: it reduces the server to a single entity.
 - **A chat has a second box for files.** Otherwise loading the message history would drag all files along. Consequence: a quota of 1000 boxes means up to 499 chats per code.
@@ -499,19 +510,18 @@ Stages 0–8 give a working messenger with files and groups in roughly 7–10 we
 - **A leaked invite code is deleted, not replaced.** Replacing it while keeping the user's boxes would need a new protocol command: a code only lets boxes be created, while writing needs only a box's token, so the boxes the thief already created would keep filling the quota unless the user's client moved its own boxes to the new code one by one. For a rare case the protocol stays smaller, and the user starts again with a new code (section 2). Decided by the author on 2026-12-11.
 - **The invite code is passed when creating every box**, not only the account. The server does not distinguish an account box from a chat box, so the quota is counted per code. The user enters the code once; after that the client fills it in automatically.
 - **The admin API is a module in the server binary** on a separate port, not a separate process. This keeps one server process and one database, and deleting a code immediately closes subscriptions to its boxes.
-- **Go and PostgreSQL** are the stack of this server, not a protocol requirement: any server that implements the protocol draft (section 3) and passes the test vectors works with every client. The PWA uses no third-party code except `libsodium-wrappers` and the vendored Oat components (5.1).
+- **Go and PostgreSQL** are the stack of this server, not a protocol requirement: any server that implements the protocol draft (section 3) and passes the test vectors works with every client. The PWA uses no third-party code except `libsodium-wrappers` and the vendored Oat components and Phosphor icons (5.1).
 
 ## 10. Open questions
 
 Questions set aside for later. Each is decided before the stage that needs it.
 
 - **CI and releases.**
-  - What GitHub Actions runs: server tests, the cross-check of test vectors between the Go and JavaScript implementations, Playwright.
+  - What GitHub Actions runs: server tests, the PWA's and the console client's tests, the cross-check of test vectors between the Go and JavaScript implementations, the interoperability run of `tools/interop/`.
   - Whether a ready server image is published (for example to GHCR) or owners build it from source.
   - What counts as version 1: the end of stage 11 or earlier.
-- **Official instances.** Whether the project runs its own public server and its own copy of the PWA, on which domains, and who gets invite codes. The landing page and the instructions depend on this.
-- **Landing page.** `landing/` has no content and no place in the stages yet.
+- **Official instances.** The project's own copy of the PWA gets the address `https://freesia-web.org/`, and the landing's clients page links to it. Still open: whether the project runs its own public server, on which domain, and who gets invite codes. The instructions depend on this.
+- **Landing page.** `landing/` holds a static site in the PWA's languages ([its README](landing/README.md)): the main page, a page that lists the clients, and the author's contacts. It is live at `https://freesia-messenger.org` since 2026-12-20, built with `SITE_URL=https://freesia-messenger.org`. Its "Get the server" button leads to the repository's releases, which wait for "CI and releases" above. It has no place in the stages yet.
 - **SECURITY.md and outside contributions.** How to report vulnerabilities (for example through GitHub private vulnerability reporting), and whether pull requests from others are accepted.
-- **Console client: local storage and interface.** Where the full console client keeps its local copy and the master secret, and whether it is a set of commands or a full-screen terminal interface.
-- **Desktop client stack.** `clients/freesia-desktop/` is planned, its stack is not chosen.
+- **Desktop client stack.** `clients/freesia-desktop/` is planned, its stack is not chosen. The options, with what each would break, are in [docs/research/desktop/](docs/research/desktop/README.md).
 - **PostgreSQL schemas per module.** Whether each module keeps its tables in its own schema, so that the module boundaries are visible in the database too.

@@ -1,0 +1,13 @@
+# Override for a page of your own at "/": put it in server/page/index.html
+# (readable by everyone: the server runs as an unprivileged user) and name
+# this file in .env after the others, for example
+#   COMPOSE_FILE=compose.yaml:compose.page.yaml
+#   COMPOSE_FILE=compose.yaml:compose.proxy.yaml:compose.page.yaml
+# The page is read once as the server starts: after a change, run
+# docker compose restart server.
+services:
+  server:
+    environment:
+      FREESIA_ROOT_PAGE: /page/index.html
+    volumes:
+      - ./page:/page:ro

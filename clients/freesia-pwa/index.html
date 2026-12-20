@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' wss: ws://127.0.0.1:* ws://localhost:*; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F140E" media="(prefers-color-scheme: dark)">
+  <title>Freesia</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="vendor/oat/oat.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script defer src="js/rescue.js"></script>
+  <script type="module" src="vendor/oat/js/index.js"></script>
+  <script type="module" src="js/ui/main.js"></script>
+  <script nomodule defer src="js/nomodule.js"></script>
+</head>
+<body>
+  <main id="app" class="container">
+    <div class="loading" aria-busy="true">
+      <img class="mark" src="icons/mark.svg" alt="Freesia" width="72" height="72">
+    </div>
+  </main>
+  <noscript>Freesia needs JavaScript.</noscript>
+</body>
+</html>

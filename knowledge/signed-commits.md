@@ -26,3 +26,23 @@ The GPG agent uses a terminal pinentry (`/opt/homebrew/opt/pinentry/bin/pinentry
 ## Source
 
 First publication of the repository, 2026-12-11. The author asked for commits signed with their GPG key.
+
+## Branches before version 1
+
+CLAUDE.md says the author commits straight to `main` until version 1. For the large first commit of the server and the clients the author asked otherwise: "вообще в отдельной ветке лучше пока закоммить, не пушь" (2026-12-12). The work went to the branch `feature/server-and-clients` as signed commits (one per area: server, PWA, CLI, interop, docs, knowledge) and was not pushed. Before committing a large change, ask whether it goes to `main` or to a branch; never push unless asked.
+
+How such a branch reaches `main` (the author's plan for the refactoring, 2026-12-12): when the work is done, squash all local commits of the branch into one signed commit, switch to `main`, cherry-pick that commit, and push only it, so `main` gets one commit with the code:
+
+```sh
+git switch feature/server-and-clients
+git reset --soft main            # keep the work, drop the branch commits
+git commit -S -m "feat: ..."     # one signed commit, Conventional Commits, Co-Authored-By line
+git switch main
+git cherry-pick -S <that commit>
+git log --show-signature -1      # Good signature
+git push origin main             # only when the author has asked for it
+```
+
+The squash of 2026-12-20 used `git merge --squash` instead of `reset --soft`: on `main`, `git merge --squash feature/server-and-clients` and `git commit -S`. It gives the same tree, and the branch is left untouched as a local backup (the author's wish). Compare `git rev-parse 'main^{tree}'` with the branch's tree. Before the push, check the commit as in [privacy-review-before-push.md](privacy-review-before-push.md).
+
+While the server and clients are unpublished (until that push), the author allows bug fixes and refactoring to land together, and there is no compatibility to keep with old stored state or old APIs: "код приложений пока не пушился и не публиковался, поэтому все изменения можно вносить вместе" (2026-12-12).

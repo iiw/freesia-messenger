@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' wss:">
+<title>Freesia core: browser check</title>
+<script type="module" src="browser.js"></script>
+</head>
+<body>
+<h1>Freesia core: browser check</h1>
+<p>Serve the repository root over HTTP and open this page. It loads the core
+as plain ES modules, checks the test vectors, IndexedDB storage, and runs two
+clients against the in-memory server.</p>
+<pre id="out"></pre>
+</body>
+</html>

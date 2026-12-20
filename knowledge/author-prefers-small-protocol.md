@@ -26,3 +26,5 @@ The general rule started as a hypothesis from one choice; the author's explicit 
 ## Source
 
 Writing draft-buzanov-freesia-00, 2026-12-11. The author's answer: "1б" (no new mechanism for a leaked invite code), after option (a) was described with its cost: a new protocol command, a draft section, a server command and client logic.
+
+Example (2026-12-12): the server stays silent while its database is down, and clients may take that silence, or a proxy cutting the connection before `hi`, as a refusal. A fresh draft rule ("only a 1008 close before `hi` is a refusal") was proposed; the author declined it: "просто нужно позволить через интерфейс клиента вручную повторять попытку переподключения, без правки черновика". Fix such cases in the client's interface first. The author's rule behind it: "можно же не зашивать в драфт все проблемы по реализации": a problem of one implementation (how long to wait, when to give up, how to recover) is solved in that implementation; the draft changes only when two implementations could not work together otherwise.

@@ -4,8 +4,8 @@
 
 Network Working Group                                         V. Buzanov
 Internet-Draft                                               Independent
-Intended status: Informational                          11 December 2026
-Expires: 14 June 2027
+Intended status: Informational                          18 December 2026
+Expires: 21 June 2027
 
 
                     The Freesia Protocol, Version 1
@@ -41,7 +41,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 14 June 2027.
+   This Internet-Draft will expire on 21 June 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 1]
+Buzanov                   Expires 21 June 2027                  [Page 1]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 2]
+Buzanov                   Expires 21 June 2027                  [Page 2]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -129,72 +129,72 @@ Internet-Draft                   Freesia                   December 2026
      10.1.  Client . . . . . . . . . . . . . . . . . . . . . . . . .  27
      10.2.  Server . . . . . . . . . . . . . . . . . . . . . . . . .  28
    11. Accounts  . . . . . . . . . . . . . . . . . . . . . . . . . .  29
-     11.1.  Blob . . . . . . . . . . . . . . . . . . . . . . . . . .  29
+     11.1.  Blob . . . . . . . . . . . . . . . . . . . . . . . . . .  30
      11.2.  Creating an Account  . . . . . . . . . . . . . . . . . .  33
-     11.3.  Signing In . . . . . . . . . . . . . . . . . . . . . . .  33
-     11.4.  Updating the Blob  . . . . . . . . . . . . . . . . . . .  33
-     11.5.  Changing the Master Secret . . . . . . . . . . . . . . .  34
-   12. Keys  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  36
+     11.3.  Signing In . . . . . . . . . . . . . . . . . . . . . . .  34
+     11.4.  Updating the Blob  . . . . . . . . . . . . . . . . . . .  34
+     11.5.  Changing the Master Secret . . . . . . . . . . . . . . .  35
+   12. Keys  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  37
    13. Chats and Messages  . . . . . . . . . . . . . . . . . . . . .  38
      13.1.  Messages . . . . . . . . . . . . . . . . . . . . . . . .  38
-     13.2.  Creating a Direct Chat . . . . . . . . . . . . . . . . .  40
-     13.3.  Replacing a Direct Chat  . . . . . . . . . . . . . . . .  41
-     13.4.  Sending  . . . . . . . . . . . . . . . . . . . . . . . .  41
-     13.5.  Receiving  . . . . . . . . . . . . . . . . . . . . . . .  42
-     13.6.  Deleting a Chat  . . . . . . . . . . . . . . . . . . . .  43
-   14. Files . . . . . . . . . . . . . . . . . . . . . . . . . . . .  44
-     14.1.  File Parts . . . . . . . . . . . . . . . . . . . . . . .  44
-     14.2.  Files Box  . . . . . . . . . . . . . . . . . . . . . . .  44
-     14.3.  Sending a File . . . . . . . . . . . . . . . . . . . . .  45
-     14.4.  File Message . . . . . . . . . . . . . . . . . . . . . .  45
-     14.5.  Receiving a File . . . . . . . . . . . . . . . . . . . .  46
-   15. Groups  . . . . . . . . . . . . . . . . . . . . . . . . . . .  47
-     15.1.  Creating a Group . . . . . . . . . . . . . . . . . . . .  47
-     15.2.  Group Records  . . . . . . . . . . . . . . . . . . . . .  47
-     15.3.  Authorship Tags  . . . . . . . . . . . . . . . . . . . .  48
-       15.3.1.  Whom to Tag  . . . . . . . . . . . . . . . . . . . .  49
-       15.3.2.  Checking Tags  . . . . . . . . . . . . . . . . . . .  50
-     15.4.  Invitations  . . . . . . . . . . . . . . . . . . . . . .  51
-     15.5.  Members, Name and Leaving  . . . . . . . . . . . . . . .  52
-     15.6.  Recreating a Group . . . . . . . . . . . . . . . . . . .  53
-     15.7.  Deleting a Group . . . . . . . . . . . . . . . . . . . .  54
-   16. Compatibility . . . . . . . . . . . . . . . . . . . . . . . .  54
-     16.1.  Versions . . . . . . . . . . . . . . . . . . . . . . . .  54
-     16.2.  Format Markers . . . . . . . . . . . . . . . . . . . . .  55
-     16.3.  Connections  . . . . . . . . . . . . . . . . . . . . . .  55
+     13.2.  Creating a Direct Chat . . . . . . . . . . . . . . . . .  41
+     13.3.  Replacing a Direct Chat  . . . . . . . . . . . . . . . .  42
+     13.4.  Sending  . . . . . . . . . . . . . . . . . . . . . . . .  42
+     13.5.  Receiving  . . . . . . . . . . . . . . . . . . . . . . .  43
+     13.6.  Deleting a Chat  . . . . . . . . . . . . . . . . . . . .  44
+   14. Files . . . . . . . . . . . . . . . . . . . . . . . . . . . .  45
+     14.1.  File Parts . . . . . . . . . . . . . . . . . . . . . . .  45
+     14.2.  Files Box  . . . . . . . . . . . . . . . . . . . . . . .  45
+     14.3.  Sending a File . . . . . . . . . . . . . . . . . . . . .  46
+     14.4.  File Message . . . . . . . . . . . . . . . . . . . . . .  46
+     14.5.  Receiving a File . . . . . . . . . . . . . . . . . . . .  47
+   15. Groups  . . . . . . . . . . . . . . . . . . . . . . . . . . .  48
+     15.1.  Creating a Group . . . . . . . . . . . . . . . . . . . .  48
+     15.2.  Group Records  . . . . . . . . . . . . . . . . . . . . .  48
+     15.3.  Authorship Tags  . . . . . . . . . . . . . . . . . . . .  49
+       15.3.1.  Whom to Tag  . . . . . . . . . . . . . . . . . . . .  50
+       15.3.2.  Checking Tags  . . . . . . . . . . . . . . . . . . .  51
+     15.4.  Invitations  . . . . . . . . . . . . . . . . . . . . . .  52
+     15.5.  Members, Name and Leaving  . . . . . . . . . . . . . . .  53
+     15.6.  Recreating a Group . . . . . . . . . . . . . . . . . . .  54
+     15.7.  Deleting a Group . . . . . . . . . . . . . . . . . . . .  55
+   16. Compatibility . . . . . . . . . . . . . . . . . . . . . . . .  55
+     16.1.  Versions . . . . . . . . . . . . . . . . . . . . . . . .  55
+     16.2.  Format Markers . . . . . . . . . . . . . . . . . . . . .  56
+     16.3.  Connections  . . . . . . . . . . . . . . . . . . . . . .  56
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 3]
+Buzanov                   Expires 21 June 2027                  [Page 3]
 
 Internet-Draft                   Freesia                   December 2026
 
 
-     16.4.  Reader Rules . . . . . . . . . . . . . . . . . . . . . .  55
-   17. Client Requirements . . . . . . . . . . . . . . . . . . . . .  56
-   18. Security Considerations . . . . . . . . . . . . . . . . . . .  57
-     18.1.  What the Protocol Protects . . . . . . . . . . . . . . .  57
-     18.2.  What It Does Not Protect . . . . . . . . . . . . . . . .  57
-     18.3.  Implementation Notes . . . . . . . . . . . . . . . . . .  59
-   19. Privacy Considerations  . . . . . . . . . . . . . . . . . . .  60
-   20. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  60
-   21. References  . . . . . . . . . . . . . . . . . . . . . . . . .  60
-     21.1.  Normative References . . . . . . . . . . . . . . . . . .  60
-     21.2.  Informative References . . . . . . . . . . . . . . . . .  62
-   Appendix A.  Test Vectors . . . . . . . . . . . . . . . . . . . .  63
-     A.1.  Derived Values  . . . . . . . . . . . . . . . . . . . . .  63
-     A.2.  Padding . . . . . . . . . . . . . . . . . . . . . . . . .  65
-     A.3.  Direct Chat Message . . . . . . . . . . . . . . . . . . .  65
-     A.4.  File Part and Placeholder . . . . . . . . . . . . . . . .  65
-     A.5.  Account Blob  . . . . . . . . . . . . . . . . . . . . . .  66
-     A.6.  Group Message and Authorship Tags . . . . . . . . . . . .  67
-     A.7.  Binary Frame  . . . . . . . . . . . . . . . . . . . . . .  69
-     A.8.  Invite Code . . . . . . . . . . . . . . . . . . . . . . .  70
-     A.9.  Invalid Inputs  . . . . . . . . . . . . . . . . . . . . .  70
-   Appendix B.  Recommended Values . . . . . . . . . . . . . . . . .  71
-   Appendix C.  Protocol Versions  . . . . . . . . . . . . . . . . .  72
-   Appendix D.  Design Notes . . . . . . . . . . . . . . . . . . . .  72
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  73
+     16.4.  Reader Rules . . . . . . . . . . . . . . . . . . . . . .  56
+   17. Client Requirements . . . . . . . . . . . . . . . . . . . . .  57
+   18. Security Considerations . . . . . . . . . . . . . . . . . . .  58
+     18.1.  What the Protocol Protects . . . . . . . . . . . . . . .  58
+     18.2.  What It Does Not Protect . . . . . . . . . . . . . . . .  58
+     18.3.  Implementation Notes . . . . . . . . . . . . . . . . . .  60
+   19. Privacy Considerations  . . . . . . . . . . . . . . . . . . .  61
+   20. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  61
+   21. References  . . . . . . . . . . . . . . . . . . . . . . . . .  61
+     21.1.  Normative References . . . . . . . . . . . . . . . . . .  61
+     21.2.  Informative References . . . . . . . . . . . . . . . . .  63
+   Appendix A.  Test Vectors . . . . . . . . . . . . . . . . . . . .  64
+     A.1.  Derived Values  . . . . . . . . . . . . . . . . . . . . .  64
+     A.2.  Padding . . . . . . . . . . . . . . . . . . . . . . . . .  66
+     A.3.  Direct Chat Message . . . . . . . . . . . . . . . . . . .  66
+     A.4.  File Part and Placeholder . . . . . . . . . . . . . . . .  66
+     A.5.  Account Blob  . . . . . . . . . . . . . . . . . . . . . .  67
+     A.6.  Group Message and Authorship Tags . . . . . . . . . . . .  68
+     A.7.  Binary Frame  . . . . . . . . . . . . . . . . . . . . . .  70
+     A.8.  Invite Code . . . . . . . . . . . . . . . . . . . . . . .  71
+     A.9.  Invalid Inputs  . . . . . . . . . . . . . . . . . . . . .  71
+   Appendix B.  Recommended Values . . . . . . . . . . . . . . . . .  72
+   Appendix C.  Protocol Versions  . . . . . . . . . . . . . . . . .  73
+   Appendix D.  Design Notes . . . . . . . . . . . . . . . . . . . .  73
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  74
 
 1.  Introduction
 
@@ -221,7 +221,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 4]
+Buzanov                   Expires 21 June 2027                  [Page 4]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -277,7 +277,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 5]
+Buzanov                   Expires 21 June 2027                  [Page 5]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -333,7 +333,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 6]
+Buzanov                   Expires 21 June 2027                  [Page 6]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -389,7 +389,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 7]
+Buzanov                   Expires 21 June 2027                  [Page 7]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 8]
+Buzanov                   Expires 21 June 2027                  [Page 8]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -501,7 +501,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                  [Page 9]
+Buzanov                   Expires 21 June 2027                  [Page 9]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -557,7 +557,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 10]
+Buzanov                   Expires 21 June 2027                 [Page 10]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -613,7 +613,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 11]
+Buzanov                   Expires 21 June 2027                 [Page 11]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -669,7 +669,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 12]
+Buzanov                   Expires 21 June 2027                 [Page 12]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -725,7 +725,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 13]
+Buzanov                   Expires 21 June 2027                 [Page 13]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 14]
+Buzanov                   Expires 21 June 2027                 [Page 14]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 15]
+Buzanov                   Expires 21 June 2027                 [Page 15]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -893,7 +893,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 16]
+Buzanov                   Expires 21 June 2027                 [Page 16]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -901,17 +901,20 @@ Internet-Draft                   Freesia                   December 2026
 7.5.  Keepalive and Reconnection
 
    After sending hi (Section 9.6.1), the server sends a WebSocket Ping
-   frame every 30 seconds.  A client answers with a Pong frame, as
-   WebSocket implementations do on their own.  A server SHOULD close a
-   connection that has not answered a Ping for 60 seconds: until it
-   does, it withholds push notifications from the device behind that
-   connection (Section 9.5).  A client that can observe Ping frames
-   SHOULD treat a connection over which nothing has arrived for 75
-   seconds as lost.  Browsers do not show Ping frames to applications.
-   A client that cannot observe them sends, when nothing has arrived for
-   30 seconds, a get with limit 1 for a box it follows over that
-   connection, with after set to its cursor, and treats the connection
-   as lost if no frame arrives within the next 45 seconds.
+   frame every 30 seconds.  While it is sending other frames, it MAY
+   leave out Pings, as long as no more than 60 seconds pass without any
+   frame; a client that takes none of these frames for 60 seconds then
+   counts as one that has not answered a Ping.  A client answers with a
+   Pong frame, as WebSocket implementations do on their own.  A server
+   SHOULD close a connection that has not answered a Ping for 60
+   seconds: until it does, it withholds push notifications from the
+   device behind that connection (Section 9.5).  A client that can
+   observe Ping frames SHOULD treat a connection over which nothing has
+   arrived for 75 seconds as lost.  Browsers do not show Ping frames to
+   applications.  A client that cannot observe them sends, when nothing
+   has arrived for 30 seconds, a get with limit 1 for a box it follows
+   over that connection, with after set to its cursor, and treats the
+   connection as lost if no frame arrives within the next 45 seconds.
 
    A client reconnects after a lost connection with increasing delays.
    Starting at 1 second, doubling up to 60 seconds, with random jitter,
@@ -946,10 +949,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 17]
+Buzanov                   Expires 21 June 2027                 [Page 17]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1005,7 +1005,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 18]
+Buzanov                   Expires 21 June 2027                 [Page 18]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 19]
+Buzanov                   Expires 21 June 2027                 [Page 19]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1117,7 +1117,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 20]
+Buzanov                   Expires 21 June 2027                 [Page 20]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1173,7 +1173,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 21]
+Buzanov                   Expires 21 June 2027                 [Page 21]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1229,7 +1229,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 22]
+Buzanov                   Expires 21 June 2027                 [Page 22]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1285,7 +1285,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 23]
+Buzanov                   Expires 21 June 2027                 [Page 23]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1341,7 +1341,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 24]
+Buzanov                   Expires 21 June 2027                 [Page 24]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1397,7 +1397,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 25]
+Buzanov                   Expires 21 June 2027                 [Page 25]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1453,7 +1453,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 26]
+Buzanov                   Expires 21 June 2027                 [Page 26]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1509,7 +1509,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 27]
+Buzanov                   Expires 21 June 2027                 [Page 27]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1546,10 +1546,29 @@ Internet-Draft                   Freesia                   December 2026
       all messages, so that the push service keeps only the latest
       undelivered message for a device; new is RECOMMENDED;
 
+   *  an Urgency header (Section 5.3 of [RFC8030]); high is RECOMMENDED,
+      since every push message leads to a notification the user sees,
+      and a push service may hold back messages of lower urgency while
+      the device saves power;
+
    *  VAPID authentication ([RFC8292]) with the server's P-256 key pair:
       a JWT signed with ES256 whose aud is the origin of the endpoint,
       whose exp is at most 24 hours ahead and whose sub is a contact URI
       configured by the operator.
+
+
+
+
+
+
+
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 28]
+
+Internet-Draft                   Freesia                   December 2026
+
 
    If the push service answers with status 404 or 410 ([RFC9110]), the
    subscription has expired: the server deletes that endpoint for all
@@ -1559,21 +1578,20 @@ Internet-Draft                   Freesia                   December 2026
    the server sends nothing more to that push service until the time
    given in its Retry-After header has passed.
 
-
-
-
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 28]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    A server that closes a connection which sent here, because it did not
    answer a Ping, then sends one push message to that endpoint if
    records were stored, in boxes the endpoint is subscribed to, after
    the last Pong arrived: the device may not have received them.
+
+   A push message carries no data, so one can stand for several records.
+   A server MAY send one push message for several records stored in a
+   box while a push message for that box waits to be sent, and MAY wait
+   until 2 seconds have passed since its last push message to an
+   endpoint before sending the next one, which then covers every record
+   stored meanwhile in the boxes the endpoint is subscribed to.  A
+   server MAY drop push messages when too many are waiting to be sent: a
+   client that misses one learns of the new records when it next
+   connects (Section 13.5).
 
    The endpoint is a URL supplied by a client, so a server makes
    requests on a client's behalf.  A server MUST accept only https
@@ -1600,31 +1618,15 @@ Internet-Draft                   Freesia                   December 2026
    device of the user knows the master secret, reads the blob and keeps
    it current.
 
-11.1.  Blob
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 29]
+Buzanov                   Expires 21 June 2027                 [Page 29]
 
 Internet-Draft                   Freesia                   December 2026
 
+
+11.1.  Blob
 
    {"v":1,"rev":1,"name":"Alice","invite":"K7M2Q-9XWTR-4HD8N-PB3VF",
     "chats":[
@@ -1647,6 +1649,38 @@ Internet-Draft                   Freesia                   December 2026
       "self":"__79_Pv6-fj39vX08_Lx8O_u7ezr6uno5-bl5OPi4eA"}]}
 
                               Figure 12: Blob
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 30]
+
+Internet-Draft                   Freesia                   December 2026
+
 
     +========+=========+==========+==================================+
     | Member | Type    | Required | Meaning                          |
@@ -1674,14 +1708,6 @@ Internet-Draft                   Freesia                   December 2026
 
                           Table 11: Blob members
 
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 30]
-
-Internet-Draft                   Freesia                   December 2026
-
-
     +==========+=========+==========+================================+
     | Member   | Type    | Required | Meaning                        |
     +==========+=========+==========+================================+
@@ -1704,6 +1730,14 @@ Internet-Draft                   Freesia                   December 2026
     +----------+---------+----------+--------------------------------+
     | kind     | string  | yes      | direct or group                |
     +----------+---------+----------+--------------------------------+
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 31]
+
+Internet-Draft                   Freesia                   December 2026
+
+
     | via      | string  | direct   | How the key was exchanged:     |
     |          |         | chats    | scan (a QR code in person) or  |
     |          |         |          | text                           |
@@ -1730,14 +1764,6 @@ Internet-Draft                   Freesia                   December 2026
     |          | 32      |          | "replaces") for the secret S   |
     |          | bytes   |          | of the direct chat it replaces |
     |          |         |          | (Section 13.3)                 |
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 31]
-
-Internet-Draft                   Freesia                   December 2026
-
-
     +----------+---------+----------+--------------------------------+
 
                        Table 12: Chat entry members
@@ -1760,6 +1786,13 @@ Internet-Draft                   Freesia                   December 2026
    (Section 12); the blob does not repeat it. invite is the code the
    client uses to create boxes on that server.  Chats on other servers
    were created by other users and need no code.
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 32]
+
+Internet-Draft                   Freesia                   December 2026
+
 
    Of the records in the account box that open and hold a valid blob
    with v equal to 1, the current blob is the one with the highest rev,
@@ -1785,15 +1818,6 @@ Internet-Draft                   Freesia                   December 2026
    with another server, is refused.  If a blob holds several entries
    with one secret, the first counts and the others are ignored.
 
-
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 32]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    A client that rewrites the blob MUST carry over unchanged every
    member of the blob and of every chat entry that it does not know,
    every chat entry whose kind it does not know, and every chat entry it
@@ -1818,6 +1842,14 @@ Internet-Draft                   Freesia                   December 2026
    stored the blob and its ok was lost, since nobody else knows the new
    master secret: the client reads the account box and continues.
 
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 33]
+
+Internet-Draft                   Freesia                   December 2026
+
+
 11.3.  Signing In
 
    1.  The user enters the account key.
@@ -1840,15 +1872,6 @@ Internet-Draft                   Freesia                   December 2026
    1.  applies its change (adding or changing one chat entry, or
        changing name or invite) to the current blob it knows, and sets
        rev to one more than that blob's;
-
-
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 33]
-
-Internet-Draft                   Freesia                   December 2026
-
 
    2.  writes the result with put and expect set to the head of the
        account box it last saw;
@@ -1875,6 +1898,14 @@ Internet-Draft                   Freesia                   December 2026
    Other devices learn of the change through their subscription to the
    account box.
 
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 34]
+
+Internet-Draft                   Freesia                   December 2026
+
+
 11.5.  Changing the Master Secret
 
    Deleting the account box with del erases the blob; the chats it
@@ -1898,13 +1929,6 @@ Internet-Draft                   Freesia                   December 2026
        more and moved set to true, with expect set to the head;
 
    5.  deletes the old account box.
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 34]
-
-Internet-Draft                   Freesia                   December 2026
-
 
    If the put in step 4 is answered with conflict, the client reads the
    newer records.  If they hold a blob with moved that it wrote itself
@@ -1930,6 +1954,14 @@ Internet-Draft                   Freesia                   December 2026
    old master secret until the old box is deleted; if that device is
    lost, the user changes the master secret again on another device.
    The invite code in the blob leaks with the master secret: whoever
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 35]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    holds it can create boxes that count against its quota
    (Section 18.2).  The secrets of every chat in the blob leak too, and
    the holder of the old master secret may have changed the blob itself
@@ -1954,14 +1986,6 @@ Internet-Draft                   Freesia                   December 2026
    account: the box was closed or deleted, for example after the master
    secret was changed on another device.  It tells the user and asks for
    the current account key.  A device keeps each change it made to the
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 35]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    blob until the record holding it is stored (Section 11.4), and
    applies the changes it still keeps to the blob of the account the
    user signs in to next.  It also offers to add to that blob,
@@ -1985,6 +2009,15 @@ Internet-Draft                   Freesia                   December 2026
    nor the operator deleted it, the master secret has leaked, and the
    user also replaces the chats as after a leak.
 
+
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 36]
+
+Internet-Draft                   Freesia                   December 2026
+
+
 12.  Keys
 
    A key carries a server address and a secret from one place to
@@ -2007,16 +2040,6 @@ Internet-Draft                   Freesia                   December 2026
     "title":"Family"}
 
                               Figure 13: Keys
-
-
-
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 36]
-
-Internet-Draft                   Freesia                   December 2026
-
 
       +==========+=========+==========+=============================+
       | Member   | Type    | Required | Meaning                     |
@@ -2043,6 +2066,14 @@ Internet-Draft                   Freesia                   December 2026
 
                            Table 13: Key members
 
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 37]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    *  *Key text* is the UTF-8 JSON text of the key.
 
    *  *QR code*: the key text in byte mode of a QR code [QR].  Error
@@ -2062,18 +2093,6 @@ Internet-Draft                   Freesia                   December 2026
    side of a direct chat has written its hello, the client SHOULD NOT
    offer to show or copy that chat's key again.
 
-
-
-
-
-
-
-
-Buzanov                   Expires 14 June 2027                 [Page 37]
-
-Internet-Draft                   Freesia                   December 2026
-
-
 13.  Chats and Messages
 
    A chat consists of two boxes on one server: the messages box, defined
@@ -2085,6 +2104,31 @@ Internet-Draft                   Freesia                   December 2026
 13.1.  Messages
 
    A message is a JSON object with these common members:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 38]
+
+Internet-Draft                   Freesia                   December 2026
+
 
       +========+==========+==========+=============================+
       | Member | Type     | Required | Meaning                     |
@@ -2125,7 +2169,19 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 38]
+
+
+
+
+
+
+
+
+
+
+
+
+Buzanov                   Expires 21 June 2027                 [Page 39]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2181,7 +2237,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 39]
+Buzanov                   Expires 21 June 2027                 [Page 40]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2237,7 +2293,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 40]
+Buzanov                   Expires 21 June 2027                 [Page 41]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2293,7 +2349,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 41]
+Buzanov                   Expires 21 June 2027                 [Page 42]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2349,7 +2405,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 42]
+Buzanov                   Expires 21 June 2027                 [Page 43]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2405,7 +2461,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 43]
+Buzanov                   Expires 21 June 2027                 [Page 44]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2461,7 +2517,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 44]
+Buzanov                   Expires 21 June 2027                 [Page 45]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2517,7 +2573,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 45]
+Buzanov                   Expires 21 June 2027                 [Page 46]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2573,7 +2629,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 46]
+Buzanov                   Expires 21 June 2027                 [Page 47]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2629,7 +2685,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 47]
+Buzanov                   Expires 21 June 2027                 [Page 48]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2685,7 +2741,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 48]
+Buzanov                   Expires 21 June 2027                 [Page 49]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2741,7 +2797,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 49]
+Buzanov                   Expires 21 June 2027                 [Page 50]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2797,7 +2853,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 50]
+Buzanov                   Expires 21 June 2027                 [Page 51]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2853,7 +2909,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 51]
+Buzanov                   Expires 21 June 2027                 [Page 52]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2909,7 +2965,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 52]
+Buzanov                   Expires 21 June 2027                 [Page 53]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2965,7 +3021,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 53]
+Buzanov                   Expires 21 June 2027                 [Page 54]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3021,7 +3077,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 54]
+Buzanov                   Expires 21 June 2027                 [Page 55]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3077,7 +3133,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 55]
+Buzanov                   Expires 21 June 2027                 [Page 56]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3133,7 +3189,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 56]
+Buzanov                   Expires 21 June 2027                 [Page 57]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3189,7 +3245,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 57]
+Buzanov                   Expires 21 June 2027                 [Page 58]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3245,7 +3301,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 58]
+Buzanov                   Expires 21 June 2027                 [Page 59]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3301,7 +3357,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 59]
+Buzanov                   Expires 21 June 2027                 [Page 60]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3357,7 +3413,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 60]
+Buzanov                   Expires 21 June 2027                 [Page 61]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3413,7 +3469,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 61]
+Buzanov                   Expires 21 June 2027                 [Page 62]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3469,7 +3525,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 62]
+Buzanov                   Expires 21 June 2027                 [Page 63]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3525,7 +3581,7 @@ A.1.  Derived Values
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 63]
+Buzanov                   Expires 21 June 2027                 [Page 64]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3581,7 +3637,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 64]
+Buzanov                   Expires 21 June 2027                 [Page 65]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3637,7 +3693,7 @@ A.4.  File Part and Placeholder
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 65]
+Buzanov                   Expires 21 June 2027                 [Page 66]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3693,7 +3749,7 @@ A.5.  Account Blob
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 66]
+Buzanov                   Expires 21 June 2027                 [Page 67]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3749,7 +3805,7 @@ A.6.  Group Message and Authorship Tags
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 67]
+Buzanov                   Expires 21 June 2027                 [Page 68]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3805,7 +3861,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 68]
+Buzanov                   Expires 21 June 2027                 [Page 69]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3861,7 +3917,7 @@ A.7.  Binary Frame
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 69]
+Buzanov                   Expires 21 June 2027                 [Page 70]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3917,7 +3973,7 @@ A.9.  Invalid Inputs
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 70]
+Buzanov                   Expires 21 June 2027                 [Page 71]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3973,11 +4029,13 @@ Appendix B.  Recommended Values
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 71]
+Buzanov                   Expires 21 June 2027                 [Page 72]
 
 Internet-Draft                   Freesia                   December 2026
 
 
+   | Push Urgency                      | high                         |
+   +-----------------------------------+------------------------------+
    | Secret path entropy               | at least 128 bits            |
    +-----------------------------------+------------------------------+
    | Default invite code quota         | 1000 boxes, 53687091200      |
@@ -4027,9 +4085,7 @@ Appendix D.  Design Notes
 
 
 
-
-
-Buzanov                   Expires 14 June 2027                 [Page 72]
+Buzanov                   Expires 21 June 2027                 [Page 73]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -4085,4 +4141,4 @@ Author's Address
 
 
 
-Buzanov                   Expires 14 June 2027                 [Page 73]
+Buzanov                   Expires 21 June 2027                 [Page 74]

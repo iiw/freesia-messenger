@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "title": "Freesia: messenger terenkripsi end-to-end tanpa nomor telepon atau email",
+    "description": "Freesia adalah messenger terenkripsi end-to-end. Tanpa nomor telepon atau email: akun Anda adalah kunci yang Anda simpan. Anda menambahkan orang lewat kode QR, dan siapa pun bisa menjalankan server."
+  },
+  "hero": {
+    "tagline": "Messenger terenkripsi end-to-end yang dibangun di atas prinsip siber-libertarian.",
+    "lead": "Anda tidak perlu nomor telepon atau email. Akun Anda adalah kunci yang hanya Anda pegang. Anda menambahkan orang dengan memindai kode saat bertemu. Server menyimpan pesan Anda dalam keadaan terenkripsi dan tidak bisa membacanya.",
+    "server": "Unduh servernya",
+    "spec": "Baca spesifikasinya",
+    "platforms": "Aplikasi web yang Anda tambahkan ke layar utama di iPhone dan Android, serta klien konsol. Keduanya tidak ada di toko aplikasi mana pun, jadi tak ada toko yang bisa menghapusnya atau memaksakan pembaruan kepada Anda.",
+    "shot": "Daftar chat Freesia dengan Ruth, grup “Mendaki akhir pekan”, Lena, dan Sam"
+  },
+  "apart": {
+    "title": "Yang membuat Freesia berbeda",
+    "items": [
+      {
+        "title": "Setiap chat terenkripsi end-to-end",
+        "text": "Chat pribadi, grup, file, dan riwayat yang disimpan di server semuanya dienkripsi di perangkat Anda. Beberapa messenger populer hanya mengenkripsi end-to-end chat khusus empat mata. Freesia tidak punya jenis chat lain."
+      },
+      {
+        "title": "Riwayat Anda di setiap perangkat",
+        "text": "Server menyimpan riwayat chat Anda, terenkripsi dengan kunci yang tidak pernah dilihat server. Masuk dengan kunci Anda di ponsel baru atau komputer, dan chat Anda kembali beserta pesan dan filenya. Chat yang dihapus dari server hanya tersisa di perangkat yang sudah memilikinya. Banyak messenger terenkripsi menyimpan riwayat hanya di ponsel, jadi ponsel yang hilang tanpa cadangan berarti riwayat yang hilang."
+      },
+      {
+        "title": "Foto dan file dalam bentuk asli",
+        "text": "Foto, video, atau dokumen tiba persis byte demi byte seperti saat dikirim, dengan kualitas penuh. Kebanyakan messenger mengecilkan foto dan video kecuali Anda mengirimnya sebagai file. Foto juga tetap menyimpan lokasi dan data lain di dalamnya, jadi hapus lokasi dan data itu lebih dulu jika perlu. Di iPhone, perpustakaan foto mengonversi video sebelum aplikasi menerimanya: untuk mengirim aslinya, pilih video di aplikasi File."
+      },
+      {
+        "title": "Server sendiri dengan beberapa perintah",
+        "text": "Server adalah satu program Go dengan basis data PostgreSQL. Docker Compose menjalankannya, dan server mendapatkan sertifikat Let's Encrypt dengan sendirinya. Aplikasi web adalah folder berisi file statis untuk hosting statis mana pun yang mendukung HTTPS. Anda yang menentukan siapa yang mendapat undangan dan berapa banyak ruang penyimpanan."
+      },
+      {
+        "title": "Tersembunyi dari pemindai",
+        "text": "Messenger ini hanya menjawab di alamat rahasia, yaitu jalur acak yang Anda berikan kepada pengguna Anda. Bot yang memindai internet, dan siapa pun yang tidak tahu alamat itu, hanya melihat situs web biasa: halaman kosong, atau halaman yang dipasang pemilik server di sana. Mereka tidak bisa mengetahui bahwa itu server Freesia."
+      },
+      {
+        "title": "Kode terbuka dan protokol terbuka",
+        "text": "Kodenya berlisensi MIT. Protokolnya ditulis sebagai Internet-Draft dengan vektor uji, jadi siapa pun bisa menulis klien atau server yang kompatibel tanpa kode kami. Klien kedua kami, freesia-cli, tidak berbagi kode sedikit pun dengan aplikasi web: kode protokolnya mengikuti draf dan lolos vektor uji yang sama."
+      }
+    ],
+    "more": "Perbedaan Freesia dari proyek-proyek yang paling mirip dengannya"
+  },
+  "how": {
+    "title": "Cara kerjanya",
+    "steps": [
+      {
+        "title": "Dapatkan undangan",
+        "text": "Siapa pun bisa menjalankan server Freesia. Minta alamat dan kode undangan dari pemiliknya. Lalu aplikasi membuat kunci acak, dan kunci itulah akun Anda. Simpan di pengelola kata sandi atau cetak sebagai kode QR. Jika hilang, tak ada yang bisa memulihkannya, termasuk pemilik server.",
+        "shot": "Layar yang meminta Anda menyimpan kunci"
+      },
+      {
+        "title": "Bertemu dan pindai",
+        "text": "Untuk menambahkan seseorang, salah satu dari Anda menunjukkan kode QR dan yang lain memindainya. Kode itu berisi kunci chat baru Anda. Kunci berpindah dari layar ke kamera dan tidak pernah lewat server, jadi server tidak bisa menukarnya. Jika tidak bisa bertemu, kirim kunci sebagai teks lewat saluran yang sudah Anda percayai.",
+        "shot": "Kode chat dengan peringatan agar hanya ditunjukkan saat bertemu langsung"
+      },
+      {
+        "title": "Kirim",
+        "text": "Kirim teks, foto, video, dan file jenis apa pun. File tiba persis byte demi byte seperti saat dikirim. Aplikasi tidak mengompres atau mengubah ukurannya, jadi foto juga tetap menyimpan lokasi dan data lain di dalamnya.",
+        "shot": "Chat dengan Sam: pesan dan foto danau"
+      }
+    ]
+  },
+  "groups": {
+    "title": "Grup",
+    "text": [
+      "Semua orang di grup membaca setiap pesan dengan kunci yang sama. Setiap pesan juga membawa tanda untuk tiap kontak penulisnya, dan hanya kontak itu yang bisa memeriksanya. Saat Lena menulis dan Lena adalah kontak Anda, aplikasi bisa mengonfirmasi bahwa pesan itu miliknya. Anggota yang bukan kontak Anda hanya ditampilkan dengan namanya, ditandai “pengirim belum terkonfirmasi”.",
+      "Tanda itu meyakinkan Anda, bukan orang lain. Tak seorang pun bisa memakainya untuk membuktikan kepada orang lain apa yang Anda tulis."
+    ],
+    "shot": "Grup “Mendaki akhir pekan” dengan pesan dari Lena, Sam, dan Ruth"
+  },
+  "features": {
+    "title": "Juga di aplikasi",
+    "items": [
+      {
+        "title": "Pencarian di ponsel Anda",
+        "text": "Pencarian membaca pesan yang tersimpan di perangkat. Server tidak pernah melihat apa yang Anda cari."
+      },
+      {
+        "title": "Notifikasi tanpa teks",
+        "text": "Notifikasi hanya bertuliskan “Pesan baru”. Teks pesan Anda tidak pernah dikirim ke Apple atau Google."
+      },
+      {
+        "title": "Riwayat dalam file",
+        "text": "Simpan chat ke file, beserta foto dan filenya jika mau. File itu tidak terenkripsi: siapa pun yang mendapatkannya bisa membacanya. Nanti kedua klien Freesia bisa membukanya, hanya untuk dibaca."
+      },
+      {
+        "title": "Bisa dibuka offline",
+        "text": "Aplikasi tersimpan di ponsel, jadi bisa dibuka tanpa koneksi dan menampilkan pesan yang sudah ada."
+      },
+      {
+        "title": "19 bahasa",
+        "text": "Aplikasi memakai bahasa ponsel Anda dan pengaturan terang atau gelapnya."
+      },
+      {
+        "title": "Kosongkan ruang di ponsel",
+        "text": "Hapus foto dan file sebuah chat dari ponsel saat ruang penyimpanannya penuh. Aplikasi hanya menghapus foto dan file yang masih disimpan server, dan masing-masing bisa diunduh lagi dengan satu ketukan selama masih ada di sana."
+      }
+    ]
+  },
+  "terminal": {
+    "title": "Di terminal",
+    "text": "`freesia-cli` adalah klien kedua, ditulis dalam Go. Klien ini tidak berbagi kode sedikit pun dengan aplikasi web dan bekerja dengan server yang sama. Setiap perintah menjalankan tugasnya lalu keluar, jadi cocok untuk skrip; hanya `listen` yang tetap terhubung.",
+    "note": "Dua akun di satu server, milik Sam dan milik Anna. Sam memberi Anna kunci chat baru sebagai file, lalu mengiriminya foto.",
+    "more": "Semua perintah, di README klien"
+  },
+  "why": {
+    "title": "Mengapa dibuat seperti ini",
+    "quote": "Kebebasan di internet tidak boleh bergantung pada izin atau niat baik siapa pun. Kebebasan itu harus bertumpu pada kode yang bisa dibaca dan dijalankan siapa saja.",
+    "more": "Seluruh filosofinya, di README",
+    "items": [
+      {
+        "title": "Tanpa kunci publik",
+        "text": "Setiap kunci di Freesia adalah rahasia yang hanya dibagi oleh orang-orang yang memakainya. Algoritmanya, XChaCha20-Poly1305 dan BLAKE2b, dirancang secara terbuka oleh peneliti independen, dan komputer kuantum tidak bisa memecahkannya. Tak ada isi protokol yang berasal dari NSA atau badan intelijen lain. Kunci publik hanya tersisa di lapisan HTTPS dan push di sekitarnya, yang mengikuti standar umum, termasuk rancangan NSA."
+      },
+      {
+        "title": "Tanpa federasi",
+        "text": "Server tidak pernah saling bicara. Sebuah chat tinggal di server milik orang yang memulainya, dan setiap anggota terhubung langsung ke sana. Chat tidak pernah disalin ke server lain, jadi tak ada pemilik lain yang tahu siapa bicara dengan siapa. Jika tidak suka aturan sebuah server, pakai server lain atau buat sendiri. Chat tidak berpindah: di server baru Anda memulai chat baru, dan riwayat lama tetap ada di perangkat Anda."
+      },
+      {
+        "title": "Cukup kecil untuk diperiksa",
+        "text": "Protokol ini punya satu jenis objek dan beberapa perintah, cukup kecil untuk dibaca dan diperiksa satu orang. Server menyimpan dan menomori catatan, dan tidak menjamin apa pun selain itu. Menjaga perangkat Anda tetap sinkron adalah tugas klien."
+      }
+    ],
+    "numbers": [
+      "algoritma kriptografi dalam protokol",
+      "perintah yang bisa dikirim klien",
+      "byte acak dan alamat sebuah server membentuk satu akun utuh",
+      "baris kode Go di server, tidak termasuk pengujian dan pustaka"
+    ]
+  },
+  "honest": {
+    "title": "Yang diketahui server",
+    "lead": "Server hanyalah kotak untuk data terenkripsi. Server tidak pernah memegang kunci, jadi tidak bisa membaca atau memalsukan pesan Anda.",
+    "way": {
+      "you": "Ponsel Anda",
+      "server": "Server",
+      "contact": "Ponsel kontak Anda",
+      "key": "Kunci menempuh jalan lain: dari layar ke kamera, atau sebagai teks lewat saluran yang sudah Anda percayai.",
+      "caption": "Vektor uji dari spesifikasi: pesan “Hello”, beserta header dan catatan dari frame yang membawanya. Server tahu ke kotak mana pesan itu harus dimasukkan, memeriksa token akses, dan menyimpan 297 byte yang tidak bisa dibukanya. Pesan diberi isian tambahan hingga kelipatan 256 byte berikutnya, jadi “Hello” berukuran sama dengan kalimat pendek mana pun.",
+      "more": "Vektor uji, di repositori"
+    },
+    "seesTitle": "Server melihat",
+    "sees": [
+      "Alamat jaringan Anda",
+      "Kapan Anda terhubung, dan berapa banyak yang Anda kirim",
+      "Chat mana yang dipakai tiap koneksi",
+      "Chat mana yang dibuat dengan kode undangan yang sama"
+    ],
+    "neverTitle": "Server tidak pernah memegang",
+    "never": [
+      "Kunci Anda",
+      "Isi pesan Anda",
+      "Nomor telepon atau email Anda"
+    ],
+    "limitsTitle": "Batasan yang diketahui",
+    "text": "Sebagian batasan memang disengaja. Ketahuilah batasan itu sebelum Anda mengandalkan Freesia.",
+    "limits": [
+      "Tidak ada forward secrecy: fitur itu tidak bisa berdampingan dengan riwayat yang dibaca ponsel baru hanya dengan kunci Anda. Jika kunci chat bocor, seluruh chat ikut bocor, yang lalu dan yang akan datang, bahkan dari salinan data server yang dicuri bertahun-tahun sebelumnya.",
+      "Siapa pun yang melihat kunci chat, sebagai kode QR atau teks, bisa membaca chat itu diam-diam. Tunjukkan sebentar saja dan jangan pernah memotretnya.",
+      "Server bisa menunda, membuang, atau mengacak urutan pesan. Mencegahnya akan membuat protokol jauh lebih besar.",
+      "Satu grup berbagi satu kunci, jadi anggota yang dikeluarkan masih bisa membaca pesan baru sampai grup dibuat ulang.",
+      "Notifikasi push itu kosong: Apple dan Google hanya tahu kapan pesan tiba untuk perangkat Anda, bukan pesan itu dari chat mana atau apa isinya. Notifikasi push juga menunjukkan ke server chat mana yang berada di satu perangkat. Pemilik server bisa mematikannya, dan Anda bisa menolaknya."
+    ],
+    "more": "Semua batasan, di README"
+  },
+  "host": {
+    "title": "Jalankan server sendiri",
+    "text": "Server adalah satu program Go dengan basis data PostgreSQL. Di mesin yang memiliki nama domain, Docker Compose menjalankannya, dan server mendapatkan sertifikat Let's Encrypt dengan sendirinya. Lalu Anda memberi setiap orang alamat server dan kode undangan.",
+    "client": "Aplikasi web adalah folder berisi file statis tanpa langkah build. Salin ke hosting statis mana pun yang mendukung HTTPS, di alamatnya sendiri, terpisah dari server pesan.",
+    "waysTitle": "Tiga cara memakai Freesia",
+    "steps": [
+      {
+        "title": "Pakai",
+        "text": "Buka klien yang di-host orang lain, jika Anda memercayainya."
+      },
+      {
+        "title": "Hosting",
+        "text": "Host sendiri klien dan servernya, dari kode sumber. Baca dulu kodenya."
+      },
+      {
+        "title": "Tulis",
+        "text": "Tulis klien Anda sendiri dari spesifikasi. Jika mengikuti draf dan lolos vektor uji, klien itu bisa bekerja dengan klien kami."
+      }
+    ],
+    "spec": "Spesifikasinya ada lebih dulu daripada kodenya dan ditulis sebagai Internet-Draft. Kode kami adalah salah satu implementasinya: jika keduanya berbeda, yang salah adalah kodenya.",
+    "more": "Menjalankan server, langkah demi langkah"
+  },
+  "clients": {
+    "title": "Aplikasi klien",
+    "meta": "Freesia: aplikasi klien",
+    "lead": "Setiap klien di sini bersumber terbuka dan bekerja dengan server Freesia mana pun. Untuk membuat akun, Anda perlu alamat sebuah server dan kode undangan dari pemiliknya. Setelah itu, kunci Anda membuka akun yang sama di setiap klien.",
+    "items": [
+      {
+        "title": "Aplikasi web",
+        "where": [
+          "iPhone",
+          "Android",
+          "Komputer"
+        ],
+        "text": "Aplikasi ini berjalan di browser, pada versi terkini Safari, Chrome, dan Firefox, serta bisa dibuka offline. Di ponsel, tambahkan ke layar utama: di iPhone, notifikasi hanya berfungsi setelah itu.",
+        "open": "Buka {site}",
+        "more": "Host salinan sendiri"
+      },
+      {
+        "title": "Klien konsol",
+        "where": [
+          "macOS",
+          "Linux",
+          "Windows"
+        ],
+        "text": "`freesia-cli` adalah sekumpulan perintah untuk terminal dan untuk skrip, bukan program layar penuh. Klien ini ditulis dalam Go, Anda kompilasi sendiri dari kode sumber, dan tidak berbagi kode sedikit pun dengan aplikasi web.",
+        "open": "Lihat di GitHub"
+      }
+    ]
+  },
+  "footer": {
+    "contact": "Hubungi penulis Freesia",
+    "license": "Sumber terbuka dengan lisensi MIT.",
+    "privacy": "Halaman ini tidak memasang cookie dan tidak memuat apa pun dari situs lain. Jika Anda memilih bahasa, browser Anda akan mengingatnya.",
+    "language": "Bahasa"
+  },
+  "contact": {
+    "title": "Hubungi penulis Freesia",
+    "meta": "Freesia: hubungi penulis",
+    "lead": "Freesia dibuat oleh Viktor Buzanov.",
+    "email": "Email",
+    "github": "GitHub",
+    "issues": "Menemukan bug atau punya ide? Buka issue di GitHub agar orang lain bisa melihatnya dan ikut berdiskusi.",
+    "security": "Untuk celah keamanan, kirim email saja, bukan issue, agar celah itu bisa diperbaiki sebelum diketahui publik."
+  }
+}

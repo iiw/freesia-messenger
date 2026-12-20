@@ -6,8 +6,10 @@ A check for personal data in the repository finds an e-mail address in `spec/dra
 
 ## Essence
 
-CLAUDE.md forbids committing personal information. The author's own contact address in the Internet-Draft is an exception the author asked for on 2026-12-10: the IETF Datatracker expects a contact address for every author of a draft. Keep it there. Do not copy it anywhere else: not into the plan, the README, the knowledge base or commit messages.
+CLAUDE.md forbids committing personal information. The author's own contact address in the Internet-Draft is an exception the author asked for on 2026-12-10: the IETF Datatracker expects a contact address for every author of a draft. Keep it there. The second allowed place is the landing's author page, `landing/app/[lang]/contact/page.jsx` (the `AUTHOR` constant), which the author asked for on 2026-12-19. Do not copy it anywhere else: not into the plan, the README, the knowledge base, translations or commit messages.
 
 ## Source
+
+The landing page: the author, 2026-12-19: «страницу contact author с моим именем и имейл», and «ссылку contact author только в футере» (the top bar has only the name and GitHub).
 
 The author's answer to the question about the draft's author block, 2026-12-10 (translated): "The name is right, the e-mail is …".

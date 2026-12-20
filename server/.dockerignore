@@ -1,0 +1,11 @@
+# What the build needs, and nothing else: this folder also holds the
+# secrets of the server (.env) and perhaps a copy of its database, and
+# every file sent to Docker stays in its build cache.
+*
+!go.mod
+!go.sum
+!cmd
+!internal
+**/*.dump
+**/*.log
+**/.env*

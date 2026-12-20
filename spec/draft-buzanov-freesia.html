@@ -28,18 +28,18 @@ written so that independently built servers and clients interoperate.
 <meta content="draft-buzanov-freesia-00" name="ietf.draft">
 <!-- Generator version information:
   xml2rfc 3.35.0
-    Python 3.12.10
-    ConfigArgParse 1.10.2
+    Python 3.15.2
+    ConfigArgParse 1.9.0
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.2.1
+    lxml 6.1.3
     natsort 8.4.0
-    platformdirs 4.14.10
+    platformdirs 4.13.6
     pycountry 26.2.16
-    PyYAML 6.0.4
+    PyYAML 6.0.3
     requests 2.34.2
-    wcwidth 0.9.6
+    wcwidth 0.9.4
 -->
 <link href="draft-buzanov-freesia.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1241,7 +1241,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Buzanov</td>
-<td class="center">Expires 14 June 2027</td>
+<td class="center">Expires 21 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1254,12 +1254,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-buzanov-freesia-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-11" class="published">11 December 2026</time>
+<time datetime="2026-12-18" class="published">18 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-14">14 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-21">21 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1304,7 +1304,7 @@ written so that independently built servers and clients interoperate.<a href="#s
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 14 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 21 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -2579,10 +2579,13 @@ and keeps the records of a box in order itself (<a href="#receiving" class="auto
 <a href="#section-7.5" class="section-number selfRef">7.5. </a><a href="#name-keepalive-and-reconnection" class="section-name selfRef">Keepalive and Reconnection</a>
         </h3>
 <p id="section-7.5-1">After sending <code>hi</code> (<a href="#frame-hi" class="auto internal xref">Section 9.6.1</a>), the server sends a WebSocket Ping
-frame every 30 seconds. A client answers with a Pong frame, as
-WebSocket implementations do on their own. A server <span class="bcp14">SHOULD</span> close a
-connection that has not answered a Ping for 60 seconds: until it
-does, it withholds push notifications from the device behind that
+frame every 30 seconds. While it is sending other frames, it <span class="bcp14">MAY</span>
+leave out Pings, as long as no more than 60 seconds pass without any
+frame; a client that takes none of these frames for 60 seconds then
+counts as one that has not answered a Ping. A client answers with a
+Pong frame, as WebSocket implementations do on their own. A server
+<span class="bcp14">SHOULD</span> close a connection that has not answered a Ping for 60
+seconds: until it does, it withholds push notifications from the device behind that
 connection (<a href="#cmd-here" class="auto internal xref">Section 9.5</a>). A client that can observe Ping frames
 <span class="bcp14">SHOULD</span> treat a connection over which nothing has arrived for 75
 seconds as lost. Browsers do not show Ping frames to applications. A
@@ -3559,10 +3562,16 @@ for all messages, so that the push service keeps only the latest
 undelivered message for a device; <code>new</code> is <span class="bcp14">RECOMMENDED</span>;<a href="#section-10.2-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.2-2.4">
-            <p id="section-10.2-2.4.1">VAPID authentication (<span>[<a href="#RFC8292" class="cite xref">RFC8292</a>]</span>) with the server's P-256 key
+            <p id="section-10.2-2.4.1">an <code>Urgency</code> header (<span><a href="https://rfc-editor.org/rfc/rfc8030#section-5.3" class="relref">Section 5.3</a> of [<a href="#RFC8030" class="cite xref">RFC8030</a>]</span>); <code>high</code> is
+<span class="bcp14">RECOMMENDED</span>, since every push message leads to a notification the
+user sees, and a push service may hold back messages of lower
+urgency while the device saves power;<a href="#section-10.2-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-10.2-2.5">
+            <p id="section-10.2-2.5.1">VAPID authentication (<span>[<a href="#RFC8292" class="cite xref">RFC8292</a>]</span>) with the server's P-256 key
 pair: a JWT signed with ES256 whose <code>aud</code> is the origin of the
 endpoint, whose <code>exp</code> is at most 24 hours ahead and whose <code>sub</code> is
-a contact URI configured by the operator.<a href="#section-10.2-2.4.1" class="pilcrow">¶</a></p>
+a contact URI configured by the operator.<a href="#section-10.2-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-10.2-3">If the push service answers with status 404 or 410 (<span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>), the
@@ -3576,7 +3585,16 @@ the time given in its <code>Retry-After</code> header has passed.<a href="#secti
 not answer a Ping, then sends one push message to that endpoint if
 records were stored, in boxes the endpoint is subscribed to, after
 the last Pong arrived: the device may not have received them.<a href="#section-10.2-4" class="pilcrow">¶</a></p>
-<p id="section-10.2-5">The endpoint is a URL supplied by a client, so a server makes
+<p id="section-10.2-5">A push message carries no data, so one can stand for several
+records. A server <span class="bcp14">MAY</span> send one push message for several records
+stored in a box while a push message for that box waits to be sent,
+and <span class="bcp14">MAY</span> wait until 2 seconds have passed since its last push message
+to an endpoint before sending the next one, which then covers every
+record stored meanwhile in the boxes the endpoint is subscribed to. A
+server <span class="bcp14">MAY</span> drop push messages when too many are waiting to be sent: a
+client that misses one learns of the new records when it next
+connects (<a href="#receiving" class="auto internal xref">Section 13.5</a>).<a href="#section-10.2-5" class="pilcrow">¶</a></p>
+<p id="section-10.2-6">The endpoint is a URL supplied by a client, so a server makes
 requests on a client's behalf. A server <span class="bcp14">MUST</span> accept only <code>https</code>
 endpoints and <span class="bcp14">MUST NOT</span> follow redirects from push services. It <span class="bcp14">SHOULD</span>
 refuse to contact an endpoint whose host resolves to a loopback,
@@ -3589,10 +3607,10 @@ of endpoints subscribed to one box and the number of new endpoints
 that one network address subscribes to a box in a period of time
 (<a href="#recommended-values" class="auto internal xref">Appendix B</a>). It answers <code>push</code> beyond the first limit
 with <code>limit</code>, and beyond the second with <code>limit</code> and <code>retry</code>
-(<a href="#errors" class="auto internal xref">Section 9.6.5</a>).<a href="#section-10.2-5" class="pilcrow">¶</a></p>
-<p id="section-10.2-6">A server <span class="bcp14">MAY</span> turn push off. It then sends <code>hi</code> without <code>vapid</code>,
+(<a href="#errors" class="auto internal xref">Section 9.6.5</a>).<a href="#section-10.2-6" class="pilcrow">¶</a></p>
+<p id="section-10.2-7">A server <span class="bcp14">MAY</span> turn push off. It then sends <code>hi</code> without <code>vapid</code>,
 answers <code>push</code> and <code>here</code> with <code>bad</code>, and never contacts push
-services.<a href="#section-10.2-6" class="pilcrow">¶</a></p>
+services.<a href="#section-10.2-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -6299,6 +6317,13 @@ of these values (<a href="#json" class="auto internal xref">Section 5</a>):<a hr
 </td>
             <td class="text-left" rowspan="1" colspan="1">
               <code>new</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Push <code>Urgency</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>high</code>
 </td>
           </tr>
           <tr>

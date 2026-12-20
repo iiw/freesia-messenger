@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "title": "Freesia: ein Ende-zu-Ende-verschlüsselter Messenger ohne Telefonnummer und E-Mail",
+    "description": "Freesia ist ein Ende-zu-Ende-verschlüsselter Messenger. Du brauchst keine Telefonnummer und keine E-Mail. Dein Konto ist ein Schlüssel, den du selbst aufbewahrst. Du fügst Leute per QR-Code hinzu, und jeder kann einen Server betreiben."
+  },
+  "hero": {
+    "tagline": "Ein Ende-zu-Ende-verschlüsselter Messenger nach cyberlibertären Prinzipien.",
+    "lead": "Du brauchst keine Telefonnummer und keine E-Mail. Dein Konto ist ein Schlüssel, den nur du hast. Du fügst Leute hinzu, indem du einen Code scannst, wenn ihr euch trefft. Der Server speichert deine Nachrichten verschlüsselt und kann sie nicht lesen.",
+    "server": "Server herunterladen",
+    "spec": "Spezifikation lesen",
+    "platforms": "Eine Web-App, die du auf iPhone und Android zum Home-Bildschirm hinzufügst, und ein Konsolen-Client. Beide sind in keinem App Store, also kann kein Store sie entfernen oder dir ein Update aufzwingen.",
+    "shot": "Die Chatliste von Freesia mit Ruth, der Gruppe „Weekend hike“, Lena und Sam"
+  },
+  "apart": {
+    "title": "Was Freesia anders macht",
+    "items": [
+      {
+        "title": "Jeder Chat ist Ende-zu-Ende-verschlüsselt",
+        "text": "Direkte Chats, Gruppen, Dateien und der Verlauf auf dem Server werden alle auf deinem Gerät verschlüsselt. Manche beliebten Messenger verschlüsseln nur spezielle Chats zwischen zwei Personen Ende-zu-Ende. Eine andere Art von Chat gibt es in Freesia nicht."
+      },
+      {
+        "title": "Dein Verlauf auf jedem Gerät",
+        "text": "Der Server speichert den Verlauf deiner Chats, verschlüsselt mit Schlüsseln, die er nie sieht. Melde dich mit deinem Schlüssel auf einem neuen Handy oder einem Computer an, und deine Chats sind mit ihren Nachrichten und Dateien wieder da. Ein vom Server gelöschter Chat bleibt nur auf den Geräten, die ihn schon hatten. Viele verschlüsselte Messenger speichern den Verlauf nur auf dem Handy: Ist das Handy ohne Backup weg, ist auch der Verlauf weg."
+      },
+      {
+        "title": "Fotos und Dateien im Original",
+        "text": "Ein Foto, ein Video oder ein Dokument kommt Byte für Byte so an, wie es gesendet wurde, in voller Qualität. Die meisten Messenger verkleinern Fotos und Videos, außer du sendest sie als Dateien. Ein Foto behält auch seinen Standort und die anderen Daten, die darin gespeichert sind, also entferne sie vorher, wenn nötig. Auf einem iPhone wandelt die Mediathek ein Video um, bevor die App es bekommt: Um das Original zu senden, wähle das Video in der App „Dateien“ aus."
+      },
+      {
+        "title": "Dein eigener Server mit wenigen Befehlen",
+        "text": "Ein Server ist ein einzelnes Go-Programm mit einer PostgreSQL-Datenbank. Docker Compose startet ihn, und der Server holt sich selbst ein Zertifikat von Let's Encrypt. Die Web-App ist ein Ordner mit statischen Dateien für jeden statischen Host mit HTTPS. Du entscheidest, wer eine Einladung bekommt und wie viel Speicherplatz."
+      },
+      {
+        "title": "Verborgen vor Scannern",
+        "text": "Der Messenger antwortet nur unter einer geheimen Adresse, einem zufälligen Pfad, den du deinen Nutzern gibst. Bots, die das Internet scannen, und alle anderen ohne diese Adresse sehen eine gewöhnliche Website: eine leere Seite oder eine, die der Betreiber dort hinstellt. Sie können nicht erkennen, dass es ein Freesia-Server ist."
+      },
+      {
+        "title": "Offener Code und ein offenes Protokoll",
+        "text": "Der Code steht unter der MIT-Lizenz. Das Protokoll ist als Internet-Draft mit Testvektoren geschrieben, also kann jeder ohne unseren Code einen kompatiblen Client oder Server schreiben. Unser zweiter Client, freesia-cli, teilt keinen Code mit der Web-App: Sein Protokollcode folgt dem Entwurf und besteht dieselben Testvektoren."
+      }
+    ],
+    "more": "Wie sich Freesia von den ähnlichsten Projekten unterscheidet"
+  },
+  "how": {
+    "title": "So funktioniert es",
+    "steps": [
+      {
+        "title": "Einladung holen",
+        "text": "Jeder kann einen Freesia-Server betreiben. Bitte den Betreiber um die Adresse und einen Einladungscode. Dann erzeugt die App einen zufälligen Schlüssel, und dieser Schlüssel ist dein Konto. Bewahre ihn in einem Passwortmanager auf oder drucke ihn als QR-Code aus. Verlierst du ihn, kann ihn niemand wiederherstellen, auch nicht der Betreiber des Servers.",
+        "shot": "Der Bildschirm, der dich bittet, deinen Schlüssel zu sichern"
+      },
+      {
+        "title": "Treffen und scannen",
+        "text": "Um jemanden hinzuzufügen, zeigt einer von euch einen QR-Code, und der andere scannt ihn. Der Code enthält den Schlüssel eures neuen Chats. Er geht vom Bildschirm zur Kamera und nie über den Server, also kann der Server ihn nicht austauschen. Könnt ihr euch nicht treffen, schick den Schlüssel als Text über einen Kanal, dem du schon vertraust.",
+        "shot": "Ein Chat-Code mit dem Hinweis, ihn nur persönlich zu zeigen"
+      },
+      {
+        "title": "Senden",
+        "text": "Sende Text, Fotos, Videos und Dateien jeder Art. Eine Datei kommt Byte für Byte so an, wie sie gesendet wurde. Die App komprimiert sie nicht und ändert nicht ihre Größe, also behält ein Foto auch seinen Standort und die anderen Daten, die darin gespeichert sind.",
+        "shot": "Ein Chat mit Sam: Nachrichten und ein Foto von einem See"
+      }
+    ]
+  },
+  "groups": {
+    "title": "Gruppen",
+    "text": [
+      "In einer Gruppe lesen alle jede Nachricht mit demselben Schlüssel. Jede Nachricht trägt außerdem ein Zeichen für jeden Kontakt ihres Autors, das nur dieser Kontakt prüfen kann. Wenn Lena schreibt und Lena dein Kontakt ist, kann die App bestätigen, dass die Nachricht von ihr ist. Ein Mitglied, das nicht dein Kontakt ist, erscheint nur mit Namen und dem Vermerk „Absender nicht bestätigt“.",
+      "Das Zeichen überzeugt dich und sonst niemanden. Niemand kann damit anderen beweisen, was du geschrieben hast."
+    ],
+    "shot": "Die Gruppe „Weekend hike“ mit Nachrichten von Lena, Sam und Ruth"
+  },
+  "features": {
+    "title": "Außerdem in der App",
+    "items": [
+      {
+        "title": "Suche auf deinem Handy",
+        "text": "Die Suche liest die Nachrichten, die auf dem Gerät gespeichert sind. Der Server sieht nie, wonach du suchst."
+      },
+      {
+        "title": "Mitteilungen ohne Text",
+        "text": "Eine Mitteilung sagt nur „Neue Nachricht“. Der Text deiner Nachrichten geht nie an Apple oder Google."
+      },
+      {
+        "title": "Verlauf in einer Datei",
+        "text": "Speichere einen Chat in einer Datei, auf Wunsch mit seinen Fotos und Dateien. Die Datei ist nicht verschlüsselt: Wer sie bekommt, kann sie lesen. Beide Freesia-Clients können sie später öffnen, nur zum Lesen."
+      },
+      {
+        "title": "Öffnet auch offline",
+        "text": "Die App ist auf dem Handy gespeichert, also öffnet sie sich ohne Verbindung und zeigt die Nachrichten, die sie schon hat."
+      },
+      {
+        "title": "19 Sprachen",
+        "text": "Die App nutzt die Sprache deines Handys und seine Einstellung für hell oder dunkel."
+      },
+      {
+        "title": "Speicher auf dem Handy freigeben",
+        "text": "Entferne die Fotos und Dateien eines Chats vom Handy, wenn es voll wird. Die App entfernt nur die, die der Server noch gespeichert hat. Tippst du eines davon an, wird es wieder heruntergeladen, solange es dort noch liegt."
+      }
+    ]
+  },
+  "terminal": {
+    "title": "Im Terminal",
+    "text": "`freesia-cli` ist ein zweiter Client, in Go geschrieben. Er teilt keinen Code mit der Web-App und funktioniert mit denselben Servern. Jeder Befehl erledigt seine Aufgabe und beendet sich, also passt er in Skripte; nur `listen` bleibt verbunden.",
+    "note": "Zwei Konten auf einem Server, das von Sam und das von Anna. Sam gibt Anna den Schlüssel eines neuen Chats als Datei und schickt ihr dann ein Foto.",
+    "more": "Alle Befehle stehen im README des Clients"
+  },
+  "why": {
+    "title": "Warum es so gebaut ist",
+    "quote": "Freiheit im Netz sollte nicht von der Erlaubnis oder dem Wohlverhalten anderer abhängen. Sie sollte auf Code beruhen, den jeder lesen und ausführen kann.",
+    "more": "Die ganze Philosophie steht im README",
+    "items": [
+      {
+        "title": "Keine öffentlichen Schlüssel",
+        "text": "Jeder Schlüssel in Freesia ist ein Geheimnis, das nur die Menschen teilen, die ihn nutzen. Die Algorithmen, XChaCha20-Poly1305 und BLAKE2b, wurden öffentlich von unabhängigen Forschern entworfen, und Quantencomputer knacken sie nicht. Nichts im Protokoll stammt von der NSA oder anderen Geheimdiensten. Öffentliche Schlüssel gibt es nur noch in den HTTPS- und Push-Schichten drumherum, die den üblichen Standards folgen, Entwürfe der NSA eingeschlossen."
+      },
+      {
+        "title": "Keine Föderation",
+        "text": "Server sprechen nie miteinander. Ein Chat lebt auf dem Server der Person, die ihn begonnen hat, und jedes Mitglied verbindet sich direkt dorthin. Er wird nie auf einen anderen Server kopiert, also erfährt kein anderer Betreiber, wer mit wem spricht. Gefallen dir die Regeln eines Servers nicht, nimm einen anderen oder starte deinen eigenen. Chats ziehen nicht um: Dort beginnst du neue, und der alte Verlauf bleibt auf deinen Geräten."
+      },
+      {
+        "title": "Klein genug zum Prüfen",
+        "text": "Das Protokoll hat eine Art von Objekt und ein paar Befehle, klein genug, dass ein Mensch es lesen und prüfen kann. Der Server speichert und nummeriert Einträge und garantiert nichts weiter. Deine Geräte synchron zu halten, ist Aufgabe der Clients."
+      }
+    ],
+    "numbers": [
+      "kryptografische Algorithmen im Protokoll",
+      "Befehle, die ein Client senden kann",
+      "zufällige Bytes und eine Serveradresse ergeben ein ganzes Konto",
+      "Zeilen Go im Server, Tests und Bibliotheken nicht mitgezählt"
+    ]
+  },
+  "honest": {
+    "title": "Was der Server weiß",
+    "lead": "Der Server ist eine Kiste für verschlüsselte Daten. Er hat nie einen Schlüssel, also kann er deine Nachrichten weder lesen noch fälschen.",
+    "way": {
+      "you": "Dein Handy",
+      "server": "Der Server",
+      "contact": "Das Handy deines Kontakts",
+      "key": "Der Schlüssel nimmt einen anderen Weg: vom Bildschirm zur Kamera oder als Text über einen Kanal, dem du schon vertraust.",
+      "caption": "Ein Testvektor aus der Spezifikation: die Nachricht „Hello“ sowie der Header und der Eintrag des Frames, der sie transportiert. Der Server erfährt, in welche Kiste er sie legen soll, prüft ein Zugriffstoken und speichert 297 Bytes, die er nicht öffnen kann. Eine Nachricht wird auf das nächste Vielfache von 256 Bytes aufgefüllt, also ist „Hello“ genauso groß wie jeder kurze Satz.",
+      "more": "Die Testvektoren stehen im Repository"
+    },
+    "seesTitle": "Der Server sieht",
+    "sees": [
+      "Deine Netzwerkadresse",
+      "Wann du dich verbindest und wie viel du sendest",
+      "Welche Chats jede Verbindung nutzt",
+      "Welche Chats mit demselben Einladungscode erstellt wurden"
+    ],
+    "neverTitle": "Der Server hat nie",
+    "never": [
+      "Deine Schlüssel",
+      "Den Text deiner Nachrichten",
+      "Deine Telefonnummer oder E-Mail"
+    ],
+    "limitsTitle": "Bekannte Grenzen",
+    "text": "Manche Grenzen sind gewollt. Kenne sie, bevor du dich auf Freesia verlässt.",
+    "limits": [
+      "Es gibt keine Forward Secrecy: sie verträgt sich nicht mit einem Verlauf, den ein neues Handy mit deinem Schlüssel allein liest. Wird ein Chat-Schlüssel bekannt, ist der ganze Chat offen, Vergangenheit und Zukunft, sogar aus einer Kopie der Serverdaten, die Jahre zuvor gestohlen wurde.",
+      "Wer einen Chat-Schlüssel sieht, als QR-Code oder als Text, kann den Chat unbemerkt lesen. Zeig ihn nur kurz und fotografiere ihn nie.",
+      "Der Server kann Nachrichten verzögern, verwerfen oder umsortieren. Das zu verhindern, würde das Protokoll viel größer machen.",
+      "Eine Gruppe teilt einen Schlüssel, also kann ein entferntes Mitglied neue Nachrichten weiter lesen, bis die Gruppe neu erstellt wird.",
+      "Push-Mitteilungen sind leer: Apple und Google erfahren nur, wann eine Nachricht für dein Gerät ankommt, nicht, zu welchem Chat sie gehört oder was darin steht. Die Mitteilungen zeigen dem Server außerdem, welche Chats auf demselben Gerät sind. Serverbetreiber können sie abschalten, und du kannst sie ablehnen."
+    ],
+    "more": "Alle Grenzen stehen im README"
+  },
+  "host": {
+    "title": "Betreibe deinen eigenen Server",
+    "text": "Ein Server ist ein einzelnes Go-Programm mit einer PostgreSQL-Datenbank. Auf einem Rechner mit Domainnamen startet Docker Compose ihn, und der Server holt sich selbst ein Zertifikat von Let's Encrypt. Dann gibst du jeder Person die Adresse des Servers und einen Einladungscode.",
+    "client": "Die Web-App ist ein Ordner mit statischen Dateien, ohne Build-Schritt. Kopiere ihn auf einen beliebigen statischen Host mit HTTPS, unter einer eigenen Adresse, getrennt vom Nachrichtenserver.",
+    "waysTitle": "Drei Wege, Freesia zu nutzen",
+    "steps": [
+      {
+        "title": "Nutzen",
+        "text": "Öffne einen Client, den jemand anderes hostet, wenn du dieser Person vertraust."
+      },
+      {
+        "title": "Hosten",
+        "text": "Hoste Client und Server selbst, aus dem Quellcode. Lies sie vorher."
+      },
+      {
+        "title": "Schreiben",
+        "text": "Schreib deinen eigenen Client nach der Spezifikation. Folgt er dem Entwurf und besteht die Testvektoren, funktioniert er mit unserem."
+      }
+    ],
+    "spec": "Die Spezifikation kam vor dem Code und ist als Internet-Draft geschrieben. Unser Code ist eine Implementierung davon. Wo beide sich widersprechen, ist der Code falsch.",
+    "more": "Einen Server betreiben, Schritt für Schritt"
+  },
+  "clients": {
+    "title": "Clients",
+    "meta": "Freesia: Clients",
+    "lead": "Jeder Client hier ist Open Source und funktioniert mit jedem Freesia-Server. Um ein Konto zu erstellen, brauchst du die Adresse eines Servers und einen Einladungscode von seinem Betreiber. Dein Schlüssel öffnet dann dasselbe Konto in jedem Client.",
+    "items": [
+      {
+        "title": "Web-App",
+        "where": [
+          "iPhone",
+          "Android",
+          "Computer"
+        ],
+        "text": "Sie läuft im Browser, in aktuellen Versionen von Safari, Chrome und Firefox, und öffnet sich auch offline. Füge sie auf dem Handy zum Home-Bildschirm hinzu: Auf dem iPhone funktionieren Mitteilungen erst danach.",
+        "open": "{site} öffnen",
+        "more": "Eigene Kopie hosten"
+      },
+      {
+        "title": "Konsolen-Client",
+        "where": [
+          "macOS",
+          "Linux",
+          "Windows"
+        ],
+        "text": "`freesia-cli` ist eine Sammlung von Befehlen für das Terminal und für Skripte, kein Vollbildprogramm. Der Client ist in Go geschrieben, du baust ihn aus dem Quellcode, und er teilt keinen Code mit der Web-App.",
+        "open": "Auf GitHub ansehen"
+      }
+    ]
+  },
+  "footer": {
+    "contact": "Kontakt zum Autor",
+    "license": "Open Source unter der MIT-Lizenz.",
+    "privacy": "Diese Seite setzt keine Cookies und lädt nichts von anderen Websites. Wählst du eine Sprache, merkt sich dein Browser diese Wahl.",
+    "language": "Sprache"
+  },
+  "contact": {
+    "title": "Kontakt zum Autor",
+    "meta": "Freesia: Kontakt zum Autor",
+    "lead": "Freesia wird von Viktor Buzanov entwickelt.",
+    "email": "E-Mail",
+    "github": "GitHub",
+    "issues": "Du hast einen Fehler gefunden oder eine Idee? Eröffne ein Issue auf GitHub, damit andere es sehen und mitdiskutieren können.",
+    "security": "Eine Sicherheitslücke meldest du stattdessen per E-Mail, damit sie behoben werden kann, bevor sie öffentlich wird."
+  }
+}

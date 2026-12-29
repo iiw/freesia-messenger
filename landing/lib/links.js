@@ -1,5 +1,6 @@
 export const REPO = 'https://github.com/iiw/freesia-messenger';
-export const SPEC = `${REPO}/blob/main/spec/draft-buzanov-freesia.md`;
+// the draft as a web page, made by tools/spec-page/
+export const SPEC = 'https://iiw.github.io/freesia-messenger/';
 export const LIMITS = `${REPO}#by-design`;
 export const PHILOSOPHY = `${REPO}#philosophy`;
 export const SERVER_DOCS = `${REPO}/blob/main/server/README.md`;

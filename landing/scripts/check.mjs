@@ -128,9 +128,10 @@ const address = (name) => {
   return m ? m[1] ?? (repoAt && repoAt + m[2]) : undefined;
 };
 // the web app's address, which the clients' page links to and writes into
-// its button in place of {site}; the console client's README; the releases
-const [webApp, cliDocs, releases] = ['WEB_APP', 'CLI_DOCS', 'RELEASES'].map(address);
-for (const [name, v] of [['WEB_APP', webApp], ['CLI_DOCS', cliDocs], ['RELEASES', releases]]) if (!v) faults.push(`lib/links.js: no ${name}`);
+// its button in place of {site}; the console client's README; the releases;
+// the specification's web page
+const [webApp, cliDocs, releases, spec] = ['WEB_APP', 'CLI_DOCS', 'RELEASES', 'SPEC'].map(address);
+for (const [name, v] of [['WEB_APP', webApp], ['CLI_DOCS', cliDocs], ['RELEASES', releases], ['SPEC', spec]]) if (!v) faults.push(`lib/links.js: no ${name}`);
 // where a client runs: these names are the same in every language, any
 // other word there (a single word, which the rule for phrases lets through)
 // must be translated
@@ -199,6 +200,7 @@ for (const code of codes) {
       const open = html.indexOf(`<a class="button primary" href="${webApp}" target="_blank" rel="noopener">`);
       if (open < 0 || !html.slice(open, html.indexOf('</a>', open)).includes(`>${new URL(webApp).host}<`)) faults.push(`${name}: the first button does not open the web app in a new tab`);
       if (cliDocs && !html.includes(`<a class="button" href="${cliDocs}">`)) faults.push(`${name}: no button to the console client (${cliDocs})`);
+      if (spec && !html.includes(`<a href="${spec}">`)) faults.push(`${name}: no link to the specification (${spec})`);
       const cards = (html.match(/class="actions start"/g) || []).length;
       if (cards !== en.clients.items.length) faults.push(`${name}: ${cards} cards, en.json has ${en.clients.items.length}`);
     }
@@ -207,6 +209,7 @@ for (const code of codes) {
       const count = (s) => html.split(s).length - 1;
       if (count('<a class="button primary" href="./clients/">') !== 2) faults.push(`${name}: not two "Clients" buttons`);
       if (count(`<a class="button" href="${releases}">`) !== 2) faults.push(`${name}: not two buttons to the releases`);
+      if (spec && count(`<a class="button" href="${spec}">`) !== 2) faults.push(`${name}: not two buttons to the specification (${spec})`);
     }
     if (!sub) {
       // the page shows what lib/ holds: a build older than lib/ would pass

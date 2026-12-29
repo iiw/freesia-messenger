@@ -306,7 +306,9 @@ function fileBody(feed, m, relayout) {
     setTile('done');
     actions.replaceChildren(...fileActions(file, name, { kind }));
     // the browser's own player; it goes if the browser cannot play the file
-    if (audio) box.append(h('audio', { src: blobURL(file, kind), controls: true, preload: 'metadata', 'aria-labelledby': nameId, onerror: (e) => e.target.remove() }));
+    // (Safari gives an Ogg FLAC no error, only a length of 0)
+    if (audio) box.append(h('audio', { src: blobURL(file, kind), controls: true, preload: 'metadata', 'aria-labelledby': nameId,
+      onerror: (e) => e.target.remove(), onloadedmetadata: (e) => { if (!e.target.duration) e.target.remove(); } }));
     markLoaded();
   };
   const fetchFile = async () => {

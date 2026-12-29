@@ -78,8 +78,17 @@ test('an audio file gets the browser\'s own player, and loses it when the browse
     assert.deepEqual(typed, ['audio/ogg']);
     const [player] = media();
     assert.equal(player.getAttribute('controls'), '');
-    player.listeners.find(([type]) => type === 'error')[1]({ target: player });
+    const fire = (el, type) => el.listeners.find(([t]) => t === type)[1]({ target: el });
+    player.duration = 8;
+    fire(player, 'loadedmetadata');
+    assert.equal(media().length, 1, 'a file with a length keeps its player');
+    fire(player, 'error');
     assert.deepEqual(media(), [], 'an ordinary file again');
+    // Safari and an Ogg FLAC: no error, a length of 0
+    const silent = await open('OggS');
+    silent()[0].duration = 0;
+    fire(silent()[0], 'loadedmetadata');
+    assert.deepEqual(silent(), [], 'no player without a length');
     assert.deepEqual((await open('text'))(), [], 'no player for other files');
   } finally {
     closeAllClients();

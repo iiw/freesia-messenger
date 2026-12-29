@@ -15,6 +15,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 
 - [Signed commits and tags from Claude Code](signed-commits.md) — before committing, tagging or pushing; when GPG signing fails; before choosing between `main` and a branch
 - [Checking a commit for private data before it goes public](privacy-review-before-push.md) — before pushing to the public repository, squashing a branch into `main`, or when the author asks for a privacy review
+- [Copilot reviews every pull request](copilot-review-on-pull-requests.md) — right after opening a pull request, or when Copilot has commented on one
 - [Putting pictures into a GitHub issue](github-issue-with-pictures.md) — when an issue or a comment on GitHub needs screenshots, or when a page opens a file dialog instead of having a file input
 - [Reviewing the code before a merge: one fresh agent per component](code-review-by-component.md) — when the author asks whether the code is ready to merge or for a wide review; when looking for bugs that green suites miss
 - [A logo with a painted "transparent" checkerboard](painted-checkerboard-logo/README.md) — when an image looks transparent but is a JPEG, or before putting a new logo or picture into the README
@@ -69,6 +70,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [Avatars drawn from the chat key](avatars-from-chat-key.md) — before adding avatars or profile pictures to a client, or when the author asks about them
 - [The light theme's cream: how the author tunes it](light-theme-palette.md) — when the author finds the light theme yellowish, too warm or cold, or asks for another background colour
 - [A message in the feed jumps when pictures above it load (Safari)](feed-jumps-in-safari.md) — when the feed moves by itself on an iPhone but not in Chrome, or before changing how the feed keeps its scroll position
+- [Audio files in the browser's own player: what plays where](audio-in-browsers.md) — before changing how the PWA shows audio files, or when a sound file has no player or shows as an empty video
 - [Message text is shown as plain text](message-text-is-plain.md) — before making links, mentions or formatting in message text active in a client
 - [A key that leaves a screen must not lose typed text](back-key-keeps-typed-text.md) — before adding Escape or another shortcut that goes back or closes a screen, or when a "field has text" check fires on checkboxes or prefilled fields
 - [Driving the PWA's page in the iOS Simulator from the shell](ios-simulator-page-scripts/README.md) — when a simulator check needs the core's state, a toast another one hid, the app offline without stopping the server, or a long key pasted; when a button in the simulator seems dead or `wi.py eval` prints `timeout`

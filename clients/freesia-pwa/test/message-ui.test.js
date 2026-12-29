@@ -59,3 +59,38 @@ test('a downloaded file is shown without reading it into memory', async () => {
     closeAllClients();
   }
 });
+
+test('an audio file gets the browser\'s own player, and loses it when the browser cannot play the file', async () => {
+  const { people: { Alice } } = await world(['Alice']);
+  const typed = [];
+  const feed = { app: { client: Alice }, chatId: 'c', group: false, blobURL: (_, kind) => { typed.push(kind); return 'blob:x'; }, onTransfer() {}, refresh() {} };
+  const all = (el) => el.childNodes.flatMap((n) => (n instanceof FakeElement ? [n, ...all(n)] : []));
+  const open = async (head) => {
+    Alice.fileStore.blob = async () => new Blob([head, new Uint8Array(64)]);
+    const item = messageItem(feed, { seq: 1, id: 'm', ts: 1, type: 'file', own: false, shown: true, author: { status: 'peer', name: 'Bob' },
+      file: { file: 'f', name: 'song', mime: 'text/plain', size: 68, hash: 'h', download: { status: 'complete', key: 'k' } } });
+    await item.loaded;
+    return () => all(item.el).filter((n) => /^(audio|video|img)$/i.test(n.tagName));
+  };
+  try {
+    const media = await open('OggS');
+    assert.deepEqual(media().map((n) => n.tagName), ['AUDIO']);
+    assert.deepEqual(typed, ['audio/ogg']);
+    const [player] = media();
+    assert.equal(player.getAttribute('controls'), '');
+    const fire = (el, type) => el.listeners.find(([t]) => t === type)[1]({ target: el });
+    player.duration = 8;
+    fire(player, 'loadedmetadata');
+    assert.equal(media().length, 1, 'a file with a length keeps its player');
+    fire(player, 'error');
+    assert.deepEqual(media(), [], 'an ordinary file again');
+    // Safari and an Ogg FLAC: no error, a length of 0
+    const silent = await open('OggS');
+    silent()[0].duration = 0;
+    fire(silent()[0], 'loadedmetadata');
+    assert.deepEqual(silent(), [], 'no player without a length');
+    assert.deepEqual((await open('text'))(), [], 'no player for other files');
+  } finally {
+    closeAllClients();
+  }
+});

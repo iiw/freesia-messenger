@@ -709,6 +709,7 @@
   .file-sub > .meta { margin-inline-start: auto; }
   .file-actions { display: flex; flex: none; margin-inline-end: calc(-1 * var(--space-2)); }
   .file-actions:empty { display: none; }
+  .file audio { display: block; inline-size: 18rem; max-inline-size: 100%; margin-block: var(--space-2) 0.25rem; }
   /* Oat's ghost buttons take the page's text colour: in a bubble they
      take the bubble's. */
   .msg button.ghost { color: inherit; }

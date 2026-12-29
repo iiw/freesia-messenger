@@ -1,8 +1,8 @@
 // Client security (draft "Client Requirements", plan section 8 "Client
 // security"): the code never turns a string into markup or code, user
 // text goes into the page as text nodes, and a received file opens inside
-// the app only as a raster picture or a video recognised from its bytes:
-// never HTML or SVG, whatever its name and media type say.
+// the app only as a raster picture, a video or audio recognised from its
+// bytes: never HTML or SVG, whatever its name and media type say.
 
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -85,7 +85,7 @@ test('the page allows no inline script, no eval and no plugins', () => {
     assert.ok(!dirs['default-src'].includes(bad), `default-src allows ${bad}`);
   }
   assert.deepEqual(dirs['object-src'], ["'none'"]);
-  // a received file reaches the page only through img and video
+  // a received file reaches the page only through img, video and audio
   assert.equal(dirs['frame-src'], undefined, 'frames fall back to default-src');
   assert.ok(!/<script>/.test(html), 'no inline script in index.html');
 });
@@ -123,7 +123,8 @@ test('an avatar never carries the text it is drawn for', () => {
 // ---- received files ----------------------------------------------------
 
 const ascii = (s) => new TextEncoder().encode(s);
-const MEDIA = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'video/mp4', 'video/webm']);
+const MEDIA = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'video/mp4', 'video/webm',
+  'audio/mpeg', 'audio/x-m4a', 'audio/aac', 'audio/ogg', 'audio/flac', 'audio/wav']);
 
 const HOSTILE = [
   '<!DOCTYPE html><script>alert(1)</script>',
@@ -140,13 +141,14 @@ const HOSTILE = [
   '<xml><x:script xmlns:x="http://www.w3.org/1999/xhtml">alert(1)</x:script></xml>',
 ];
 
-test('HTML, SVG and XML bytes are never taken for a picture or a video', () => {
+test('HTML, SVG and XML bytes are never taken for a picture, a video or audio', () => {
   for (const text of HOSTILE) assert.equal(sniffMedia(ascii(text).subarray(0, 32)), null, JSON.stringify(text));
-  // what sniffMedia ever answers is a raster picture or a video
+  // what sniffMedia ever answers is a raster picture, a video or audio
   let seed = 7;
   const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) >>> 24;
   const heads = [[0xff, 0xd8, 0xff], [0x89, ...ascii('PNG\r\n\x1a\n')], [...ascii('GIF89a')], [...ascii('RIFF\0\0\0\0WEBP')],
-    [0x1a, 0x45, 0xdf, 0xa3], [...ascii('\0\0\0\x18ftyp')], [...ascii('<svg')], [...ascii('<html')]];
+    [0x1a, 0x45, 0xdf, 0xa3], [...ascii('\0\0\0\x18ftyp')], [...ascii('<svg')], [...ascii('<html')],
+    [...ascii('RIFF\0\0\0\0WAVE')], [...ascii('OggS')], [...ascii('fLaC')], [...ascii('ID3')], [0xff, 0xfb], [0xff, 0xf1]];
   for (let i = 0; i < 20000; i++) {
     const head = heads[i % heads.length];
     const b = new Uint8Array(32).map(rnd);
@@ -201,7 +203,7 @@ test('the interface decides how a received file opens from its bytes alone', () 
   for (const [f, arg] of calls) assert.ok(arg === 'kind' || arg === "'image/jpeg'", `${f}: blobURL typed by ${arg}`);
   const message = sources['message.js'];
   assert.match(message, /const kind = sniffMedia\(new Uint8Array\(await file\.slice\(0, 32\)\.arrayBuffer\(\)\)\);/);
-  assert.match(message, /if \(kind && kind !== 'image\/heic'\) \{\s*const url = blobURL\(file, kind\);/);
+  assert.match(message, /if \(kind && kind !== 'image\/heic' && !audio\) \{\s*const url = blobURL\(file, kind\);/);
   // a file that is not shown leaves the app only as a download of no type,
   // or shared with the type its bytes show or its name says, never the
   // sender's (Chrome on Android shares no file of no type)

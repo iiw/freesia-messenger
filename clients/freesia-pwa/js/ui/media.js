@@ -1,7 +1,7 @@
 // Pictures and videos of a chat: thumbnails and frames made on this
 // device, the Save and Share buttons of a file, and the full-screen
-// viewer. Received files reach the page only as blob URLs in <img> and
-// <video>, or out through Save and Share (plan 5.7).
+// viewer. Received files reach the page only as blob URLs in <img>,
+// <video> and <audio> (message.js), or out through Save and Share (plan 5.7).
 
 import { h, icon, download, isIOS, iconButton } from './dom.js';
 import { t } from '../i18n.js';
@@ -130,7 +130,7 @@ export function freeVideo(v) {
 export async function makeThumb(file) {
   const head = new Uint8Array(await file.slice(0, 32).arrayBuffer());
   const kind = sniffMedia(head);
-  if (!kind || kind === 'image/heic') return undefined;
+  if (!kind || kind === 'image/heic' || kind.startsWith('audio/')) return undefined;
   let source = null;
   let free = () => {};
   try {
@@ -182,12 +182,12 @@ export function fileActions(file, name, { onDark = false, kind } = {}) {
 
 // Types of files Chrome shares, by the end of the name (it refuses
 // application/octet-stream, and a type that does not match the name).
-// The sender's `mime` is not used: a picture or a video gets the type
-// its first bytes show.
+// The sender's `mime` is not used: a picture, a video or audio gets the
+// type its first bytes show.
 const SHARE_TYPES = {
   pdf: 'application/pdf', txt: 'text/plain', text: 'text/plain', csv: 'text/csv',
   htm: 'text/html', html: 'text/html', css: 'text/css',
-  mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg',
+  mp3: 'audio/mpeg', m4a: 'audio/x-m4a', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg',
   wav: 'audio/wav', flac: 'audio/flac', weba: 'audio/webm',
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
   bmp: 'image/bmp', avif: 'image/avif', heic: 'image/heic', heif: 'image/heif',

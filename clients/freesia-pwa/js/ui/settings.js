@@ -15,7 +15,7 @@ import { PROTOCOL_VERSION } from '../wire.js';
 
 // The client's version: a whole number, raised with every release (the
 // first in main is 1). Not VERSION in sw.js, which only names the cache.
-export const CLIENT_VERSION = 1;
+export const CLIENT_VERSION = 2;
 
 export function settingsScreen(app) {
   const client = app.client;

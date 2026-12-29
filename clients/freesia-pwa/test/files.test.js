@@ -42,6 +42,16 @@ test('media types come from the first bytes, never SVG or HTML', () => {
   assert.equal(sniffMedia(ascii('RIFF\0\0\0\0WEBP')), 'image/webp');
   assert.equal(sniffMedia(ascii('\0\0\0\x18ftypheic')), 'image/heic');
   assert.equal(sniffMedia(ascii('\0\0\0\x18ftypisom')), 'video/mp4');
+  assert.equal(sniffMedia(ascii('\0\0\0\x1cftypM4A ')), 'audio/x-m4a');
+  assert.equal(sniffMedia(ascii('RIFF\0\0\0\0WAVE')), 'audio/wav');
+  assert.equal(sniffMedia(ascii('RIFF\0\0\0\0AVI ')), null);
+  assert.equal(sniffMedia(ascii('OggS')), 'audio/ogg');
+  assert.equal(sniffMedia(ascii('fLaC')), 'audio/flac');
+  assert.equal(sniffMedia(ascii('ID3\x04')), 'audio/mpeg');
+  for (const second of [0xfb, 0xfa, 0xf3, 0xf2, 0xe3]) assert.equal(sniffMedia(b(0xff, second)), 'audio/mpeg');
+  for (const second of [0xf1, 0xf9]) assert.equal(sniffMedia(b(0xff, second)), 'audio/aac');
+  // a text file in UTF-16 starts with FF FE
+  assert.equal(sniffMedia(b(0xff, 0xfe, 0x3c, 0x00)), null);
   assert.equal(sniffMedia(ascii('<svg xmlns="http://www.w3.org/2000/svg">')), null);
   assert.equal(sniffMedia(ascii('<!DOCTYPE html>')), null);
   assert.equal(sniffMedia(b()), null);

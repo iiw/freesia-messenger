@@ -8,12 +8,14 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [The author's words go into the repository in English](quotes-in-english.md) — before quoting the author in knowledge, the plan or a commit message
 - [README and public texts: writing style](readme-writing-style.md) — before writing or editing README.md or other public texts about Freesia
 - [The author's e-mail in the draft is intentional](author-email-in-draft.md) — before removing personal data from the repository, or when editing the draft's author block or the landing's contact page
+- [When the author wants a conversation, do not offer work](conversation-not-offers.md) — when the author asks open questions with no task, or after the work is done; before ending an answer with an offer to do something
 - [The author keeps the protocol small](author-prefers-small-protocol.md) — before recommending a new command, member, rule or mechanism to the author, and when fixing a finding: prefer removing rules
 
 ## Repository
 
 - [Signed commits and tags from Claude Code](signed-commits.md) — before committing, tagging or pushing; when GPG signing fails; before choosing between `main` and a branch
 - [Checking a commit for private data before it goes public](privacy-review-before-push.md) — before pushing to the public repository, squashing a branch into `main`, or when the author asks for a privacy review
+- [Putting pictures into a GitHub issue](github-issue-with-pictures.md) — when an issue or a comment on GitHub needs screenshots, or when a page opens a file dialog instead of having a file input
 - [Reviewing the code before a merge: one fresh agent per component](code-review-by-component.md) — when the author asks whether the code is ready to merge or for a wide review; when looking for bugs that green suites miss
 - [A logo with a painted "transparent" checkerboard](painted-checkerboard-logo/README.md) — when an image looks transparent but is a JPEG, or before putting a new logo or picture into the README
 
@@ -24,6 +26,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [Test vectors: how they are made and cross-checked](test-vectors-cross-check.md) — when the protocol changes or a test vector is in doubt
 - [Outside reviews of the PWA's crypto.js: what is not a bug](crypto-module-findings.md) — when someone reports problems in clients/freesia-pwa/js/crypto.js (unkeyed fallback, tag reflection, nonce, key commitment), before changing it or the draft because of them
 - [A record kept aside during a gap fill is processed even if deleted](gap-fill-kept-record.md) — before changing how a client fills a gap in a box or raises its cursor to `head`
+- [Live messages: the author's idea, deferred](live-messages-idea.md) — when messages that are never stored, presence or "online" status come up, or before adding a command that relays without storing
 - [Reviewing the protocol draft with fresh agents](spec-review-with-fresh-agents.md) — after changing the draft, before calling it ready for independent implementers
 
 ## Server

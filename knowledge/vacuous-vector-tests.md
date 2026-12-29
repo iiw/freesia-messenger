@@ -20,6 +20,10 @@ The same trap holds for every new test, not only vector tests: of the 28 PWA tes
 
 "Passes on the broken code" can also mean "did not run". Server tests that need PostgreSQL skip without `FREESIA_TEST_DATABASE_URL`, and `go test` then still prints `ok`. Shell variables do not carry over from one Bash tool call to the next, so an `export` in an earlier call is gone. On 2026-12-14 a broken-code run printed `ok`, and the right conclusion ("this part of the test catches nothing") was wrong: the test had been skipped. Set the variable in the same command as `go test`, and look for `--- SKIP` (run with `-v`) before reading `ok` as a pass.
 
+## A manual check needs a positive control too
+
+"No warning in the output" proves nothing until the same command has shown the warning when it should. On 2026-12-22 an issue said that the console client was free of the web app's false look-alike warning after one `grep -c` that printed 0; the author asked whether that was certain. The real check: the same group, then a stranger under the contact's name (the warning appears), then other situations, with both clients opening one account. For the web app's side, `newClient(globalThis.WebSocket)` from `clients/freesia-pwa/test/helpers.js` plus `signIn(keyText)` opens a console account in Node without a browser. It also found two gaps nobody had looked for.
+
 ## Source
 
 `server/internal/gateway/internal/proto/proto_test.go`, 2026-12-11: the token hash test passed with all fields empty until the tags were fixed.

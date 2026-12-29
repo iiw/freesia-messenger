@@ -40,6 +40,14 @@ Decided on 2026-12-11: the master secret in a cloud password manager is the user
 
 Decided on 2026-12-12: a push about the user's own message reaching the user's other devices is accepted. The server must not know which devices belong to one person, so it cannot tell them apart. A device avoids pushes only through `here` while it is on screen; a service worker cannot drop a push after it arrives (the push is empty, and Safari requires a notification for every push). The author: "That suits me."
 
+Rejected on 2026-12-21: disappearing messages, a per-chat timer after which clients delete messages locally and with `del upto` on the server. The author: "it contradicts the project's philosophy, and the server cannot delete anything". History is the value the design keeps (README: "Your history survives one failure, not two"), and the server never deletes on its own. The author's own idea from the same talk, a live mode that the server forwards to current subscribers without storing, does not delete anything; it was only discussed, not decided.
+
+## Pitfalls
+
+- "You never have to trust our code" (README) is about clients. The server holds no key, so a prebuilt server image or binary changes nothing for the secrecy of messages; only the operator would trust our build, about what it logs. Do not argue against publishing server builds on trust grounds.
+- The server is not blind: it sees who connects, when and how much (README). Never describe Freesia publicly as a server that knows nothing about its users.
+- What outsiders will argue about first is the absence of public-key cryptography (above), not "rolling your own crypto".
+
 ## Source
 
 Writing draft-buzanov-freesia-00, 2026-12-11, in answer to a review that named device seizure as the main risk. The author also said, after the rejected changes: "That is already a departure from my original idea." The author's words on the threat model: "I am not making a messenger for staying secret when someone grabs your hand, but for being independent of third parties and secret from third parties."

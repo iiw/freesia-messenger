@@ -15,6 +15,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 
 - [Signed commits and tags from Claude Code](signed-commits.md) — before committing, tagging or pushing; when GPG signing fails; before choosing between `main` and a branch
 - [Checking a commit for private data before it goes public](privacy-review-before-push.md) — before pushing to the public repository, squashing a branch into `main`, or when the author asks for a privacy review
+- [Copilot reviews every pull request](copilot-review-on-pull-requests.md) — right after opening a pull request, or when Copilot has commented on one
 - [Putting pictures into a GitHub issue](github-issue-with-pictures.md) — when an issue or a comment on GitHub needs screenshots, or when a page opens a file dialog instead of having a file input
 - [Reviewing the code before a merge: one fresh agent per component](code-review-by-component.md) — when the author asks whether the code is ready to merge or for a wide review; when looking for bugs that green suites miss
 - [A logo with a painted "transparent" checkerboard](painted-checkerboard-logo/README.md) — when an image looks transparent but is a JPEG, or before putting a new logo or picture into the README

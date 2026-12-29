@@ -13,11 +13,15 @@ A pull request is opened, Claude's review is missing or suspiciously quick, or i
 
 ## Solution
 
-If a pull request got no run at all, close and reopen it. On 2026-12-29 the first reopening, a minute after the workflow was merged, created no run; the second, four minutes later, did. The cause is not known.
+No run at all, or a red one that says "The commit this run started from has a workflow file that differs from its copy on the repository's default branch": the pull request was reopened within a minute of a merge into `main`, and GitHub started from the old trial merge, `refs/pull/<number>/merge`. "Re-run" uses the same commit and fails again. Instead:
+
+1. Check that the trial merge has the new `main` as its first parent: `git fetch origin refs/pull/<number>/merge && git log -1 --format=%p FETCH_HEAD`.
+2. Delete Claude's earlier comment on the pull request, if there is one.
+3. Close and reopen the pull request.
 
 ## How to verify
 
-To see which model and effort a Claude Code version sends without an account, start it with `ANTHROPIC_BASE_URL` pointing to a local HTTP server that prints `model` and `output_config` from the request body, and with a made-up `ANTHROPIC_API_KEY` and an empty `CLAUDE_CONFIG_DIR`. Version 2.1.352, older than Opus 5.6, sends `claude-opus-5-6` and `high` unchanged. In a real run the log shows `"model"`.
+To see which model and effort a Claude Code version sends without an account, start it with `ANTHROPIC_BASE_URL` pointing to a local HTTP server that prints `model` and `output_config` from the request body, and with a made-up `ANTHROPIC_API_KEY` and an empty `CLAUDE_CONFIG_DIR`. Version 2.1.352, older than Opus 5.6, sends `claude-opus-5-6` and `high` unchanged. In a real run the log shows `"model"`: on pull request 4 Opus 5.6 worked for 4.5 minutes in 17 turns, Sonnet 5.5 before it for 26 seconds in 5 turns; both found no issues.
 
 ## Source
 

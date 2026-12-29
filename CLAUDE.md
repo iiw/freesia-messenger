@@ -28,6 +28,7 @@ Freesia is an end-to-end encrypted messenger. The server is a Go monolith built 
 - The repository is public: never commit sensitive data (keys, tokens, passwords, secrets, configs containing them, database dumps) or personal information (emails, phone numbers, addresses, real user data). Tests use generated values only.
 - All information about the project architecture lives in `docs/architecture.md`: modules, their responsibilities and public APIs, links and events between them, data ownership, directory layout, architectural decisions.
 - Keep `docs/architecture.md` up to date with every change: if a change touches anything listed above, update the document in the same change.
+- Every change to `spec/draft-buzanov-freesia.md` includes its new renderings, `.txt` and `.html`, in the same commit (commands in [docs/repo_organisation.md](docs/repo_organisation.md#rendering-the-specification)). The public web page of the draft is built from the committed `.html`: without it the page silently keeps the old text.
 - Respect the module boundaries from `docs/architecture.md`: modules talk only through public APIs and never touch other modules' tables or internal packages.
 
 ## Self-review and knowledge base

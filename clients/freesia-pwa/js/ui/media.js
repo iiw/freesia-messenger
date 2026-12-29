@@ -182,12 +182,12 @@ export function fileActions(file, name, { onDark = false, kind } = {}) {
 
 // Types of files Chrome shares, by the end of the name (it refuses
 // application/octet-stream, and a type that does not match the name).
-// The sender's `mime` is not used: a picture or a video gets the type
-// its first bytes show.
+// The sender's `mime` is not used: a picture, a video or audio gets the
+// type its first bytes show.
 const SHARE_TYPES = {
   pdf: 'application/pdf', txt: 'text/plain', text: 'text/plain', csv: 'text/csv',
   htm: 'text/html', html: 'text/html', css: 'text/css',
-  mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg',
+  mp3: 'audio/mpeg', m4a: 'audio/x-m4a', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg',
   wav: 'audio/wav', flac: 'audio/flac', weba: 'audio/webm',
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
   bmp: 'image/bmp', avif: 'image/avif', heic: 'image/heic', heif: 'image/heif',

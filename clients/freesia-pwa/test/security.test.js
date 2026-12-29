@@ -124,7 +124,7 @@ test('an avatar never carries the text it is drawn for', () => {
 
 const ascii = (s) => new TextEncoder().encode(s);
 const MEDIA = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'video/mp4', 'video/webm',
-  'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/flac', 'audio/wav']);
+  'audio/mpeg', 'audio/x-m4a', 'audio/aac', 'audio/ogg', 'audio/flac', 'audio/wav']);
 
 const HOSTILE = [
   '<!DOCTYPE html><script>alert(1)</script>',

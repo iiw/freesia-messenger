@@ -42,7 +42,7 @@ test('media types come from the first bytes, never SVG or HTML', () => {
   assert.equal(sniffMedia(ascii('RIFF\0\0\0\0WEBP')), 'image/webp');
   assert.equal(sniffMedia(ascii('\0\0\0\x18ftypheic')), 'image/heic');
   assert.equal(sniffMedia(ascii('\0\0\0\x18ftypisom')), 'video/mp4');
-  assert.equal(sniffMedia(ascii('\0\0\0\x1cftypM4A ')), 'audio/mp4');
+  assert.equal(sniffMedia(ascii('\0\0\0\x1cftypM4A ')), 'audio/x-m4a');
   assert.equal(sniffMedia(ascii('RIFF\0\0\0\0WAVE')), 'audio/wav');
   assert.equal(sniffMedia(ascii('RIFF\0\0\0\0AVI ')), null);
   assert.equal(sniffMedia(ascii('OggS')), 'audio/ogg');

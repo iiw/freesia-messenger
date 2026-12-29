@@ -19,6 +19,8 @@ test('a file is shared with the type of its bytes, else of its name, else as pla
   assert.equal(shareType('song.mp3'), 'audio/mpeg');
   assert.equal(shareType('photo.bin', 'image/jpeg'), 'image/jpeg');
   assert.equal(shareType('clip.mov'), 'video/quicktime');
+  // Chrome on Android refuses an .m4a as audio/mp4
+  assert.equal(shareType('memo.m4a'), 'audio/x-m4a');
   assert.equal(shareType('archive.zip'), 'application/octet-stream');
   assert.equal(shareType('README'), 'application/octet-stream');
   assert.equal(shareType('.txt'), 'application/octet-stream');

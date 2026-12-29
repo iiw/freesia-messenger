@@ -19,6 +19,8 @@ The Vorbis sample came from ffmpeg's own experimental encoder; one from libvorbi
 - `canPlayType(type)` cannot decide whether to show a player: for ALAC in m4a Chromium says "maybe" to `audio/mp4` and then fails. The player is always added and removes itself on its `error` event.
 - `preload="none"` is wrong for that: Safari then reports the error only after a tap on Play, and shows no length. With `preload="metadata"` both come at once.
 - `ftyp` with the brand `M4A ` or `M4B ` is audio; an audio-only mp4 with the brand `isom` cannot be told from a video by its first 32 bytes and still shows as an empty video. The same goes for audio in WebM.
+- The type is also what Share hands to the system. Chrome 145 on Android shares an `.m4a` as `audio/x-m4a` or `video/mp4`, and refuses it as `audio/mp4` (`NotAllowedError`, though `canShare()` says yes): hence `audio/x-m4a` in `sniffMedia` and `SHARE_TYPES`. mp3, ogg, opus, wav and flac are shared; `.aac` and `.m4b` were refused under every type tried. After changing a type, press Share on the Android emulator, not only Play.
+- 67 players in one chat all worked in Chromium on the Mac and on Android; new messages arriving do not interrupt a playing one.
 - Removing the element from the page (leaving the chat) stops the sound by itself; no code is needed.
 - On Android the sound goes on in the background, and the media notification shows only "Freesia" and the site's address, neither the file's name nor the chat's.
 

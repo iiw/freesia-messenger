@@ -157,7 +157,7 @@ export function safeFileName(name, fallback = 'file', max = 255) {
 /**
  * Tells images, videos and audio from the file's first bytes, not from `mime`.
  * Returns 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4',
- * 'video/webm', 'image/heic', 'audio/mpeg', 'audio/mp4', 'audio/aac',
+ * 'video/webm', 'image/heic', 'audio/mpeg', 'audio/x-m4a', 'audio/aac',
  * 'audio/ogg', 'audio/flac', 'audio/wav' or null. SVG and HTML are never
  * reported.
  */
@@ -172,7 +172,8 @@ export function sniffMedia(head) {
   if (b.length >= 12 && at(4, 'ftyp')) {
     const brand = String.fromCharCode(...b.subarray(8, 12));
     if (/^(heic|heix|mif1|msf1)$/.test(brand)) return 'image/heic';
-    return /^M4[AB] $/.test(brand) ? 'audio/mp4' : 'video/mp4';
+    // not audio/mp4: Chrome on Android shares an .m4a only under this name
+    return /^M4[AB] $/.test(brand) ? 'audio/x-m4a' : 'video/mp4';
   }
   if (b.length >= 12 && at(0, 'RIFF') && at(8, 'WAVE')) return 'audio/wav';
   if (b.length >= 4 && at(0, 'OggS')) return 'audio/ogg';

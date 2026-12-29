@@ -20,7 +20,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 ## Protocol specification
 
 - [Freesia's threat model and settled security decisions](threat-model.md) — before judging a risk, ranking review findings or proposing any security change: lists what the author has rejected
-- [Rendering the Internet-Draft: kramdown-rfc and xml2rfc](internet-draft-toolchain.md) — before rendering spec/draft-buzanov-freesia.md, or when kramdown-rfc or xml2rfc prints an error or warning
+- [Rendering the Internet-Draft: kramdown-rfc and xml2rfc](internet-draft-toolchain.md) — before rendering spec/draft-buzanov-freesia.md, when kramdown-rfc or xml2rfc prints an error or warning, or before changing the look of the draft's web page (tools/spec-page)
 - [Test vectors: how they are made and cross-checked](test-vectors-cross-check.md) — when the protocol changes or a test vector is in doubt
 - [Outside reviews of the PWA's crypto.js: what is not a bug](crypto-module-findings.md) — when someone reports problems in clients/freesia-pwa/js/crypto.js (unkeyed fallback, tag reflection, nonce, key commitment), before changing it or the draft because of them
 - [A record kept aside during a gap fill is processed even if deleted](gap-fill-kept-record.md) — before changing how a client fills a gap in a box or raises its cursor to `head`

@@ -42,6 +42,12 @@ xml2rfc --text --html draft-buzanov-freesia.xml && rm draft-buzanov-freesia.xml
 
 - **A permission ("MAY leave out …") can switch off a rule elsewhere.** Before adding one, search the draft for every rule that names the thing left out. Leaving out Pings would have ended the push message the server owes after closing a connection "because it did not answer a Ping"; the sentence needed a bound and what counts instead.
 
+## Styling the HTML for a web page
+
+- xml2rfc ends every HTML page's styles with `<link href="rfc-local.css">`. A file of that name beside the page restyles it without touching the rendering; `tools/spec-page/` uses this for the GitHub Pages copy.
+- The built-in styles load three fonts from `static.ietf.org`, so every reader's browser contacts that site. `tools/spec-page/build.py` removes them from the published page; the committed `.html` still has them.
+- `#toc` has a white background and grey bars of its own at under 1024 px: a dark theme must reset `#toc`, `#toc h2` and `th`, not only `body`. The list opens through a click on `#toc h2`, which toggles the class `active` on `#toc`; its parts sit in `#toc > section`, so flex or grid goes on that section.
+
 ## Source
 
 Writing the draft, 2026-12-10.

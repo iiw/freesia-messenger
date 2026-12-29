@@ -9,7 +9,7 @@ clients/            all clients of the Freesia protocol, one folder each
   freesia-desktop/  desktop client (planned)
   freesia-cli/      console client
 server/             Freesia server and its Docker Compose deployment
-tools/              developer tools: vectors/ makes and checks the test vectors (added after the first tag); interop/ checks that the clients work with each other
+tools/              developer tools: vectors/ makes and checks the test vectors (added after the first tag); interop/ checks that the clients work with each other; spec-page/ makes the web page of the specification
 spec/               the protocol specification (an Internet-Draft) and its test vectors: all an independent implementation needs
 docs/               project documentation: architecture of our server, repository layout, related projects, research
 freesia-plan.md     implementation plan: protocol, server, client, admin API
@@ -30,6 +30,7 @@ LICENSE             MIT license for the whole repository
 | `server/` | Everything server-side from the [Freesia plan](../freesia-plan.md): message server, admin API. A Modulith monolith; its internals are described in [architecture.md](architecture.md). Anyone can host a server from here with Docker Compose | Go, PostgreSQL, Docker Compose |
 | `tools/vectors/` | The generator of the test vectors and three independent checkers, with `check.sh` that reruns them all. Added in the commit after the tag `draft-buzanov-freesia-00`, since the first commit holds documents only | Python, Node.js, Go |
 | `tools/interop/` | A check that the console client and the PWA's protocol core work with each other through a real server: direct chat, files both ways, a group | Shell, Node.js |
+| `tools/spec-page/` | Makes the web page of the specification, <https://iiw.github.io/freesia-messenger/>, from its committed HTML rendering. The workflow `.github/workflows/spec-page.yml` publishes it to GitHub Pages | Python, CSS |
 | `knowledge/` | Knowledge base that Claude Code keeps while working on the project: one file per piece of knowledge, indexed in `INDEX.md` (rules in [CLAUDE.md](../CLAUDE.md)). Public like the rest of the repository: no secrets or personal data | Markdown |
 
 Every new client gets its own folder under `clients/` and is self-contained: it shares no code with other clients or with the server, and the PWA folder is deployed as is. All clients speak the same protocol, specified in [draft-buzanov-freesia.md](../spec/draft-buzanov-freesia.md), and must pass the same test vectors ([test-vectors.json](../spec/test-vectors.json), appendix A of the draft).
@@ -46,3 +47,5 @@ rm draft-buzanov-freesia.xml
 ```
 
 The rendering must finish without warnings. The intermediate `.xml` file is not kept: it can always be made again from the source, and it is what gets uploaded when the draft is submitted to the IETF Datatracker.
+
+A push to `main` that changes `spec/` also publishes the new `.html` as the web page <https://iiw.github.io/freesia-messenger/> (see [tools/spec-page](../tools/spec-page/README.md)).

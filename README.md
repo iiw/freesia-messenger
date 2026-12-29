@@ -4,7 +4,7 @@
 
 An end-to-end encrypted messenger built on cyber-libertarian principles.
 
-[Website](https://freesia-messenger.org) · [Web app](https://freesia-web.org)
+[Website](https://freesia-messenger.org) · [Web app](https://freesia-web.org) · [Protocol specification](https://iiw.github.io/freesia-messenger/)
 
 ## Philosophy
 
@@ -64,7 +64,7 @@ The draft is the contract. The code that comes later in this repository is one i
 
 ## Documentation
 
-- [Protocol specification](spec/draft-buzanov-freesia.txt): the Internet-Draft `draft-buzanov-freesia` ([Markdown source](spec/draft-buzanov-freesia.md), [HTML](spec/draft-buzanov-freesia.html)) and its [test vectors](spec/test-vectors.json)
+- [Protocol specification](https://iiw.github.io/freesia-messenger/): the Internet-Draft `draft-buzanov-freesia`, as a web page; in the repository, its [Markdown source](spec/draft-buzanov-freesia.md), [text](spec/draft-buzanov-freesia.txt), [HTML](spec/draft-buzanov-freesia.html) and [test vectors](spec/test-vectors.json)
 - [Implementation plan](freesia-plan.md): decisions, server, client, admin API, stages
 - [Architecture](docs/architecture.md)
 - [Repository layout](docs/repo_organisation.md)

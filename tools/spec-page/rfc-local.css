@@ -1,0 +1,263 @@
+/* Freesia's look for the page xml2rfc makes. xml2rfc links this file name at
+   the end of its own styles, so an equal selector here wins. Only the screen
+   changes: a printed copy keeps the look of an Internet-Draft. */
+
+@media screen {
+  :root {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace;
+    --background: #FAF9F5;
+    --foreground: #262B22;
+    --card: #FFFEFC;
+    --muted: #686C5E;
+    --secondary: #F0EEE7;
+    --border: #E4E1D7;
+    --primary: #3B7228;
+    color-scheme: light dark;
+  }
+
+  html {
+    background: var(--background);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 0 1.25rem 4rem;
+    box-sizing: border-box;
+    color: var(--foreground);
+    background: var(--background);
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  /* the bar on top */
+  .site {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    padding: 1rem 0;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .site .home {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--foreground);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .site nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    font-size: 0.9375rem;
+  }
+
+  /* links */
+  a[href] {
+    color: var(--primary);
+    text-underline-offset: 0.2em;
+  }
+  a[href]:hover {
+    background: transparent;
+    text-decoration: underline;
+  }
+  a[href].selfRef,
+  figcaption a[href] {
+    color: inherit;
+  }
+  a.pilcrow[href] {
+    color: var(--muted);
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* headings; the space above an anchor is scroll-margin, not xml2rfc's
+     negative margins */
+  h2, h3, h4 {
+    margin: 2.25em 0 0.6em;
+    padding-top: 0;
+  }
+  [id] {
+    scroll-margin-top: 1.5rem;
+  }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.2rem; }
+  h4 { font-size: 1.05rem; }
+  #title {
+    padding: 0.5em 0;
+    border-color: var(--border);
+    letter-spacing: -0.01em;
+  }
+  #n-copyright-notice {
+    border-color: var(--border);
+  }
+
+  div#internal-metadata {
+    padding: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  /* figures, code, tables */
+  code, tt, pre {
+    font-size: 0.875em;
+  }
+  pre {
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 1rem;
+    background: var(--card);
+    border-color: var(--border);
+    border-radius: 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  p tt, p code, li tt, li code, dt tt, dt code {
+    background: var(--secondary);
+    padding: 0.1em 0.3em;
+    border-radius: 0.3em;
+  }
+  table, td {
+    border-color: var(--border);
+  }
+  th {
+    background: var(--secondary);
+  }
+  td,
+  tr:nth-child(2n+1) > td {
+    background: var(--card);
+  }
+  aside, blockquote {
+    color: inherit;
+    background: var(--card);
+    border-color: var(--border);
+  }
+
+  figcaption,
+  table caption {
+    padding: 0.5rem 0 0.25rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  /* contents */
+  #toc {
+    background: transparent;
+  }
+  #toc nav {
+    font-size: 0.9rem;
+    overscroll-behavior: contain;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  /* a button in the corner that opens the list over the page */
+  #toc {
+    position: fixed;
+    top: auto;
+    right: 1rem;
+    bottom: 1rem;
+    width: min(24rem, calc(100vw - 2rem));
+    border: 0;
+    pointer-events: none; /* the empty part of the box lets taps through */
+  }
+  #toc > section {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  #toc h2 {
+    align-self: flex-end;
+    min-width: 0;
+    margin: 0;
+    padding: 0.55rem 1rem;
+    color: var(--background);
+    background: var(--primary);
+    border-radius: 2rem;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.2);
+    font-size: 0.95rem;
+    pointer-events: auto;
+  }
+  #toc h2::before {
+    content: none;
+  }
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover {
+    color: inherit;
+    background: transparent;
+    pointer-events: none; /* the tap opens the list, it does not follow the link */
+  }
+  #toc a.toplink {
+    display: none;
+  }
+  #toc nav {
+    height: auto;
+    max-height: 65vh;
+    margin-bottom: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.25);
+    pointer-events: auto;
+  }
+  /* a wide table scrolls by itself, not the page */
+  table {
+    display: block;
+    overflow-x: auto;
+    border: 0; /* or it would go around the caption too */
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 72rem;
+    padding: 0 24rem 6rem 2rem;
+  }
+  .site {
+    margin-right: -22rem;
+  }
+  #toc {
+    top: 5.5rem;
+    right: max(2rem, calc(50vw - 34rem));
+    width: 18rem;
+    padding: 0;
+  }
+  #toc h2 {
+    padding: 0 0 0.75rem;
+    border-color: var(--border);
+    font-weight: 600;
+  }
+  #toc nav {
+    height: calc(100vh - 10rem);
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --background: #0F140E;
+    --foreground: #ECE8DA;
+    --card: #161C15;
+    --muted: #A6AB99;
+    --secondary: #1E251C;
+    --border: #2A3227;
+    --primary: #A3CF72;
+  }
+}
+
+@media print {
+  .site {
+    display: none;
+  }
+}

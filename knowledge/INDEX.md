@@ -45,7 +45,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 
 ## Clients
 
-- [The client's version number](client-version-number.md) — before `feature/server-and-clients` goes to `main` (the branch's final plan: client and protocol version in the update block), or when changing the update block or `VERSION` in sw.js
+- [The client's version number](client-version-number.md) — when changing the update block or `VERSION` in sw.js
 - [Running and debugging the PWA in a browser](pwa-browser-testing.md) — before testing clients/freesia-pwa in a browser or against the console client; when the page shows old code, "Response served by service worker has redirections", CSP errors, "not supported", a visible "hidden" element, push notifications or dialogs look wrong, new icons are blank, the feed does not stay at its end, a screen change or an animation seems stuck or cannot be watched, or the server answers 429; before hiding a chat on a test account; when iOS offers AutoFill Contact in a field, when the composer or header misbehaves with the iOS keyboard or the feed slides back to its end while it is open, a video picked on iOS seems stuck or arrives re-encoded; before using the iOS Simulator tool or when it will not attach; before writing a swipe from pointer events, or to show a visual idea in the PWA without changing it
 - [Closing a group that another one continues](continued-groups.md) — before changing how a client closes a recreated group or tells the user's other devices about it, or how the PWA sends a put again after a lost connection
 - [The user's own group messages confirm no contact](own-tags-confirm-nobody.md) — before changing how a client checks authorship tags or decides whom to tag in a group

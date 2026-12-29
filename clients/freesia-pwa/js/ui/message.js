@@ -256,7 +256,8 @@ function fileBody(feed, m, relayout) {
     const kind = sniffMedia(new Uint8Array(await file.slice(0, 32).arrayBuffer()));
     setRunning(false);
     progress(null);
-    if (kind && kind !== 'image/heic') {
+    const audio = kind?.startsWith('audio/');
+    if (kind && kind !== 'image/heic' && !audio) {
       const url = blobURL(file, kind);
       const image = kind.startsWith('image/');
       const open = () => viewMedia(media);
@@ -304,6 +305,8 @@ function fileBody(feed, m, relayout) {
     }
     setTile('done');
     actions.replaceChildren(...fileActions(file, name, { kind }));
+    // the browser's own player; it goes if the browser cannot play the file
+    if (audio) box.append(h('audio', { src: blobURL(file, kind), controls: true, preload: 'metadata', 'aria-labelledby': nameId, onerror: (e) => e.target.remove() }));
     markLoaded();
   };
   const fetchFile = async () => {

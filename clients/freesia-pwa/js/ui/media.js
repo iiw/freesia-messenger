@@ -1,7 +1,7 @@
 // Pictures and videos of a chat: thumbnails and frames made on this
 // device, the Save and Share buttons of a file, and the full-screen
-// viewer. Received files reach the page only as blob URLs in <img> and
-// <video>, or out through Save and Share (plan 5.7).
+// viewer. Received files reach the page only as blob URLs in <img>,
+// <video> and <audio> (message.js), or out through Save and Share (plan 5.7).
 
 import { h, icon, download, isIOS, iconButton } from './dom.js';
 import { t } from '../i18n.js';
@@ -130,7 +130,7 @@ export function freeVideo(v) {
 export async function makeThumb(file) {
   const head = new Uint8Array(await file.slice(0, 32).arrayBuffer());
   const kind = sniffMedia(head);
-  if (!kind || kind === 'image/heic') return undefined;
+  if (!kind || kind === 'image/heic' || kind.startsWith('audio/')) return undefined;
   let source = null;
   let free = () => {};
   try {

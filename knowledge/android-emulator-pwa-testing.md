@@ -39,6 +39,8 @@ adb forward tcp:9333 localabstract:chrome_devtools_remote   # Chrome DevTools pr
 - After "Never allow" Chrome refuses at once with `NotAllowedError` and asks nothing. CDP `Browser.resetPermissions` did not clear it. A fresh origin does: `adb reverse tcp:8095 tcp:8090` serves the same PWA from the Mac as `http://localhost:8095` (localhost is a secure context, no certificate needed), with no permission and no cache.
 - Drive the page over DevTools from Node 22 (built-in `WebSocket`): open `ws://localhost:9333/devtools/page/<id>` (ids from `curl localhost:9333/json`) and send `Runtime.evaluate` with `awaitPromise: true, returnByValue: true`. Find a button's screen box with `uiautomator dump` (its `bounds`), tap with `adb shell input tap X Y`, see the screen with `adb exec-out screencap -p`.
 
+- A throwaway server from `server/scripts/dev.sh` works too: `adb reverse tcp:<port> tcp:<port>` for its port, since the CSP allows `ws://127.0.0.1:*`. An account made by a script (`running.app.client.createAccount`) skips the interface: reload the page once and pass "Save your key", or Back from a chat leads to the first screen, as if signed out (2026-12-29).
+
 **Not testable there:** a real slow link (`adb emu network speed` barely throttles), real jank, Doze timing of a real phone, scanning a QR through the camera by hand.
 
 **Source.** Side session "Android: check PWA 125 on the emulator", 2026-12-18; report with screenshots in the session's notes (`android-emulator-pwa125-report.md`).

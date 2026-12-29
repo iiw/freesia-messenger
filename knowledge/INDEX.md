@@ -18,6 +18,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [Putting pictures into a GitHub issue](github-issue-with-pictures.md) — when an issue or a comment on GitHub needs screenshots, or when a page opens a file dialog instead of having a file input
 - [Reviewing the code before a merge: one fresh agent per component](code-review-by-component.md) — when the author asks whether the code is ready to merge or for a wide review; when looking for bugs that green suites miss
 - [A logo with a painted "transparent" checkerboard](painted-checkerboard-logo/README.md) — when an image looks transparent but is a JPEG, or before putting a new logo or picture into the README
+- [Claude reviews pull requests on GitHub](claude-review-on-pull-requests.md) — after opening a pull request, when the review by Claude is missing or suspiciously quick, or before changing its model or workflow
 
 ## Protocol specification
 

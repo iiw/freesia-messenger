@@ -4561,7 +4561,7 @@ still in the queue, is sent only after that one has been stored.<a href="#sectio
 or to lead the user to it, a client looks for the message of the chat
 with a lower <code>seq</code> whose copy would be the same as <code>original</code>. If
 there are several, it takes the one with the lowest <code>seq</code>, since
-someone else can only store a copy later. There may be none, since old
+someone else can only imitate a message later. There may be none, since old
 records can be deleted and a copy can be untrue (<a href="#not-protected" class="auto internal xref">Section 18.2</a>);
 the message is valid all the same, and a reaction is then shown by
 itself, with its copy.<a href="#section-13.2-13" class="pilcrow">¶</a></p>
@@ -5312,7 +5312,7 @@ for example names with equal skeletons as
 defined in Unicode Technical Standard #39 <span>[<a href="#UTS39" class="cite xref">UTS39</a>]</span>, compared after
 removing default-ignorable and bidirectional formatting characters.<a href="#section-15.3.2-7" class="pilcrow">¶</a></p>
 <p id="section-15.3.2-8">A tag binds a message to its group and its exact contents: it fails
-for another group or another text. A copy of a message within the
+for another group or another text. A message stored again in the same
 group is discarded by <code>id</code>. A tag proves authorship only to its
 recipient: the recipient could have computed it, so it proves nothing
 to anyone else.<a href="#section-15.3.2-8" class="pilcrow">¶</a></p>
@@ -5765,10 +5765,10 @@ the reader's contact; the reader is warned once that member's own
 tags appear (<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>). After a direct chat is replaced, the
 contact's earlier messages that carry only tags of the old chat are
 no longer confirmed. A member can also store an old message of the
-group again: readers who hold the original discard the copy
-(<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>), but a reader who never received the original,
-because the owner deleted it or a server lost it, takes the copy,
-with its valid tags, for a new message.<a href="#section-18.2-1.6.1" class="pilcrow">¶</a></p>
+group again: readers who already hold it discard the repeat
+(<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>), but a reader who never received it, because the
+owner deleted it or a server lost it, takes the repeat, with its
+valid tags, for a new message.<a href="#section-18.2-1.6.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.7">
             <p id="section-18.2-1.7.1"><strong>Copies of earlier messages.</strong> The <code>original</code> of a reply, a quote

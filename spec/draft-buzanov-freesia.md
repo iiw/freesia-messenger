@@ -1644,7 +1644,7 @@ To find the original itself, for example to count the reactions on it
 or to lead the user to it, a client looks for the message of the chat
 with a lower `seq` whose copy would be the same as `original`. If
 there are several, it takes the one with the lowest `seq`, since
-someone else can only store a copy later. There may be none, since old
+someone else can only imitate a message later. There may be none, since old
 records can be deleted and a copy can be untrue ({{not-protected}});
 the message is valid all the same, and a reaction is then shown by
 itself, with its copy.
@@ -2133,7 +2133,7 @@ defined in Unicode Technical Standard #39 {{UTS39}}, compared after
 removing default-ignorable and bidirectional formatting characters.
 
 A tag binds a message to its group and its exact contents: it fails
-for another group or another text. A copy of a message within the
+for another group or another text. A message stored again in the same
 group is discarded by `id`. A tag proves authorship only to its
 recipient: the recipient could have computed it, so it proves nothing
 to anyone else.
@@ -2424,10 +2424,10 @@ other people and from mistakes in handling keys.
   tags appear ({{checking-tags}}). After a direct chat is replaced, the
   contact's earlier messages that carry only tags of the old chat are
   no longer confirmed. A member can also store an old message of the
-  group again: readers who hold the original discard the copy
-  ({{checking-tags}}), but a reader who never received the original,
-  because the owner deleted it or a server lost it, takes the copy,
-  with its valid tags, for a new message.
+  group again: readers who already hold it discard the repeat
+  ({{checking-tags}}), but a reader who never received it, because the
+  owner deleted it or a server lost it, takes the repeat, with its
+  valid tags, for a new message.
 * **Copies of earlier messages.** The `original` of a reply, a quote
   or a reaction ({{replies}}) is its writer's word: it can hold
   something that was never written, or the text of a forgery without

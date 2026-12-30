@@ -1,5 +1,5 @@
 {
-  "description": "Test vectors for the Freesia protocol, version 2 (draft-buzanov-freesia-00, appendix A). Byte strings are lowercase hex. JSON texts are given as strings and are exactly the bytes that were encrypted (UTF-8).",
+  "description": "Test vectors for the Freesia protocol, version 2 (draft-buzanov-freesia, appendix A). Byte strings are lowercase hex. JSON texts are given as strings and are exactly the bytes that were encrypted (UTF-8).",
   "protocol_version": 2,
   "derivation": [
     {
@@ -74,46 +74,153 @@
     "reply": "{\"id\":\"kJGSk5SVlpeYmZqbnJ2enw\",\"ts\":1764750060000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi! Dinner at 7. Shall I buy bread?\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
     "quote": "{\"id\":\"oKGio6SlpqeoqaqrrK2urw\",\"ts\":1764750120000,\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"type\":\"quote\",\"text\":\"Yes, please\",\"original\":{\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"ts\":1764750060000,\"text\":\"Hi! Dinner at 7. Shall I buy bread?\"},\"fragment\":\"Shall I buy bread?\"}",
     "reaction": "{\"id\":\"sLGys7S1tre4ubq7vL2-vw\",\"ts\":1764750180000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750120000,\"text\":\"Yes, please\"}}",
+    "valid": [
+      {
+        "json": "{\"id\":\"CQkJCQkJCQkJCQkJCQkJCQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\",\"size\":1}}",
+        "reason": "a reply to a file"
+      },
+      {
+        "json": "{\"id\":\"CgoKCgoKCgoKCgoKCgoKCg\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\",\"size\":0}}",
+        "reason": "a reply to an empty file"
+      },
+      {
+        "json": "{\"id\":\"CwsLCwsLCwsLCwsLCwsLCw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\",\"later\":1}}",
+        "reason": "an unknown member in original"
+      },
+      {
+        "json": "{\"id\":\"DAwMDAwMDAwMDAwMDAwMDA\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"ha ha\"},\"fragment\":\"ha\"}",
+        "reason": "a fragment that occurs twice"
+      },
+      {
+        "json": "{\"id\":\"DQ0NDQ0NDQ0NDQ0NDQ0NDQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":false,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\",\"size\":1}}",
+        "reason": "a reaction to a file, taken back"
+      },
+      {
+        "json": "{\"id\":\"Dg4ODg4ODg4ODg4ODg4ODg\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "a reaction of 64 bytes"
+      },
+      {
+        "json": "{\"id\":\"Dw8PDw8PDw8PDw8PDw8PDw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"ok\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "a reaction that is no emoji"
+      },
+      {
+        "json": "{\"id\":\"AQEBAQEBAQEBAQEBAQEBAQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"text\":\"👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "a reaction without quiet"
+      }
+    ],
     "invalid": [
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\"}",
+        "json": "{\"id\":\"EBAQEBAQEBAQEBAQEBAQEA\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\"}",
         "reason": "no original"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000}}",
+        "json": "{\"id\":\"EREREREREREREREREREREQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":\"Hello\"}",
+        "reason": "original is not an object"
+      },
+      {
+        "json": "{\"id\":\"EhISEhISEhISEhISEhISEg\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "no text"
+      },
+      {
+        "json": "{\"id\":\"ExMTExMTExMTExMTExMTEw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "original has no from"
+      },
+      {
+        "json": "{\"id\":\"FBQUFBQUFBQUFBQUFBQUFA\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0u\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "original has a from of 15 bytes"
+      },
+      {
+        "json": "{\"id\":\"FRUVFRUVFRUVFRUVFRUVFQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"text\":\"Hello\"}}",
+        "reason": "original has no ts"
+      },
+      {
+        "json": "{\"id\":\"FhYWFhYWFhYWFhYWFhYWFg\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000}}",
         "reason": "original has neither text nor name and size"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\"}}",
+        "json": "{\"id\":\"FxcXFxcXFxcXFxcXFxcXFw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":1}}",
+        "reason": "original has a text that is no string"
+      },
+      {
+        "json": "{\"id\":\"GBgYGBgYGBgYGBgYGBgYGA\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\"}}",
         "reason": "original has a name but no size"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\",\"name\":\"a.txt\",\"size\":1}}",
+        "json": "{\"id\":\"GRkZGRkZGRkZGRkZGRkZGQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"size\":1}}",
+        "reason": "original has a size but no name"
+      },
+      {
+        "json": "{\"id\":\"GhoaGhoaGhoaGhoaGhoaGg\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\",\"size\":1,\"text\":\"Hello\"}}",
         "reason": "original has text as well as name and size"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"},\"fragment\":\"hello\"}",
-        "reason": "fragment does not occur in the original's text"
+        "json": "{\"id\":\"GxsbGxsbGxsbGxsbGxsbGw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\",\"name\":\"a.txt\"}}",
+        "reason": "original has text and a name"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"},\"fragment\":\"\"}",
+        "json": "{\"id\":\"HBwcHBwcHBwcHBwcHBwcHA\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "no fragment"
+      },
+      {
+        "json": "{\"id\":\"HR0dHR0dHR0dHR0dHR0dHQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"},\"fragment\":\"\"}",
         "reason": "fragment is empty"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\",\"size\":1},\"fragment\":\"a\"}",
+        "json": "{\"id\":\"Hh4eHh4eHh4eHh4eHh4eHg\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"},\"fragment\":\"hello\"}",
+        "reason": "fragment does not occur in the original's text"
+      },
+      {
+        "json": "{\"id\":\"Hx8fHx8fHx8fHx8fHx8fHw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\",\"size\":1},\"fragment\":\"a\"}",
         "reason": "a quote of a file"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "json": "{\"id\":\"ICAgICAgICAgICAgICAgIA\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
         "reason": "a reaction with empty text"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
-        "reason": "a reaction of 65 bytes"
+        "json": "{\"id\":\"ISEhISEhISEhISEhISEhIQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "a reaction of 68 bytes"
       },
       {
-        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "json": "{\"id\":\"IiIiIiIiIiIiIiIiIiIiIg\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
         "reason": "a reaction without on"
+      },
+      {
+        "json": "{\"id\":\"IyMjIyMjIyMjIyMjIyMjIw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":1,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "a reaction whose on is no boolean"
+      }
+    ],
+    "history": [
+      "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"type\":\"text\",\"text\":\"Hello\"}",
+      "{\"id\":\"UFFSU1RVVldYWVpbXF1eXw\",\"ts\":1764750000000,\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"type\":\"file\",\"file\":\"MDEyMzQ1Njc4OTo7PD0-Pw\",\"name\":\"test.txt\",\"mime\":\"text/plain\",\"size\":18,\"first\":2,\"last\":2,\"skip\":[],\"hash\":\"3jcNkv9KfUY7p1yjcZnTF2UxgU7w8Ib6TgX9OGNJU_E\"}",
+      "{\"id\":\"AgICAgICAgICAgICAgICAg\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+      "{\"id\":\"AwMDAwMDAwMDAwMDAwMDAw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"❤️\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+      "{\"id\":\"BAQEBAQEBAQEBAQEBAQEBA\",\"ts\":1764750000000,\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"type\":\"text\",\"text\":\"Hello\"}",
+      "{\"id\":\"BQUFBQUFBQUFBQUFBQUFBQ\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":false,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+      "{\"id\":\"BgYGBgYGBgYGBgYGBgYGBg\",\"ts\":1764750240000,\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+      "{\"id\":\"BwcHBwcHBwcHBwcHBwcHBw\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"test.txt\",\"size\":18}}",
+      "{\"id\":\"CAgICAgICAgICAgICAgICA\",\"ts\":1764750240000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Not here\"}}"
+    ],
+    "standing": [
+      {
+        "seq": 1,
+        "from": "0NHS09TV1tfY2drb3N3e3w",
+        "text": "❤️"
+      },
+      {
+        "seq": 1,
+        "from": "ICEiIyQlJicoKSorLC0uLw",
+        "text": "👍"
+      },
+      {
+        "seq": 2,
+        "from": "0NHS09TV1tfY2drb3N3e3w",
+        "text": "👍"
+      },
+      {
+        "seq": null,
+        "from": "0NHS09TV1tfY2drb3N3e3w",
+        "text": "👍"
       }
     ]
   },

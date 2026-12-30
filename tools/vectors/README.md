@@ -32,7 +32,7 @@ ok 297 79 41 1065 553 297 428
 vectors.json: same as spec/test-vectors.json
 appendix: same as in the draft
 libsodium 1.0.22: 80 checks passed
-libsodium-wrappers 0.8.4: 105 checks passed
+libsodium-wrappers 0.8.4: 130 checks passed
 Go x/crypto: 75 checks passed
 ```
 

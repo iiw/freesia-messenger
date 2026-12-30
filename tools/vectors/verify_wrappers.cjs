@@ -66,13 +66,15 @@ const pkg = JSON.parse(fs.readFileSync(
   const w = JSON.parse(V.records.find((r) => r.name.startsWith('group')).json);
   eq(w.msg, a.msg, 'wrapper msg');
   for (const t of a.tags) eq(w.auth[t.tag_id_b64u], t.tag_b64u, 'wrapper tag ' + t.name);
+  const b64 = (v) => { try { const r = sodium.from_base64(v, sodium.base64_variants.URLSAFE_NO_PADDING); return r.length === 16 ? X(r) : null; } catch (e) { return null; } };
   // replies, quotes and reactions: what the draft calls valid
   const has = (o, k) => Object.hasOwn(o, k);
   const str = (o, k) => typeof o[k] === 'string';
   const int = (o, k) => Number.isSafeInteger(o[k]) && o[k] >= 0;
   const valid = (m) => {
     const o = m.original;
-    if (!str(m, 'text') || typeof o !== 'object' || o === null || !str(o, 'from') || !int(o, 'ts')) return false;
+    if (!str(m, 'text') || typeof o !== 'object' || o === null || !int(o, 'ts')) return false;
+    if (!str(o, 'from') || b64(o.from) === null) return false;
     const ofFile = has(o, 'name') || has(o, 'size');
     if (ofFile ? has(o, 'text') || !str(o, 'name') || !int(o, 'size') : !str(o, 'text')) return false;
     if (m.type === 'quote') return !ofFile && str(m, 'fragment') && m.fragment !== '' && o.text.includes(m.fragment);
@@ -86,7 +88,22 @@ const pkg = JSON.parse(fs.readFileSync(
     eq(valid(m), true, t + ' valid');
     eq(JSON.stringify(m), V.replies[t], t + ' serialised');
   }
+  for (const x of V.replies.valid) eq(valid(JSON.parse(x.json)), true, 'valid: ' + x.reason);
   for (const x of V.replies.invalid) eq(valid(JSON.parse(x.json)), false, 'invalid: ' + x.reason);
+  // the reactions that stand after the history
+  const copy = (m) => JSON.stringify(m.type === 'file' ? [m.from, m.ts, null, m.name, m.size] : [m.from, m.ts, m.text]);
+  const same = (o) => JSON.stringify(has(o, 'text') ? [o.from, o.ts, o.text] : [o.from, o.ts, null, o.name, o.size]);
+  const past = V.replies.history.map((x) => JSON.parse(x));
+  const stand = new Map();
+  past.forEach((m, i) => {
+    if (m.type !== 'reaction') return;
+    eq(valid(m), true, 'history ' + (i + 1));
+    const key = m.from + ' ' + m.text + ' ' + same(m.original);
+    stand.delete(key);
+    const at = past.slice(0, i).findIndex((e) => e.type !== 'reaction' && copy(e) === same(m.original));
+    if (m.on) stand.set(key, JSON.stringify({ seq: at < 0 ? null : at + 1, from: m.from, text: m.text }));
+  });
+  eq([...stand.values()].sort().join(), V.replies.standing.map((x) => JSON.stringify(x)).sort().join(), 'standing reactions');
   // each copy in the conversation matches the message it was made from
   const talk = [V.records[0].json, V.replies.reply, V.replies.quote, V.replies.reaction].map((x) => JSON.parse(x));
   for (let i = 1; i < talk.length; i++) {
@@ -99,7 +116,6 @@ const pkg = JSON.parse(fs.readFileSync(
   }
   const unpadOk = (u) => { try { sodium.unpad(u, 256); return u.length % 256 === 0; } catch (e) { return false; } };
   for (const pv of V.padding_invalid) eq(unpadOk(H(pv.padded)), false, 'bad padding ' + pv.reason);
-  const b64 = (v) => { try { const r = sodium.from_base64(v, sodium.base64_variants.URLSAFE_NO_PADDING); return r.length === 16 ? X(r) : null; } catch (e) { return null; } };
   eq(b64(V.base64url_invalid.valid), V.base64url_invalid.valid_bytes, 'b64 valid');
   for (const x of V.base64url_invalid.invalid) eq(b64(x.value), null, 'b64 ' + x.reason);
   for (const ic of V.invite_codes) eq(X(sodium.crypto_generichash(32, enc.encode(ic.normalized))), ic.code_hash, 'invite');

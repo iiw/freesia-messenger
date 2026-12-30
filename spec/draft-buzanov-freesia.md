@@ -1571,18 +1571,15 @@ the original. The copy is the member `original`, an object:
 
 The original is a `text`, `file`, `reply` or `quote`, never a message
 of another type. For a `file`, `original` holds `name` and `size` and
-no `text`; for the other types it holds `text` and neither `name` nor
-`size`. An `original` with any other combination of these three
-members is invalid, and so is the message that carries it. The
-`original` and the `fragment` of a `reply` or `quote` that is itself
-answered are not copied, so copies never nest. A copy is never
-shortened: a message too long to be copied into a record cannot be
-answered or reacted to.
+no `text`; for the other types, `text` and neither `name` nor `size`.
+Any other `original` is invalid, and so is the message that carries
+it. A copy is never shortened: a message too long to be copied into a
+record cannot be answered or reacted to.
 
 A reader names the author of the original with its own title or name
-for the member with that `from`; the writer's title for a contact is
-never copied. The name says whom the writer means: the copy has no
-authorship tags of its own and is not shown as confirmed.
+for the sender with that `from`. The name says only whom the writer
+means: the copy has no authorship tags of its own, so it is marked
+neither as confirmed nor as not confirmed.
 
 ~~~ json
 {"id":"kJGSk5SVlpeYmZqbnJ2enw","ts":1764750060000,
@@ -1595,9 +1592,9 @@ authorship tags of its own and is not shown as confirmed.
 
 A `quote` answers a part of the original's text. Its `original` holds
 the whole `text`, as in a `reply`, and `fragment` the chosen part. A
-`quote` is invalid if `original` holds no `text`, or if `fragment` is
-empty or does not occur in that `text`. If it occurs more than once,
-the first occurrence is meant.
+`quote` is invalid unless `fragment` is not empty and occurs in the
+`text` of `original`. If it occurs more than once, the first
+occurrence is meant.
 
 ~~~ json
 {"id":"oKGio6SlpqeoqaqrrK2urw","ts":1764750120000,
@@ -1616,7 +1613,9 @@ long in UTF-8. A writer puts exactly one emoji in it, in the
 fully-qualified form defined in Unicode Technical Standard #51
 {{UTS51}}. A reader accepts any `text` of a valid length, since it
 may not know the newest emoji. A writer sets `quiet` to `true` in
-every `reaction`, so that clients of version 1 do not show it.
+every `reaction`, so that clients of version 1 do not show it. Their
+users can still get a push notification for it, since a server cannot
+tell a reaction from any other record.
 
 ~~~ json
 {"id":"sLGys7S1tre4ubq7vL2-vw","ts":1764750180000,
@@ -1633,24 +1632,22 @@ sender's emoji is on the original. Two `original` objects are the same
 if all the members defined here are equal. One sender can have several
 different emoji on one message.
 
-In a group, a reaction that is a forgery, or whose sender is contested
-(rules 1 and 4 of {{checking-tags}}), changes nothing. An emoji put by
-a reaction whose author is not confirmed is marked like any other such
-message.
+In a group, the first exception of {{members}} holds for reactions
+too, and an emoji put by a reaction whose author is not confirmed is
+marked like any other such message.
 
 A message of these three types that refers to a message still in the
 client's send queue ({{sending}}), and a reaction that replaces one
 still in the queue, is sent only after that one has been stored.
 
 To find the original itself, for example to count the reactions on it
-or to lead the user to it, a client looks among the earlier messages
-of the chat, those with a lower `seq`, for one of the four types above
-that `original` describes: `from`, `ts` and either `text` or both
-`name` and `size` are equal. If there are several, it takes the one
-with the lowest `seq`, since a copy stored by someone else can only
-come later. There may be none, since old records can be
-deleted or the copy can be untrue ({{not-protected}}); the message is
-valid all the same.
+or to lead the user to it, a client looks for the message of the chat
+with a lower `seq` whose copy would be the same as `original`. If
+there are several, it takes the one with the lowest `seq`, since
+someone else can only store a copy later. There may be none, since old
+records can be deleted and a copy can be untrue ({{not-protected}});
+the message is valid all the same, and a reaction is then shown by
+itself, with its copy.
 
 ## Creating a Direct Chat {#create-chat}
 
@@ -2081,8 +2078,7 @@ not be the first one written. A binding made by a later message is provisional.
 The bindings, and so the results below, are defined over every record
 of the group the client has received, checked in order of `seq` with
 the user's current contacts. Each rule here and in {{members}} uses
-the state produced by the records before the message being checked;
-so does the rule for reactions in {{replies}}.
+the state produced by the records before the message being checked.
 When the user's contacts change, the client checks the history of
 every group again.
 
@@ -2116,8 +2112,8 @@ user's own devices write with the user's own `me`.
      and from then on shows every message with sender `F` with that
      warning.
 
-If a message that rule 1 or 4 judges is a `reaction`, or one the
-client does not show ({{messages}}), the client shows the warning
+If a message that rule 1 or 4 gives a warning is a `reaction`, or one
+the client does not show ({{messages}}), the client shows the warning
 without it.
 
 T normally holds one contact; it holds more only when one person has
@@ -2187,8 +2183,8 @@ a member renames the group: the latest such `meta` by `seq` gives the
 group's name. Messages change the member list, the names and the
 group's name with two exceptions:
 
-* a forgery, and any message whose sender is contested (rules 1 and 4
-  of {{checking-tags}}), changes nothing;
+* a forgery, and any message whose sender is contested or becomes so
+  with it (rules 1 and 4 of {{checking-tags}}), changes nothing;
 * a `hello` or `leave` whose sender is bound to contacts changes
   nothing unless it carries a valid tag of one of them, since such
   messages are always tagged for every contact ({{whom-to-tag}}).
@@ -2275,7 +2271,7 @@ A server of any version therefore serves clients of every earlier
 version completely, and no client is cut off for being old.
 {{version-history}} lists what each version added. Version 2 adds only
 message types, which servers do not see: its commands are those of
-version 1.
+version 1, and a server that implements them can keep stating 1.
 
 ## Format Markers {#markers}
 
@@ -2324,8 +2320,8 @@ boxes. Every reader follows these rules:
    contains a link or text taken from a record or from the server:
    anyone who can write to a box or run a server can cause it.
 
-New message types meant to stay out of view, such as read receipts,
-set `quiet` to `true`.
+New message types that older clients are not to show, such as read
+receipts, set `quiet` to `true`.
 
 # Client Requirements {#client-requirements}
 
@@ -2336,7 +2332,8 @@ other people and from mistakes in handling keys.
   media types) is untrusted. A client MUST display it as plain text
   and MUST NOT interpret it as markup or code. A browser-based client
   inserts it into the page as text, never as HTML.
-* A client SHOULD display every name, title and message text in its
+* A client SHOULD display every name, title and message text, also
+  those in a copy, a fragment or a reaction ({{replies}}), in its
   own bidirectional isolate, so that right-to-left characters in one
   of them cannot reorder the text around it.
 * A received file MUST NOT be opened inside the client's own context.
@@ -2433,15 +2430,19 @@ other people and from mistakes in handling keys.
   with its valid tags, for a new message.
 * **Copies of earlier messages.** The `original` of a reply, a quote
   or a reaction ({{replies}}) is its writer's word: it can hold
-  something that was never written. In a group, authorship tags confirm
-  who wrote the reply, not what it says about the original.
+  something that was never written, or the text of a forgery without
+  the warning shown on the forgery itself. In a group, authorship tags
+  confirm who wrote the reply, not what it says about the original. A
+  copy of a file message names a file but does not identify its
+  content. Copies stay when the records of the originals are deleted.
 * **Reactions in a group.** Any member can write a reaction under
   another member's `from`. An emoji put this way is marked as not
-  confirmed, but one taken back leaves no mark; only the client of the
-  member named warns its user ({{checking-tags}}).
+  confirmed, but one taken back leaves no mark, and only the client of
+  the member named is sure to warn its user ({{checking-tags}}).
 * **Direct chats.** The other participant of a direct chat knows its
   secret and can write a message under the user's own `from`. The
-  user's client shows it as the user's own message.
+  user's client shows it as the user's own message, or as a reaction
+  the user put or took back.
 * **The server operator** can disable an invite code, or delete it
   together with every box created with it.
 * **Certificates.** Clients reach servers, and browsers load web
@@ -2483,6 +2484,10 @@ other people and from mistakes in handling keys.
 * Tokens, owner tokens and tags MUST be compared in constant time.
 * A client MUST check tags before trusting a group message's author
   and MUST verify a file's hash before opening it.
+* Searching for a `fragment` ({{replies}}) in a long `text` can take
+  many seconds with the search functions of some languages, if a
+  hostile writer chose both. A client uses a search whose time grows
+  linearly with their lengths.
 * Rate limits on failed token and invite code checks
   ({{limits}}) prevent online guessing, although 256-bit tokens and
   100-bit codes are not guessable in practice.
@@ -2501,6 +2506,10 @@ Freesia gives its users independence, not anonymity. A server sees:
 It does not see names, message contents, file contents, contact
 lists or which boxes belong to the same chat, except through the
 patterns above.
+
+A reply, a quote or a reaction ({{replies}}) is at least about as long
+as the text it copies. After an unusually long message, the server can
+therefore guess which records answer it.
 
 Members of a group see the number of tags on each message, which
 tells them roughly how many of the author's contacts are members, and
@@ -2692,8 +2701,12 @@ reaction record, nonce c0..d7 (297 bytes):
   67d15cf53885d6c6d3
 ~~~
 
-The member `invalid` of `replies` in test-vectors.json lists messages of
-these types that a reader treats as invalid, each with the reason.
+The member `replies` of test-vectors.json also lists, under `valid` and
+`invalid`, messages of these types that a reader accepts or treats as
+invalid, each with the reason. Its `history` holds the messages of a
+direct chat in order of `seq`, from 1, and `standing` the reactions
+that stand after them, each with the `seq` of its original, or null if
+the original is not there.
 
 ## File Part and Placeholder {#vec-file}
 
@@ -2864,7 +2877,8 @@ record (553 bytes):
 
 ## Binary Frame {#vec-frame}
 
-The first request of a connection: a put of the direct chat message
+The first request of a connection, from a client that implements
+version 1: a put of the direct chat message
 record from {{vec-text}} to a messages box that exists.
 
 ~~~
@@ -2978,10 +2992,10 @@ specification.
   keeps its own cursor.
 * **Replies carry a copy, not a reference.** A client can show a reply,
   a quote or a reaction from its own record alone, whether or not it
-  holds the original, and needs no rule for a missing one. The copy is
-  one level deep, so a long exchange of replies does not grow. A
-  file's preview is not copied: it would add up to 32 kilobytes to
-  every reaction.
+  holds the original. The cost is that every reaction to a long text
+  stores that text again. The copy is one level deep, so a long
+  exchange of replies does not grow, and a file's preview, up to 32
+  kilobytes, is not copied.
 * **Records travel as binary frames.** Base64 inside JSON would add a
   third to the size of every file.
 * **The owner token** exists only so that a member of a group cannot

@@ -4483,17 +4483,14 @@ the original. The copy is the member <code>original</code>, an object:<a href="#
         </table>
 <p id="section-13.2-3">The original is a <code>text</code>, <code>file</code>, <code>reply</code> or <code>quote</code>, never a message
 of another type. For a <code>file</code>, <code>original</code> holds <code>name</code> and <code>size</code> and
-no <code>text</code>; for the other types it holds <code>text</code> and neither <code>name</code> nor
-<code>size</code>. An <code>original</code> with any other combination of these three
-members is invalid, and so is the message that carries it. The
-<code>original</code> and the <code>fragment</code> of a <code>reply</code> or <code>quote</code> that is itself
-answered are not copied, so copies never nest. A copy is never
-shortened: a message too long to be copied into a record cannot be
-answered or reacted to.<a href="#section-13.2-3" class="pilcrow">¶</a></p>
+no <code>text</code>; for the other types, <code>text</code> and neither <code>name</code> nor <code>size</code>.
+Any other <code>original</code> is invalid, and so is the message that carries
+it. A copy is never shortened: a message too long to be copied into a
+record cannot be answered or reacted to.<a href="#section-13.2-3" class="pilcrow">¶</a></p>
 <p id="section-13.2-4">A reader names the author of the original with its own title or name
-for the member with that <code>from</code>; the writer's title for a contact is
-never copied. The name says whom the writer means: the copy has no
-authorship tags of its own and is not shown as confirmed.<a href="#section-13.2-4" class="pilcrow">¶</a></p>
+for the sender with that <code>from</code>. The name says only whom the writer
+means: the copy has no authorship tags of its own, so it is marked
+neither as confirmed nor as not confirmed.<a href="#section-13.2-4" class="pilcrow">¶</a></p>
 <span id="name-a-reply"></span><figure id="figure-15">
           <div class="lang-json sourcecode" id="section-13.2-5.1">
 <pre>
@@ -4509,9 +4506,9 @@ authorship tags of its own and is not shown as confirmed.<a href="#section-13.2-
           </figcaption></figure>
 <p id="section-13.2-6">A <code>quote</code> answers a part of the original's text. Its <code>original</code> holds
 the whole <code>text</code>, as in a <code>reply</code>, and <code>fragment</code> the chosen part. A
-<code>quote</code> is invalid if <code>original</code> holds no <code>text</code>, or if <code>fragment</code> is
-empty or does not occur in that <code>text</code>. If it occurs more than once,
-the first occurrence is meant.<a href="#section-13.2-6" class="pilcrow">¶</a></p>
+<code>quote</code> is invalid unless <code>fragment</code> is not empty and occurs in the
+<code>text</code> of <code>original</code>. If it occurs more than once, the first
+occurrence is meant.<a href="#section-13.2-6" class="pilcrow">¶</a></p>
 <span id="name-a-quote"></span><figure id="figure-16">
           <div class="lang-json sourcecode" id="section-13.2-7.1">
 <pre>
@@ -4533,7 +4530,9 @@ long in UTF-8. A writer puts exactly one emoji in it, in the
 fully-qualified form defined in Unicode Technical Standard #51
 <span>[<a href="#UTS51" class="cite xref">UTS51</a>]</span>. A reader accepts any <code>text</code> of a valid length, since it
 may not know the newest emoji. A writer sets <code>quiet</code> to <code>true</code> in
-every <code>reaction</code>, so that clients of version 1 do not show it.<a href="#section-13.2-8" class="pilcrow">¶</a></p>
+every <code>reaction</code>, so that clients of version 1 do not show it. Their
+users can still get a push notification for it, since a server cannot
+tell a reaction from any other record.<a href="#section-13.2-8" class="pilcrow">¶</a></p>
 <span id="name-a-reaction"></span><figure id="figure-17">
           <div class="lang-json sourcecode" id="section-13.2-9.1">
 <pre>
@@ -4552,22 +4551,20 @@ every <code>reaction</code>, so that clients of version 1 do not show it.<a href
 sender's emoji is on the original. Two <code>original</code> objects are the same
 if all the members defined here are equal. One sender can have several
 different emoji on one message.<a href="#section-13.2-10" class="pilcrow">¶</a></p>
-<p id="section-13.2-11">In a group, a reaction that is a forgery, or whose sender is contested
-(rules 1 and 4 of <a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>), changes nothing. An emoji put by
-a reaction whose author is not confirmed is marked like any other such
-message.<a href="#section-13.2-11" class="pilcrow">¶</a></p>
+<p id="section-13.2-11">In a group, the first exception of <a href="#members" class="auto internal xref">Section 15.5</a> holds for reactions
+too, and an emoji put by a reaction whose author is not confirmed is
+marked like any other such message.<a href="#section-13.2-11" class="pilcrow">¶</a></p>
 <p id="section-13.2-12">A message of these three types that refers to a message still in the
 client's send queue (<a href="#sending" class="auto internal xref">Section 13.5</a>), and a reaction that replaces one
 still in the queue, is sent only after that one has been stored.<a href="#section-13.2-12" class="pilcrow">¶</a></p>
 <p id="section-13.2-13">To find the original itself, for example to count the reactions on it
-or to lead the user to it, a client looks among the earlier messages
-of the chat, those with a lower <code>seq</code>, for one of the four types above
-that <code>original</code> describes: <code>from</code>, <code>ts</code> and either <code>text</code> or both
-<code>name</code> and <code>size</code> are equal. If there are several, it takes the one
-with the lowest <code>seq</code>, since a copy stored by someone else can only
-come later. There may be none, since old records can be
-deleted or the copy can be untrue (<a href="#not-protected" class="auto internal xref">Section 18.2</a>); the message is
-valid all the same.<a href="#section-13.2-13" class="pilcrow">¶</a></p>
+or to lead the user to it, a client looks for the message of the chat
+with a lower <code>seq</code> whose copy would be the same as <code>original</code>. If
+there are several, it takes the one with the lowest <code>seq</code>, since
+someone else can only store a copy later. There may be none, since old
+records can be deleted and a copy can be untrue (<a href="#not-protected" class="auto internal xref">Section 18.2</a>);
+the message is valid all the same, and a reaction is then shown by
+itself, with its copy.<a href="#section-13.2-13" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="create-chat">
@@ -5250,8 +5247,7 @@ not be the first one written. A binding made by a later message is provisional.<
 <p id="section-15.3.2-2">The bindings, and so the results below, are defined over every record
 of the group the client has received, checked in order of <code>seq</code> with
 the user's current contacts. Each rule here and in <a href="#members" class="auto internal xref">Section 15.5</a> uses
-the state produced by the records before the message being checked;
-so does the rule for reactions in <a href="#replies" class="auto internal xref">Section 13.2</a>.
+the state produced by the records before the message being checked.
 When the user's contacts change, the client checks the history of
 every group again.<a href="#section-15.3.2-2" class="pilcrow">¶</a></p>
 <p id="section-15.3.2-3">For a message with sender identifier <code>F</code>, the client computes for <code>F</code>
@@ -5298,8 +5294,8 @@ warning.<a href="#section-15.3.2-4.4.2.2.1" class="pilcrow">¶</a></p>
               </ul>
 </li>
           </ol>
-<p id="section-15.3.2-5">If a message that rule 1 or 4 judges is a <code>reaction</code>, or one the
-client does not show (<a href="#messages" class="auto internal xref">Section 13.1</a>), the client shows the warning
+<p id="section-15.3.2-5">If a message that rule 1 or 4 gives a warning is a <code>reaction</code>, or one
+the client does not show (<a href="#messages" class="auto internal xref">Section 13.1</a>), the client shows the warning
 without it.<a href="#section-15.3.2-5" class="pilcrow">¶</a></p>
 <p id="section-15.3.2-6">T normally holds one contact; it holds more only when one person has
 several direct chats with the user. A contact is confirmed as a
@@ -5421,8 +5417,8 @@ group's name. Messages change the member list, the names and the
 group's name with two exceptions:<a href="#section-15.5-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-15.5-2.1">
-            <p id="section-15.5-2.1.1">a forgery, and any message whose sender is contested (rules 1 and 4
-of <a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>), changes nothing;<a href="#section-15.5-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-15.5-2.1.1">a forgery, and any message whose sender is contested or becomes so
+with it (rules 1 and 4 of <a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>), changes nothing;<a href="#section-15.5-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-15.5-2.2">
             <p id="section-15.5-2.2.1">a <code>hello</code> or <code>leave</code> whose sender is bound to contacts changes
@@ -5534,7 +5530,7 @@ codes. It never<a href="#section-16.1-1" class="pilcrow">¶</a></p>
 version completely, and no client is cut off for being old.
 <a href="#version-history" class="auto internal xref">Appendix C</a> lists what each version added. Version 2 adds only
 message types, which servers do not see: its commands are those of
-version 1.<a href="#section-16.1-3" class="pilcrow">¶</a></p>
+version 1, and a server that implements them can keep stating 1.<a href="#section-16.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="markers">
@@ -5605,8 +5601,8 @@ contains a link or text taken from a record or from the server:
 anyone who can write to a box or run a server can cause it.<a href="#section-16.4-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-16.4-3">New message types meant to stay out of view, such as read receipts,
-set <code>quiet</code> to <code>true</code>.<a href="#section-16.4-3" class="pilcrow">¶</a></p>
+<p id="section-16.4-3">New message types that older clients are not to show, such as read
+receipts, set <code>quiet</code> to <code>true</code>.<a href="#section-16.4-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -5626,7 +5622,8 @@ and <span class="bcp14">MUST NOT</span> interpret it as markup or code. A browse
 inserts it into the page as text, never as HTML.<a href="#section-17-2.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-17-2.2">
-          <p id="section-17-2.2.1">A client <span class="bcp14">SHOULD</span> display every name, title and message text in its
+          <p id="section-17-2.2.1">A client <span class="bcp14">SHOULD</span> display every name, title and message text, also
+those in a copy, a fragment or a reaction (<a href="#replies" class="auto internal xref">Section 13.2</a>), in its
 own bidirectional isolate, so that right-to-left characters in one
 of them cannot reorder the text around it.<a href="#section-17-2.2.1" class="pilcrow">¶</a></p>
 </li>
@@ -5776,19 +5773,23 @@ with its valid tags, for a new message.<a href="#section-18.2-1.6.1" class="pilc
           <li class="normal" id="section-18.2-1.7">
             <p id="section-18.2-1.7.1"><strong>Copies of earlier messages.</strong> The <code>original</code> of a reply, a quote
 or a reaction (<a href="#replies" class="auto internal xref">Section 13.2</a>) is its writer's word: it can hold
-something that was never written. In a group, authorship tags confirm
-who wrote the reply, not what it says about the original.<a href="#section-18.2-1.7.1" class="pilcrow">¶</a></p>
+something that was never written, or the text of a forgery without
+the warning shown on the forgery itself. In a group, authorship tags
+confirm who wrote the reply, not what it says about the original. A
+copy of a file message names a file but does not identify its
+content. Copies stay when the records of the originals are deleted.<a href="#section-18.2-1.7.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.8">
             <p id="section-18.2-1.8.1"><strong>Reactions in a group.</strong> Any member can write a reaction under
 another member's <code>from</code>. An emoji put this way is marked as not
-confirmed, but one taken back leaves no mark; only the client of the
-member named warns its user (<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>).<a href="#section-18.2-1.8.1" class="pilcrow">¶</a></p>
+confirmed, but one taken back leaves no mark, and only the client of
+the member named is sure to warn its user (<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>).<a href="#section-18.2-1.8.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.9">
             <p id="section-18.2-1.9.1"><strong>Direct chats.</strong> The other participant of a direct chat knows its
 secret and can write a message under the user's own <code>from</code>. The
-user's client shows it as the user's own message.<a href="#section-18.2-1.9.1" class="pilcrow">¶</a></p>
+user's client shows it as the user's own message, or as a reaction
+the user put or took back.<a href="#section-18.2-1.9.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.10">
             <p id="section-18.2-1.10.1"><strong>The server operator</strong> can disable an invite code, or delete it
@@ -5858,9 +5859,15 @@ keep the location, time and device data they contain.<a href="#section-18.2-1.17
 and <span class="bcp14">MUST</span> verify a file's hash before opening it.<a href="#section-18.3-1.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.3-1.3">
-            <p id="section-18.3-1.3.1">Rate limits on failed token and invite code checks
+            <p id="section-18.3-1.3.1">Searching for a <code>fragment</code> (<a href="#replies" class="auto internal xref">Section 13.2</a>) in a long <code>text</code> can take
+many seconds with the search functions of some languages, if a
+hostile writer chose both. A client uses a search whose time grows
+linearly with their lengths.<a href="#section-18.3-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-18.3-1.4">
+            <p id="section-18.3-1.4.1">Rate limits on failed token and invite code checks
 (<a href="#limits" class="auto internal xref">Section 9.7</a>) prevent online guessing, although 256-bit tokens and
-100-bit codes are not guessable in practice.<a href="#section-18.3-1.3.1" class="pilcrow">¶</a></p>
+100-bit codes are not guessable in practice.<a href="#section-18.3-1.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -5892,21 +5899,24 @@ device.<a href="#section-19-2.4.1" class="pilcrow">¶</a></p>
 <p id="section-19-3">It does not see names, message contents, file contents, contact
 lists or which boxes belong to the same chat, except through the
 patterns above.<a href="#section-19-3" class="pilcrow">¶</a></p>
-<p id="section-19-4">Members of a group see the number of tags on each message, which
+<p id="section-19-4">A reply, a quote or a reaction (<a href="#replies" class="auto internal xref">Section 13.2</a>) is at least about as long
+as the text it copies. After an unusually long message, the server can
+therefore guess which records answer it.<a href="#section-19-4" class="pilcrow">¶</a></p>
+<p id="section-19-5">Members of a group see the number of tags on each message, which
 tells them roughly how many of the author's contacts are members, and
 a <code>hello</code> tells them how many contacts its author has. Tag
 identifiers do not show by themselves which members are each other's
 contacts (<a href="#tags" class="auto internal xref">Section 15.3</a>), but the moment a new one appears can: a member
 whose messages carry one more tag right after another member's
-<code>hello</code> is probably that member's contact.<a href="#section-19-4" class="pilcrow">¶</a></p>
-<p id="section-19-5">Push notifications pass through the push service of the device's
+<code>hello</code> is probably that member's contact.<a href="#section-19-5" class="pilcrow">¶</a></p>
+<p id="section-19-6">Push notifications pass through the push service of the device's
 platform, which learns when a device receives a notification but
 nothing about its content. Servers can turn push off, and users can
-decline it.<a href="#section-19-5" class="pilcrow">¶</a></p>
-<p id="section-19-6">A server operator <span class="bcp14">SHOULD NOT</span> log network addresses, box identifiers,
+decline it.<a href="#section-19-6" class="pilcrow">¶</a></p>
+<p id="section-19-7">A server operator <span class="bcp14">SHOULD NOT</span> log network addresses, box identifiers,
 tokens or the secret path, and <span class="bcp14">SHOULD</span> keep backups for a short time.
 A reverse proxy in front of the server <span class="bcp14">SHOULD</span> keep no access log, as
-it would record the same data.<a href="#section-19-6" class="pilcrow">¶</a></p>
+it would record the same data.<a href="#section-19-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="iana-considerations">
@@ -6217,8 +6227,12 @@ reaction record, nonce c0..d7 (297 bytes):
   67d15cf53885d6c6d3
 </pre><a href="#appendix-A.4-2" class="pilcrow">¶</a>
 </div>
-<p id="appendix-A.4-3">The member <code>invalid</code> of <code>replies</code> in test-vectors.json lists messages of
-these types that a reader treats as invalid, each with the reason.<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-3">The member <code>replies</code> of test-vectors.json also lists, under <code>valid</code> and
+<code>invalid</code>, messages of these types that a reader accepts or treats as
+invalid, each with the reason. Its <code>history</code> holds the messages of a
+direct chat in order of <code>seq</code>, from 1, and <code>standing</code> the reactions
+that stand after them, each with the <code>seq</code> of its original, or null if
+the original is not there.<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="vec-file">
@@ -6408,7 +6422,8 @@ record (553 bytes):
         <h3 id="name-binary-frame-2">
 <a href="#appendix-A.8" class="section-number selfRef">A.8. </a><a href="#name-binary-frame-2" class="section-name selfRef">Binary Frame</a>
         </h3>
-<p id="appendix-A.8-1">The first request of a connection: a put of the direct chat message
+<p id="appendix-A.8-1">The first request of a connection, from a client that implements
+version 1: a put of the direct chat message
 record from <a href="#vec-text" class="auto internal xref">Appendix A.3</a> to a messages box that exists.<a href="#appendix-A.8-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-A.8-2">
 <pre>
@@ -6656,10 +6671,10 @@ keeps its own cursor.<a href="#appendix-D-2.4.1" class="pilcrow">¶</a></p>
         <li class="normal" id="appendix-D-2.5">
           <p id="appendix-D-2.5.1"><strong>Replies carry a copy, not a reference.</strong> A client can show a reply,
 a quote or a reaction from its own record alone, whether or not it
-holds the original, and needs no rule for a missing one. The copy is
-one level deep, so a long exchange of replies does not grow. A
-file's preview is not copied: it would add up to 32 kilobytes to
-every reaction.<a href="#appendix-D-2.5.1" class="pilcrow">¶</a></p>
+holds the original. The cost is that every reaction to a long text
+stores that text again. The copy is one level deep, so a long
+exchange of replies does not grow, and a file's preview, up to 32
+kilobytes, is not copied.<a href="#appendix-D-2.5.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-D-2.6">
           <p id="appendix-D-2.6.1"><strong>Records travel as binary frames.</strong> Base64 inside JSON would add a

@@ -26,7 +26,7 @@ Fixed inputs tell one story: Alice (master secret 00..3f) has direct chats with 
 
 ## How to verify
 
-`check.sh` ends with `libsodium 1.0.22: 80 checks passed`, `libsodium-wrappers 0.8.4: 105 checks passed` and `Go x/crypto: 75 checks passed` (counts as of 2026-12-30, protocol version 2), and prints no `cmp` difference.
+`check.sh` ends with `libsodium 1.0.22: 80 checks passed`, `libsodium-wrappers 0.8.4: 130 checks passed` and `Go x/crypto: 75 checks passed` (counts as of 2026-12-30, protocol version 2), and prints no `cmp` difference.
 
 ## Pitfalls
 
@@ -35,6 +35,7 @@ Fixed inputs tell one story: Alice (master secret 00..3f) has direct chats with 
 - libsodium-wrappers 0.8.4 hides its `package.json` behind `exports`: `require('libsodium-wrappers/package.json')` fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. Read the file with `fs` instead.
 - `ctypes.util.find_library("sodium")` may not search `/opt/homebrew/lib`; `verify_libsodium.py` falls back to that path, and `LIBSODIUM` overrides both.
 - `sodium_unpad` does not check that the length is a multiple of the block size; the draft requires that check.
+- An example of a wrong message must be wrong in one way only, and wrong for a reader with the likely mistake. "65 letters" did not catch a reader that counts characters instead of bytes; 17 emoji (68 bytes) do. Examples that share one `id` are dropped as duplicates when a test feeds them through a whole client, so it passes without testing anything: each has its own.
 - Base64url strictness differs between libraries; the draft requires canonical values, and the last section of appendix A lists values every reader must reject. Go's `base64.RawURLEncoding` accepts non-zero trailing bits unless `.Strict()` is used. libsodium's `sodium_base642bin` called with a `b64_end` pointer stops at the first character outside the alphabet (`=`, `+`, a space) and still returns success; called with `b64_end = NULL` it fails, as does `from_base64` in libsodium-wrappers. None of them checks the decoded length: that is the caller's job.
 - A checker must derive what the draft defines, not read it from the vector file. When the tag identifier became `derive(auth_key, "tag/" || b64u(from))`, the checkers were changed to take `from` out of the `msg` JSON themselves; reading a `tag_purpose` field from `vectors.json` would only test the generator against itself.
 - Adding a member to a JSON object can push its padded plaintext over a 256-byte boundary: adding `rev` and `self` to the blob grew its record from 809 to 1065 bytes.

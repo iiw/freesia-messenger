@@ -477,6 +477,7 @@ Stages 0–8 give a working messenger with files and groups in roughly 7–10 we
   - A copy and a fragment are cut from the message as it was written, not from the text the PWA shortens to 32,768 characters, and the lookup compares in full.
   - An unread reaction to an old message leads to that message when the chat is opened; one taken back looks different from one put. Search leaves reactions out.
   - A photo's card in a reply shows the preview from the original, if the client holds it.
+  - The console client gets three commands beside `send`, which stays as it is; MSG is the number shown by `read`: `send-reply CHAT MSG TEXT...`, `send-quote CHAT MSG --fragment FRAGMENT TEXT...` and `send-reaction CHAT MSG EMOJI [--remove]`. `send-quote` refuses to send without `--fragment` and prints what it quoted, since a forgotten quotation mark in the shell can cut the fragment to one word. Decided by the author on 2026-12-30.
 - **Read receipts.** A new `type` value (3.11).
 - **Text in notifications.** The service worker fetches and decrypts the record itself.
 - **The chat's title in the in-app message about a deleted chat.** The message shown inside the open app says only "A chat was deleted on the server"; it will name the chat, with the title from the device's local copy. The server still learns no titles, and push notifications do not change.

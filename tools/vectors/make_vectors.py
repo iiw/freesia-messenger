@@ -1,4 +1,4 @@
-"""Generate the Freesia protocol version 1 test vectors.
+"""Generate the Freesia protocol version 2 test vectors.
 
 Independent implementation: hashlib BLAKE2b, a pure-Python HChaCha20 and the
 IETF ChaCha20-Poly1305 AEAD from the `cryptography` package. No libsodium.
@@ -135,6 +135,7 @@ OWNER = bytes(range(0x80, 0xA0))
 NONCE = bytes(range(0xC0, 0xD8))
 MSG_ID = bytes(range(0x10, 0x20))
 FROM_A = bytes(range(0x20, 0x30))
+FROM_B = bytes(range(0xD0, 0xE0))
 FILE_ID = bytes(range(0x30, 0x40))
 ME_GROUP = bytes(range(0xE0, 0xF0))
 ME_CAROL = bytes(range(0xF0, 0x100))
@@ -142,11 +143,11 @@ TS = 1764750000000
 SERVER = "wss://example.org/cNzjtF0QzwQ3n6k7Yb2xVq8WdR"
 
 V = {
-    "description": "Test vectors for the Freesia protocol, version 1 "
-                   "(draft-buzanov-freesia-00, appendix A). Byte strings are "
+    "description": "Test vectors for the Freesia protocol, version 2 "
+                   "(draft-buzanov-freesia, appendix A). Byte strings are "
                    "lowercase hex. JSON texts are given as strings and are "
                    "exactly the bytes that were encrypted (UTF-8).",
-    "protocol_version": 1,
+    "protocol_version": 2,
 }
 
 # A.1 derivation -----------------------------------------------------------
@@ -180,7 +181,22 @@ msg_text = jdump({"id": b64u(MSG_ID), "ts": TS, "from": b64u(FROM_A),
 rec_text = seal(CHAT, NONCE, pad256(msg_text.encode()))
 assert len(rec_text) == 297
 
-# A.4 file part and placeholder -------------------------------------------
+# A.4 reply, quote and reaction --------------------------------------------
+REPLY_TEXT = "Hi! Dinner at 7. Shall I buy bread?"
+msg_reply = jdump({"id": b64u(bytes(range(0x90, 0xA0))), "ts": TS + 60000,
+                   "from": b64u(FROM_B), "type": "reply", "text": REPLY_TEXT,
+                   "original": {"from": b64u(FROM_A), "ts": TS, "text": "Hello"}})
+msg_quote = jdump({"id": b64u(bytes(range(0xA0, 0xB0))), "ts": TS + 120000,
+                   "from": b64u(FROM_A), "type": "quote", "text": "Yes, please",
+                   "original": {"from": b64u(FROM_B), "ts": TS + 60000, "text": REPLY_TEXT},
+                   "fragment": "Shall I buy bread?"})
+msg_reaction = jdump({"id": b64u(bytes(range(0xB0, 0xC0))), "ts": TS + 180000,
+                      "from": b64u(FROM_B), "type": "reaction", "quiet": True,
+                      "text": "\U0001F44D", "on": True,
+                      "original": {"from": b64u(FROM_A), "ts": TS + 120000,
+                                   "text": "Yes, please"}})
+rec_reaction = seal(CHAT, NONCE, pad256(msg_reaction.encode()))
+# A.5 file part and placeholder -------------------------------------------
 file_data = b"Freesia test file\n"
 part = FILE_ID + struct.pack(">I", 0) + file_data
 rec_part = seal(files_secret, NONCE, part)
@@ -192,7 +208,92 @@ msg_file = jdump({"id": b64u(bytes(range(0x50, 0x60))), "ts": TS, "from": b64u(F
                   "mime": "text/plain", "size": len(file_data), "first": 2, "last": 2,
                   "skip": [], "hash": b64u(file_hash)})
 
-# A.5 account blob ---------------------------------------------------------
+# A.4 continued: valid and invalid messages and a history -----------------
+_ids = iter(range(1, 256))
+
+
+def _msg(type_, text="Hi", frm=FROM_B, ts=TS + 240000, **members):
+    # every message has an id of its own, so none is dropped as a duplicate
+    head = {"id": b64u(bytes([next(_ids)]) * 16), "ts": ts, "from": b64u(frm), "type": type_}
+    if type_ == "reaction":
+        head["quiet"] = True
+    if text is not None:
+        head["text"] = text
+    return {**head, **members}
+
+
+_who = {"from": b64u(FROM_A), "ts": TS}
+_hello = {**_who, "text": "Hello"}
+_photo = {**_who, "name": "a.txt", "size": 1}
+UP, HEART = "\U0001F44D", "\u2764\ufe0f"
+_no_quiet = _msg("reaction", UP, on=True, original=_hello)
+del _no_quiet["quiet"]
+
+# What follows as a history: reactions of two senders, a stored copy of the
+# original, an emoji taken back and an original that is not there.
+_h = {"id": b64u(MSG_ID), "ts": TS, "from": b64u(FROM_A), "type": "text", "text": "Hello"}
+_file = json.loads(msg_file)
+_file_copy = {"from": _file["from"], "ts": _file["ts"], "name": _file["name"], "size": _file["size"]}
+history = [
+    _h,                                                        # 1
+    _file,                                                     # 2
+    _msg("reaction", UP, on=True, original=_hello),            # 3
+    _msg("reaction", HEART, on=True, original=_hello),         # 4
+    _msg("text", "Hello", frm=FROM_A, ts=TS),                  # 5, a copy of 1
+    _msg("reaction", UP, on=False, original=_hello),           # 6
+    _msg("reaction", UP, frm=FROM_A, on=True, original=_hello),  # 7
+    _msg("reaction", UP, on=True, original=_file_copy),        # 8
+    _msg("reaction", UP, on=True, original={**_who, "text": "Not here"}),  # 9
+]
+V["replies"] = {
+    "reply": msg_reply, "quote": msg_quote, "reaction": msg_reaction,
+    "valid": [{"json": jdump(m), "reason": why} for m, why in (
+        (_msg("reply", original=_photo), "a reply to a file"),
+        (_msg("reply", original={**_photo, "size": 0}), "a reply to an empty file"),
+        (_msg("reply", original={**_hello, "later": 1}), "an unknown member in original"),
+        (_msg("quote", original={**_who, "text": "ha ha"}, fragment="ha"),
+         "a fragment that occurs twice"),
+        (_msg("reaction", UP, on=False, original=_photo), "a reaction to a file, taken back"),
+        (_msg("reaction", UP * 16, on=True, original=_hello), "a reaction of 64 bytes"),
+        (_msg("reaction", "ok", on=True, original=_hello), "a reaction that is no emoji"),
+        (_no_quiet, "a reaction without quiet"),
+    )],
+    "invalid": [{"json": jdump(m), "reason": why} for m, why in (
+        (_msg("reply"), "no original"),
+        (_msg("reply", original="Hello"), "original is not an object"),
+        (_msg("reply", None, original=_hello), "no text"),
+        (_msg("reply", original={"ts": TS, "text": "Hello"}), "original has no from"),
+        (_msg("reply", original={**_hello, "from": b64u(FROM_A[:15])}),
+         "original has a from of 15 bytes"),
+        (_msg("reply", original={"from": b64u(FROM_A), "text": "Hello"}), "original has no ts"),
+        (_msg("reply", original=_who), "original has neither text nor name and size"),
+        (_msg("reply", original={**_who, "text": 1}), "original has a text that is no string"),
+        (_msg("reply", original={**_who, "name": "a.txt"}), "original has a name but no size"),
+        (_msg("reply", original={**_who, "size": 1}), "original has a size but no name"),
+        (_msg("reply", original={**_photo, "text": "Hello"}),
+         "original has text as well as name and size"),
+        (_msg("reply", original={**_hello, "name": "a.txt"}), "original has text and a name"),
+        (_msg("quote", original=_hello), "no fragment"),
+        (_msg("quote", original=_hello, fragment=""), "fragment is empty"),
+        (_msg("quote", original=_hello, fragment="hello"),
+         "fragment does not occur in the original's text"),
+        (_msg("quote", original=_photo, fragment="a"), "a quote of a file"),
+        (_msg("reaction", "", on=True, original=_hello), "a reaction with empty text"),
+        (_msg("reaction", UP * 17, on=True, original=_hello), "a reaction of 68 bytes"),
+        (_msg("reaction", UP, original=_hello), "a reaction without on"),
+        (_msg("reaction", UP, on=1, original=_hello), "a reaction whose on is no boolean"),
+    )],
+    "history": [jdump(m) for m in history],
+    # seq: the message the emoji is on, null if it is not in the history
+    "standing": [
+        {"seq": 1, "from": b64u(FROM_B), "text": HEART},
+        {"seq": 1, "from": b64u(FROM_A), "text": UP},
+        {"seq": 2, "from": b64u(FROM_B), "text": UP},
+        {"seq": None, "from": b64u(FROM_B), "text": UP},
+    ],
+}
+
+# A.6 account blob ---------------------------------------------------------
 SELF = bytes(range(0xff, 0xdf, -1))
 assert len(SELF) == 32 and SELF[0] == 0xff and SELF[-1] == 0xe0
 # Generations of the three messages boxes; Bob's matches the ok and end figures.
@@ -209,7 +310,7 @@ blob = jdump({"v": 1, "rev": 1, "name": "Alice", "invite": "K7M2Q-9XWTR-4HD8N-PB
                          "gen": GEN_FAMILY, "owner": b64u(OWNER), "self": b64u(SELF)}]})
 rec_blob = seal(MASTER, NONCE, pad256(blob.encode()))
 
-# A.6 group message with authorship tags -----------------------------------
+# A.7 group message with authorship tags -----------------------------------
 group_box_id = derive(GROUP, "id")
 auth_purpose = "auth/" + b64u(group_box_id)
 msg_group = jdump({"id": b64u(bytes(range(0x60, 0x70))), "ts": TS, "from": b64u(ME_GROUP),
@@ -246,12 +347,15 @@ V["records"] = [
     {"name": "group text message with authorship tags", "secret": GROUP.hex(),
      "nonce": NONCE.hex(), "json": wrapper, "plaintext": pad256(wrapper.encode()).hex(),
      "record_length": len(rec_group), "record": rec_group.hex()},
+    {"name": "direct chat reaction", "secret": CHAT.hex(), "nonce": NONCE.hex(),
+     "json": msg_reaction, "plaintext": pad256(msg_reaction.encode()).hex(),
+     "record_length": len(rec_reaction), "record": rec_reaction.hex()},
 ]
 V["file_message"] = {"json": msg_file, "data": file_data.hex(), "hash": file_hash.hex()}
 V["authorship"] = {"group_box_id": group_box_id.hex(), "purpose": auth_purpose,
                    "tag_purpose": tag_purpose, "msg": msg_group, "tags": tags}
 
-# A.7 binary frame ---------------------------------------------------------
+# A.8 binary frame ---------------------------------------------------------
 chat_v = box_values(CHAT)
 header = jdump({"t": "put", "v": 1, "n": 1, "box": b64u(bytes.fromhex(chat_v["box_id"])),
                 "token": b64u(bytes.fromhex(chat_v["token"]))})
@@ -260,7 +364,7 @@ frame = struct.pack(">H", len(hb)) + hb + rec_text
 V["frames"] = [{"name": "first request: put of the direct chat text message", "header": header,
                 "header_length": len(hb), "record": rec_text.hex(), "frame": frame.hex()}]
 
-# A.8 invite code ----------------------------------------------------------
+# A.9 invite code ----------------------------------------------------------
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
@@ -386,6 +490,14 @@ md.append("## Direct Chat Message {#vec-text}\n")
 md.append("Direct chat secret 40..5f, nonce c0..d7.\n\n" + fig(["message JSON:"] + ["  " + l for l in jsonblock(recs[0]["json"])]
           + kv(f"record ({recs[0]['record_length']} bytes)", recs[0]["record"])))
 
+md.append("## Reply, Quote and Reaction {#vec-replies}\n")
+md.append("Bob, whose `me` in the direct chat above is d0..df, replies to Alice's\nmessage, Alice quotes a part of his reply, and Bob puts U+1F44D on her\nquote.\n\n"
+          + fig(["reply JSON:"] + ["  " + l for l in jsonblock(msg_reply)]
+                + ["quote JSON:"] + ["  " + l for l in jsonblock(msg_quote)]
+                + ["reaction JSON:"] + ["  " + l for l in jsonblock(msg_reaction)]
+                + kv(f"reaction record, nonce c0..d7 ({recs[5]['record_length']} bytes)", recs[5]["record"])))
+md.append("The member `replies` of test-vectors.json also lists, under `valid` and\n`invalid`, messages of these types that a reader accepts or treats as\ninvalid, each with the reason. Its `history` holds the messages of a\ndirect chat in order of `seq`, from 1, and `standing` the reactions\nthat stand after them, each with the `seq` of its original, or null if\nthe original is not there.\n")
+
 md.append("## File Part and Placeholder {#vec-file}\n")
 md.append("The files box of the direct chat above, nonce c0..d7. The file is the 17\nbytes of the text \"Freesia test file\" followed by a line feed, 18 bytes\nin total.\n\n"
           + fig(kv("file_id", FILE_ID.hex()) + kv("data", file_data.hex()) + kv("file hash", file_hash.hex())
@@ -410,7 +522,7 @@ md.append("The record, nonce c0..d7:\n\n" + fig(["record plaintext JSON:"] + [" 
 
 md.append("## Binary Frame {#vec-frame}\n")
 fr = V["frames"][0]
-md.append("The first request of a connection: a put of the direct chat message\nrecord from {{vec-text}} to a messages box that exists.\n\n" + fig(["header JSON:"] + ["  " + l for l in jsonblock(fr["header"])]
+md.append("The first request of a connection, from a client that implements\nversion 1: a put of the direct chat message\nrecord from {{vec-text}} to a messages box that exists.\n\n" + fig(["header JSON:"] + ["  " + l for l in jsonblock(fr["header"])]
           + [f"header length: {fr['header_length']}"] + kv("frame", fr["frame"])))
 
 md.append("## Invite Code {#vec-invite}\n")
@@ -429,4 +541,4 @@ md.append(fig([f"\"{x['value']}\"" + " " * max(1, 28 - len(x['value'])) + x["rea
 with open(OUT_MD, "w", encoding="utf-8") as f:
     f.write("\n".join(md))
 
-print("ok", len(rec_text), len(rec_part), len(rec_placeholder), len(rec_blob), len(rec_group), len(frame))
+print("ok", len(rec_text), len(rec_part), len(rec_placeholder), len(rec_blob), len(rec_group), len(rec_reaction), len(frame))

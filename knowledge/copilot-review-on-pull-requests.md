@@ -12,6 +12,6 @@
 
 **How to verify.** The REST list `requested_reviewers` stays empty for Copilot. GraphQL shows it: `pullRequest(number: N) { reviewRequests(first: 5) { nodes { requestedReviewer { ... on Bot { login } } } } }` gives `copilot-pull-request-reviewer`.
 
-**Pitfalls.** It reads the code and runs nothing in a browser: it does not replace pressing the buttons (the m4a that Chrome on Android refused to share was found only on the emulator).
+**Pitfalls.** When the Copilot quota is used up, GitHub accepts the request without an error and assigns nobody (pull requests 6 and 7, 2026-12-30; the cause is from the author). Other ways of requesting it change nothing: say so and go on without it. It reads the code and runs nothing in a browser: it does not replace pressing the buttons (the m4a that Chrome on Android refused to share was found only on the emulator).
 
 **Source.** The author, 2026-12-29: "the Copilot review can be run on all our PRs"; first used on pull request 4.

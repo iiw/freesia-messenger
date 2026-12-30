@@ -6,7 +6,7 @@ The generator of the Freesia test vectors and three independent checkers. The ve
 |---|---|
 | [make_vectors.py](make_vectors.py) | The generator, written from the draft's text without libsodium: BLAKE2b from Python's `hashlib`, an HChaCha20 written by hand and the ChaCha20-Poly1305 of the `cryptography` package. Writes `vectors.json` and `appendix.md`, the text of appendix A |
 | [verify_libsodium.py](verify_libsodium.py) | Checks the vectors with native libsodium through `ctypes` |
-| [verify_wrappers.cjs](verify_wrappers.cjs) | Checks them with libsodium-wrappers, the library the PWA uses |
+| [verify_wrappers.cjs](verify_wrappers.cjs) | Checks them with libsodium-wrappers, the library the PWA uses, and applies the draft's validity rules for replies, quotes and reactions |
 | [gocheck/main.go](gocheck/main.go) | Checks them with Go's `golang.org/x/crypto` |
 | [sync_draft.py](sync_draft.py) | Writes the generated appendix into the draft between the `GENERATED VECTORS` markers, or checks that it is there |
 | [check.sh](check.sh) | Runs everything: generates the vectors in a temporary folder, compares them with `spec/test-vectors.json` and the draft, and runs the three checkers |
@@ -25,18 +25,18 @@ The generator of the Freesia test vectors and three independent checkers. The ve
 ./check.sh
 ```
 
-Expected output for `draft-buzanov-freesia-00`:
+Expected output for protocol version 2:
 
 ```
-ok 297 79 41 1065 553 428
+ok 297 79 41 1065 553 297 428
 vectors.json: same as spec/test-vectors.json
 appendix: same as in the draft
-libsodium 1.0.22: 75 checks passed
-libsodium-wrappers 0.8.4: 73 checks passed
-Go x/crypto: 71 checks passed
+libsodium 1.0.22: 80 checks passed
+libsodium-wrappers 0.8.4: 130 checks passed
+Go x/crypto: 75 checks passed
 ```
 
-The first line lists the lengths of the records the generator made: a text message, a file part, the files box placeholder, the blob, a group message and a binary frame. Every length quoted in the draft's prose must match them.
+The first line lists the lengths of the records the generator made: a text message, a file part, the files box placeholder, the blob, a group message, a reaction and a binary frame. Every length quoted in the draft's prose must match them.
 
 ## Changing the vectors
 
@@ -54,4 +54,4 @@ When the protocol changes:
 3. If the draft defines something new, extend the checkers. A checker computes what the draft defines; it never reads a derived value from `vectors.json` and trusts it.
 4. Run `./check.sh`, then render the draft again ([repository layout](../../docs/repo_organisation.md), "Rendering the specification").
 
-The figures in the draft's body that show vector values (the text message, the blob, the keys and the group record) are not generated: update them by hand.
+The figures in the draft's body that show vector values (the text message, the reply, the quote, the reaction, the blob, the keys and the group record) are not generated: update them by hand.

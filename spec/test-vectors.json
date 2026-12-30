@@ -1,6 +1,6 @@
 {
-  "description": "Test vectors for the Freesia protocol, version 1 (draft-buzanov-freesia-00, appendix A). Byte strings are lowercase hex. JSON texts are given as strings and are exactly the bytes that were encrypted (UTF-8).",
-  "protocol_version": 1,
+  "description": "Test vectors for the Freesia protocol, version 2 (draft-buzanov-freesia-00, appendix A). Byte strings are lowercase hex. JSON texts are given as strings and are exactly the bytes that were encrypted (UTF-8).",
+  "protocol_version": 2,
   "derivation": [
     {
       "name": "master secret",
@@ -70,6 +70,53 @@
       "padded": "6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     }
   ],
+  "replies": {
+    "reply": "{\"id\":\"kJGSk5SVlpeYmZqbnJ2enw\",\"ts\":1764750060000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi! Dinner at 7. Shall I buy bread?\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+    "quote": "{\"id\":\"oKGio6SlpqeoqaqrrK2urw\",\"ts\":1764750120000,\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"type\":\"quote\",\"text\":\"Yes, please\",\"original\":{\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"ts\":1764750060000,\"text\":\"Hi! Dinner at 7. Shall I buy bread?\"},\"fragment\":\"Shall I buy bread?\"}",
+    "reaction": "{\"id\":\"sLGys7S1tre4ubq7vL2-vw\",\"ts\":1764750180000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750120000,\"text\":\"Yes, please\"}}",
+    "invalid": [
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\"}",
+        "reason": "no original"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000}}",
+        "reason": "original has neither text nor name and size"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\"}}",
+        "reason": "original has a name but no size"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reply\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\",\"name\":\"a.txt\",\"size\":1}}",
+        "reason": "original has text as well as name and size"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"},\"fragment\":\"hello\"}",
+        "reason": "fragment does not occur in the original's text"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"},\"fragment\":\"\"}",
+        "reason": "fragment is empty"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"quote\",\"text\":\"Hi\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"name\":\"a.txt\",\"size\":1},\"fragment\":\"a\"}",
+        "reason": "a quote of a file"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "a reaction with empty text"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "a reaction of 65 bytes"
+      },
+      {
+        "json": "{\"id\":\"EBESExQVFhcYGRobHB0eHw\",\"ts\":1764750000000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750000000,\"text\":\"Hello\"}}",
+        "reason": "a reaction without on"
+      }
+    ]
+  },
   "records": [
     {
       "name": "direct chat text message",
@@ -116,6 +163,15 @@
       "plaintext": "7b226d7367223a227b5c2269645c223a5c22594746695932526c5a6d646f615770726247317562775c222c5c2274735c223a313736343735303030303030302c5c2266726f6d5c223a5c22344f4869342d546c3575666f36657272374f337537775c222c5c22747970655c223a5c22746578745c222c5c22746578745c223a5c2248656c6c6f2c2067726f75705c227d222c2261757468223a7b224d3971376b396132337167223a22332d4a4f6573427057486d645f57357976526b344851222c226247364d4f73724d4e7463223a225f5848664b7449454b6e314c6a517962467950634d77222c22397952436d484838735977223a2238577078365f332d626543534d5f794c61466c524241227d7d800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
       "record_length": 553,
       "record": "01c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d78846700827041eed303c6162360e091ebf2e42c34c140b67f3c8be9568e98a41ed3e1ae6b8c516caf39da1e5967c9ffa06093b3107e8e73853cf214ac5bacf80713ac9d5cd1d0793ec4bc4b925840c5480c3b29d829925286073217d4eb630a8e00c2be9c5c0ca3cd5a22a413bb1dc7bcc31664ec3554722cad679c0f212706803f2002f1f45d0a39067e13e4d7c6540e0aac788fc7e6f60590458694082165aa0223094ed068f50a58f71b0595ca35b33fb7734045e0e7aa303c723563295953dd9c11712447089c3a6229feb6f89236d030b574b3689337e3dfbeb2b5b7ab6934823977d77a7633fc1a1479f9d86cac9d6c05cc90cbdc5ea17e1d96fdb16f69cd1f1bc18ca2fcfe5604a499c3e9f3a0cc48e4c921daa49c441d7f36e7e1bf016f1e2eec628324f03ba53b6f4b692d09e130e6d8dc0c84f34f565285f380e8d892f58309bd1af159918ccc3c43d5be9850f7efbcea6a1ae9916f59d147fba5a9ac539566480b2f67259a756199996d526dd9fdfbaac410568495e61b97372a3471d2de6a9a5357e960480a5317edebc08531444716b0474f14fbbd0984a063dadb317b9fba1d28632f12d11b861c08811640eaaef9dc16c148d6c852f3d3643a6829873cb5a2aac6a4be9fdf6e4d182528d3968320937884aa27181595bf818fa3a9da8a76169721df6b7fdd7b5bcdd1e21c0d5c64dee89f870fde0d0c15ae8a33d864d4457334fe90d9e0456f67174"
+    },
+    {
+      "name": "direct chat reaction",
+      "secret": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "nonce": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7",
+      "json": "{\"id\":\"sLGys7S1tre4ubq7vL2-vw\",\"ts\":1764750180000,\"from\":\"0NHS09TV1tfY2drb3N3e3w\",\"type\":\"reaction\",\"quiet\":true,\"text\":\"👍\",\"on\":true,\"original\":{\"from\":\"ICEiIyQlJicoKSorLC0uLw\",\"ts\":1764750120000,\"text\":\"Yes, please\"}}",
+      "plaintext": "7b226964223a22734c4779733753317472653475627137764c322d7677222c227473223a313736343735303138303030302c2266726f6d223a22304e4853303954563174665932647262334e33653377222c2274797065223a227265616374696f6e222c227175696574223a747275652c2274657874223a22f09f918d222c226f6e223a747275652c226f726967696e616c223a7b2266726f6d223a22494345694979516c4a69636f4b536f724c4330754c77222c227473223a313736343735303132303030302c2274657874223a225965732c20706c65617365227d7d80000000000000000000000000000000000000000000000000000000000000000000",
+      "record_length": 297,
+      "record": "01c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d70fce936af4e6fbfd27e18ebfceab902652ff6e95ecf8a3ed76bca8a86925735cf11a34d0ff1cbf4933cccb2fa421110a1a8772eb785653e21ebcb34709efc729e390228948c9620e6c4e26ed3ebb74d991379e4b4f24ad1d476c728fd0bc171b1ec4e08898448c113e1121aa85547a5a2ddaf71bfec21eb7b0cb059a945ada8c9492bfb21cbcade26a80b3a188f7d79da4da3b38c24e44bbaf98094eb982196922e6e271cfaa6d44ad66714de4b9637ff161955270b956f3952804bbf469b1b86406bb4792e29903da5b4cc6afa5e659fc6e06161b0e8999587933ec233da4ac1753e8b81bffa8467f21c6a9b27afc10891317b33cef938225338dc9b22234c0f1ac6c1bf481db67d15cf53885d6c6d3"
     }
   ],
   "file_message": {

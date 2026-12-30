@@ -87,7 +87,7 @@ The only protocol entity is the **box**: an append-only log of encrypted records
 
 ### 3.4. Record contents
 
-Messages are JSON with `id`, `ts`, `from` and `type`: `hello`, `text`, `file`, and for groups `invite`, `meta` and `leave`. A `file` message points to the file's parts in the files box; a part is `file_id || part number || up to 1 000 000 bytes`, without any processing of the file. The account blob lists the chats with their secrets, servers and the user's own identifiers. All binary values are base64url without padding. Draft: sections 5, 11, 13 and 14.
+Messages are JSON with `id`, `ts`, `from` and `type`: `hello`, `text`, `file`, and for groups `invite`, `meta` and `leave`. Version 2 of the protocol adds `reply`, `quote` and `reaction`: each carries `original`, a copy of what is visible of the earlier message (its sender, time and text, or a file's name and size), and no message `id`. A `file` message points to the file's parts in the files box; a part is `file_id || part number || up to 1 000 000 bytes`, without any processing of the file. The account blob lists the chats with their secrets, servers and the user's own identifiers. All binary values are base64url without padding. Draft: sections 5, 11, 13 and 14.
 
 ### 3.5. Key formats
 
@@ -124,7 +124,7 @@ A group is a regular chat with a shared secret: the same two boxes, the same cip
 
 ### 3.10. Test vectors
 
-Appendix A of the draft and [spec/test-vectors.json](spec/test-vectors.json): derived values, padding, complete records for a direct chat message, a file part, the files box placeholder, the account blob and a group message with authorship tags, a binary frame, invite codes, and invalid padding and base64url values that every reader must reject. Every value matches in four independent implementations: Python (`hashlib`, an HChaCha20 written from the XChaCha draft and the ChaCha20-Poly1305 of the `cryptography` package), native libsodium 1.0.22, libsodium-wrappers 0.8.4 (the library the PWA uses) and Go's `golang.org/x/crypto` 0.61.0. A fifth implementation, written by a separate AI agent that saw only the draft's text, reproduced every value as well. The generator and the three checkers live in `tools/vectors/`, added in the commit after the tag `draft-buzanov-freesia-00`; its `check.sh` reruns them all.
+Appendix A of the draft and [spec/test-vectors.json](spec/test-vectors.json): derived values, padding, complete records for a direct chat message, a reaction, a file part, the files box placeholder, the account blob and a group message with authorship tags, a binary frame, invite codes, and invalid padding and base64url values that every reader must reject. Every value matches in four independent implementations: Python (`hashlib`, an HChaCha20 written from the XChaCha draft and the ChaCha20-Poly1305 of the `cryptography` package), native libsodium 1.0.22, libsodium-wrappers 0.8.4 (the library the PWA uses) and Go's `golang.org/x/crypto` 0.61.0. A fifth implementation, written by a separate AI agent that saw only the draft's text, reproduced every value as well. The generator and the three checkers live in `tools/vectors/`, added in the commit after the tag `draft-buzanov-freesia-00`; its `check.sh` reruns them all.
 
 ### 3.11. Compatibility
 
@@ -471,11 +471,12 @@ Stages 0–8 give a working messenger with files and groups in roughly 7–10 we
 **After the first version:**
 
 - **Deleting a single file from the server.** The `del` command gets a lower range bound; the client erases a range if it contains parts of that file only.
-- **Replies (quoting a message), read receipts.** New `type` values (3.11).
+- **Replies, quotes and reactions.** Specified as version 2 of the protocol (3.4); the server does not change. The PWA and the console client come next, all three types together. The PWA offers every emoji, counts the reactions under a message and shows on a tap who put them; a reaction, also one taken back, counts as unread like any message, and the chat list shows only the emoji. The PWA finds the original through its present indexes, so its database version does not rise. How it all looks and which gestures open it is still to be designed.
+- **Read receipts.** A new `type` value (3.11).
 - **Text in notifications.** The service worker fetches and decrypts the record itself.
 - **The chat's title in the in-app message about a deleted chat.** The message shown inside the open app says only "A chat was deleted on the server"; it will name the chat, with the title from the device's local copy. The server still learns no titles, and push notifications do not change.
 
-**Not planned:** voice messages, editing and deleting messages, reactions, calls, comparison codes. Calls would also need relay servers (TURN), and a direct connection shows each side the other's IP address. A comparison code, a short code two people read out to check that they hold the same key, catches only a key swapped in transit by someone who relays messages between two chats, not a key that was copied; keys are exchanged in person or over a channel both trust, and the client shows how each key came. A later version can add one without breaking older clients.
+**Not planned:** voice messages, editing and deleting messages, calls, comparison codes. Calls would also need relay servers (TURN), and a direct connection shows each side the other's IP address. A comparison code, a short code two people read out to check that they hold the same key, catches only a key swapped in transit by someone who relays messages between two chats, not a key that was copied; keys are exchanged in person or over a channel both trust, and the client shows how each key came. A later version can add one without breaking older clients.
 
 ## 8. Testing
 
@@ -508,6 +509,7 @@ Stages 0–8 give a working messenger with files and groups in roughly 7–10 we
 - **A single file is not deleted from the server** in the first version, only all files of a chat at once.
 - **All data lives in one PostgreSQL database**, records of every size included. Large files make the database bigger and backups heavier, but every write and deletion stays one transaction, and there is only one store to run and back up.
 - **A leaked invite code is deleted, not replaced.** Replacing it while keeping the user's boxes would need a new protocol command: a code only lets boxes be created, while writing needs only a box's token, so the boxes the thief already created would keep filling the quota unless the user's client moved its own boxes to the new code one by one. For a rare case the protocol stays smaller, and the user starts again with a new code (section 2). Decided by the author on 2026-12-11.
+- **Replies, quotes and reactions carry a copy of the earlier message, not its `id`.** A client shows each of them from its own record alone. Rejected: a link by `id`; an optional member in `text` and `file` instead of new types, since it would make the handling of ordinary messages harder in every client for good; a file's preview in the copy, which would add up to 32 KB to every reaction. The cost: clients of version 1 show a placeholder for a reply until they are updated, and a copy is only its writer's word. Decided by the author on 2026-12-30.
 - **The invite code is passed when creating every box**, not only the account. The server does not distinguish an account box from a chat box, so the quota is counted per code. The user enters the code once; after that the client fills it in automatically.
 - **The admin API is a module in the server binary** on a separate port, not a separate process. This keeps one server process and one database, and deleting a code immediately closes subscriptions to its boxes.
 - **Go and PostgreSQL** are the stack of this server, not a protocol requirement: any server that implements the protocol draft (section 3) and passes the test vectors works with every client. The PWA uses no third-party code except `libsodium-wrappers` and the vendored Oat components and Phosphor icons (5.1).

@@ -66,6 +66,32 @@ const pkg = JSON.parse(fs.readFileSync(
   const w = JSON.parse(V.records.find((r) => r.name.startsWith('group')).json);
   eq(w.msg, a.msg, 'wrapper msg');
   for (const t of a.tags) eq(w.auth[t.tag_id_b64u], t.tag_b64u, 'wrapper tag ' + t.name);
+  // replies, quotes and reactions: what the draft calls valid
+  const has = (o, k) => Object.hasOwn(o, k);
+  const str = (o, k) => typeof o[k] === 'string';
+  const int = (o, k) => Number.isSafeInteger(o[k]) && o[k] >= 0;
+  const valid = (m) => {
+    const o = m.original;
+    if (!str(m, 'text') || typeof o !== 'object' || o === null || !str(o, 'from') || !int(o, 'ts')) return false;
+    const ofFile = has(o, 'name') || has(o, 'size');
+    if (ofFile ? has(o, 'text') || !str(o, 'name') || !int(o, 'size') : !str(o, 'text')) return false;
+    if (m.type === 'quote') return !ofFile && str(m, 'fragment') && m.fragment !== '' && o.text.includes(m.fragment);
+    if (m.type !== 'reaction') return m.type === 'reply';
+    const length = enc.encode(m.text).length;
+    return typeof m.on === 'boolean' && length >= 1 && length <= 64;
+  };
+  for (const t of ['reply', 'quote', 'reaction']) {
+    const m = JSON.parse(V.replies[t]);
+    eq(m.type, t, t);
+    eq(valid(m), true, t + ' valid');
+    eq(JSON.stringify(m), V.replies[t], t + ' serialised');
+  }
+  for (const x of V.replies.invalid) eq(valid(JSON.parse(x.json)), false, 'invalid: ' + x.reason);
+  // each copy in the conversation matches the message it was made from
+  const talk = [V.records[0].json, V.replies.reply, V.replies.quote, V.replies.reaction].map((x) => JSON.parse(x));
+  for (let i = 1; i < talk.length; i++) {
+    for (const k of ['from', 'ts', 'text']) eq(talk[i].original[k], talk[i - 1][k], `${talk[i].type} copies ${k}`);
+  }
   for (const f of V.frames) {
     const hb = enc.encode(f.header);
     const frame = new Uint8Array([hb.length >> 8, hb.length & 255, ...hb, ...H(f.record)]);

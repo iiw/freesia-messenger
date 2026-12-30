@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta content="Common,Latin" name="scripts">
 <meta content="initial-scale=1.0" name="viewport">
-<title>The Freesia Protocol, Version 1</title>
+<title>The Freesia Protocol, Version 2</title>
 <meta content="Viktor Buzanov" name="author">
 <meta content="
-       This document specifies version 1 of the Freesia protocol, an
+       This document specifies version 2 of the Freesia protocol, an
 end-to-end encrypted messaging protocol built only on symmetric
 cryptography. A Freesia server stores append-only logs of encrypted
 records, called boxes, and never holds a decryption key. Each box is
@@ -1241,7 +1241,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Buzanov</td>
-<td class="center">Expires 21 June 2027</td>
+<td class="center">Expires 3 July 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1254,12 +1254,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-buzanov-freesia-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-18" class="published">18 December 2026</time>
+<time datetime="2026-12-30" class="published">30 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-21">21 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-07-03">3 July 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1269,10 +1269,10 @@ li > p:last-of-type:only-child {
 </dd>
 </dl>
 </div>
-<h1 id="title">The Freesia Protocol, Version 1</h1>
+<h1 id="title">The Freesia Protocol, Version 2</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
-<p id="section-abstract-1">This document specifies version 1 of the Freesia protocol, an
+<p id="section-abstract-1">This document specifies version 2 of the Freesia protocol, an
 end-to-end encrypted messaging protocol built only on symmetric
 cryptography. A Freesia server stores append-only logs of encrypted
 records, called boxes, and never holds a decryption key. Each box is
@@ -1304,7 +1304,7 @@ written so that independently built servers and clients interoperate.<a href="#s
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 21 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 3 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1538,19 +1538,22 @@ written so that independently built servers and clients interoperate.<a href="#s
                 <p id="section-toc.1-1.13.2.1.1"><a href="#section-13.1" class="auto internal xref">13.1</a>.  <a href="#name-messages" class="internal xref">Messages</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.2">
-                <p id="section-toc.1-1.13.2.2.1"><a href="#section-13.2" class="auto internal xref">13.2</a>.  <a href="#name-creating-a-direct-chat" class="internal xref">Creating a Direct Chat</a></p>
+                <p id="section-toc.1-1.13.2.2.1"><a href="#section-13.2" class="auto internal xref">13.2</a>.  <a href="#name-replies-quotes-and-reaction" class="internal xref">Replies, Quotes and Reactions</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.3">
-                <p id="section-toc.1-1.13.2.3.1"><a href="#section-13.3" class="auto internal xref">13.3</a>.  <a href="#name-replacing-a-direct-chat" class="internal xref">Replacing a Direct Chat</a></p>
+                <p id="section-toc.1-1.13.2.3.1"><a href="#section-13.3" class="auto internal xref">13.3</a>.  <a href="#name-creating-a-direct-chat" class="internal xref">Creating a Direct Chat</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.4">
-                <p id="section-toc.1-1.13.2.4.1"><a href="#section-13.4" class="auto internal xref">13.4</a>.  <a href="#name-sending" class="internal xref">Sending</a></p>
+                <p id="section-toc.1-1.13.2.4.1"><a href="#section-13.4" class="auto internal xref">13.4</a>.  <a href="#name-replacing-a-direct-chat" class="internal xref">Replacing a Direct Chat</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.5">
-                <p id="section-toc.1-1.13.2.5.1"><a href="#section-13.5" class="auto internal xref">13.5</a>.  <a href="#name-receiving" class="internal xref">Receiving</a></p>
+                <p id="section-toc.1-1.13.2.5.1"><a href="#section-13.5" class="auto internal xref">13.5</a>.  <a href="#name-sending" class="internal xref">Sending</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.6">
-                <p id="section-toc.1-1.13.2.6.1"><a href="#section-13.6" class="auto internal xref">13.6</a>.  <a href="#name-deleting-a-chat" class="internal xref">Deleting a Chat</a></p>
+                <p id="section-toc.1-1.13.2.6.1"><a href="#section-13.6" class="auto internal xref">13.6</a>.  <a href="#name-receiving" class="internal xref">Receiving</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.7">
+                <p id="section-toc.1-1.13.2.7.1"><a href="#section-13.7" class="auto internal xref">13.7</a>.  <a href="#name-deleting-a-chat" class="internal xref">Deleting a Chat</a></p>
 </li>
             </ul>
 </li>
@@ -1672,22 +1675,25 @@ written so that independently built servers and clients interoperate.<a href="#s
                 <p id="section-toc.1-1.22.2.3.1"><a href="#appendix-A.3" class="auto internal xref">A.3</a>.  <a href="#name-direct-chat-message" class="internal xref">Direct Chat Message</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.4">
-                <p id="section-toc.1-1.22.2.4.1"><a href="#appendix-A.4" class="auto internal xref">A.4</a>.  <a href="#name-file-part-and-placeholder" class="internal xref">File Part and Placeholder</a></p>
+                <p id="section-toc.1-1.22.2.4.1"><a href="#appendix-A.4" class="auto internal xref">A.4</a>.  <a href="#name-reply-quote-and-reaction" class="internal xref">Reply, Quote and Reaction</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.5">
-                <p id="section-toc.1-1.22.2.5.1"><a href="#appendix-A.5" class="auto internal xref">A.5</a>.  <a href="#name-account-blob" class="internal xref">Account Blob</a></p>
+                <p id="section-toc.1-1.22.2.5.1"><a href="#appendix-A.5" class="auto internal xref">A.5</a>.  <a href="#name-file-part-and-placeholder" class="internal xref">File Part and Placeholder</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.6">
-                <p id="section-toc.1-1.22.2.6.1"><a href="#appendix-A.6" class="auto internal xref">A.6</a>.  <a href="#name-group-message-and-authorshi" class="internal xref">Group Message and Authorship Tags</a></p>
+                <p id="section-toc.1-1.22.2.6.1"><a href="#appendix-A.6" class="auto internal xref">A.6</a>.  <a href="#name-account-blob" class="internal xref">Account Blob</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.7">
-                <p id="section-toc.1-1.22.2.7.1"><a href="#appendix-A.7" class="auto internal xref">A.7</a>.  <a href="#name-binary-frame-2" class="internal xref">Binary Frame</a></p>
+                <p id="section-toc.1-1.22.2.7.1"><a href="#appendix-A.7" class="auto internal xref">A.7</a>.  <a href="#name-group-message-and-authorshi" class="internal xref">Group Message and Authorship Tags</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.8">
-                <p id="section-toc.1-1.22.2.8.1"><a href="#appendix-A.8" class="auto internal xref">A.8</a>.  <a href="#name-invite-code" class="internal xref">Invite Code</a></p>
+                <p id="section-toc.1-1.22.2.8.1"><a href="#appendix-A.8" class="auto internal xref">A.8</a>.  <a href="#name-binary-frame-2" class="internal xref">Binary Frame</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.9">
-                <p id="section-toc.1-1.22.2.9.1"><a href="#appendix-A.9" class="auto internal xref">A.9</a>.  <a href="#name-invalid-inputs" class="internal xref">Invalid Inputs</a></p>
+                <p id="section-toc.1-1.22.2.9.1"><a href="#appendix-A.9" class="auto internal xref">A.9</a>.  <a href="#name-invite-code" class="internal xref">Invite Code</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.10">
+                <p id="section-toc.1-1.22.2.10.1"><a href="#appendix-A.10" class="auto internal xref">A.10</a>. <a href="#name-invalid-inputs" class="internal xref">Invalid Inputs</a></p>
 </li>
             </ul>
 </li>
@@ -2151,7 +2157,7 @@ time.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>replaces</code>
 </td>
-              <td class="text-left" rowspan="1" colspan="1">Names a replaced direct chat (<a href="#replacing-chats" class="auto internal xref">Section 13.3</a>)</td>
+              <td class="text-left" rowspan="1" colspan="1">Names a replaced direct chat (<a href="#replacing-chats" class="auto internal xref">Section 13.4</a>)</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
@@ -2377,7 +2383,7 @@ order of their sequence numbers: once a server sends a frame that
 names a sequence number n, as the <code>seq</code> of a <code>rec</code> or an <code>ok</code> or as a
 <code>head</code>, every record of the box with a sequence number up to n is
 readable already or never will be, since a client takes a record it
-did not get for a deleted one (<a href="#receiving" class="auto internal xref">Section 13.5</a>). The server stores the
+did not get for a deleted one (<a href="#receiving" class="auto internal xref">Section 13.6</a>). The server stores the
 record bytes exactly as received and never interprets them.<a href="#section-6-4" class="pilcrow">¶</a></p>
 <p id="section-6-5">Records are deleted only as a prefix: all records with <code>seq</code> up to a
 given number. Deleting records does not change the head. A box can
@@ -2386,7 +2392,7 @@ subscriptions (<a href="#push" class="auto internal xref">Section 10</a>) and it
 valid invite code creates the box again with the same identifier, a
 new generation and a head of 0, so sequence numbers start again at 1.
 The generation lets clients notice that the box they knew is gone
-(<a href="#receiving" class="auto internal xref">Section 13.5</a>).<a href="#section-6-5" class="pilcrow">¶</a></p>
+(<a href="#receiving" class="auto internal xref">Section 13.6</a>).<a href="#section-6-5" class="pilcrow">¶</a></p>
 <p id="section-6-6">A server that restores its data from a backup, or for any other
 reason may have lost records it acknowledged, raises the head of
 every box, before it accepts requests, by 2^32 times the number of
@@ -2570,7 +2576,7 @@ responses arrive.<a href="#section-7.4-2" class="pilcrow">¶</a></p>
 <p id="section-7.4-3">For each box, a server <span class="bcp14">SHOULD</span> send a connection the frames that carry
 a sequence number of that box, <code>rec</code> frames and the <code>ok</code> answers to
 <code>put</code>, in increasing order of <code>seq</code>. A client does not rely on this
-and keeps the records of a box in order itself (<a href="#receiving" class="auto internal xref">Section 13.5</a>).<a href="#section-7.4-3" class="pilcrow">¶</a></p>
+and keeps the records of a box in order itself (<a href="#receiving" class="auto internal xref">Section 13.6</a>).<a href="#section-7.4-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="keepalive">
@@ -2596,7 +2602,7 @@ as lost if no frame arrives within the next 45 seconds.<a href="#section-7.5-1" 
 <p id="section-7.5-2">A client reconnects after a lost connection with increasing delays.
 Starting at 1 second, doubling up to 60 seconds, with random jitter,
 is <span class="bcp14">RECOMMENDED</span>. After reconnecting, the client renews its
-subscriptions with <code>get</code> from its cursors (<a href="#receiving" class="auto internal xref">Section 13.5</a>) and, once
+subscriptions with <code>get</code> from its cursors (<a href="#receiving" class="auto internal xref">Section 13.6</a>) and, once
 their answers have arrived, resends records that were not
 acknowledged. A record that arrives with the same bytes as one the
 client sent and has no <code>ok</code> for was stored: the client takes it as
@@ -2877,7 +2883,7 @@ each box: of several <code>put</code>s with the same <code>expect</code>, at mos
 succeeds. A rate limit
 (<a href="#limits" class="auto internal xref">Section 9.7</a>) can produce <code>limit</code> at any step.<a href="#section-9.1-5" class="pilcrow">¶</a></p>
 <p id="section-9.1-6">A client sends <code>invite</code> only in the steps of this document that create
-a box (<a href="#create-account" class="auto internal xref">Section 11.2</a>, <a href="#change-master" class="auto internal xref">Section 11.5</a>, <a href="#create-chat" class="auto internal xref">Section 13.2</a>,
+a box (<a href="#create-account" class="auto internal xref">Section 11.2</a>, <a href="#change-master" class="auto internal xref">Section 11.5</a>, <a href="#create-chat" class="auto internal xref">Section 13.3</a>,
 <a href="#files-box" class="auto internal xref">Section 14.2</a>, <a href="#create-group" class="auto internal xref">Section 15.1</a>). After a <code>notfound</code> for a box it did
 not mean to create, it does not try again with <code>invite</code>: the box was
 deleted.<a href="#section-9.1-6" class="pilcrow">¶</a></p>
@@ -3441,7 +3447,7 @@ existed at that time. <code>gen</code> is the generation of the box
 member <code>retry</code>: the number of milliseconds after which the client may
 send the request again. Without <code>retry</code>, <code>limit</code> means that a quota or
 a server limit is reached, which waiting alone does not solve: for
-<code>put</code>, the quota of the box's invite code is used up (<a href="#sending" class="auto internal xref">Section 13.4</a>);
+<code>put</code>, the quota of the box's invite code is used up (<a href="#sending" class="auto internal xref">Section 13.5</a>);
 for <code>get</code> with <code>live</code>, the connection has as many subscriptions as the
 server allows, and the client follows the remaining boxes over another
 connection; for <code>push</code>, the box has as many push endpoints as the
@@ -3593,7 +3599,7 @@ to an endpoint before sending the next one, which then covers every
 record stored meanwhile in the boxes the endpoint is subscribed to. A
 server <span class="bcp14">MAY</span> drop push messages when too many are waiting to be sent: a
 client that misses one learns of the new records when it next
-connects (<a href="#receiving" class="auto internal xref">Section 13.5</a>).<a href="#section-10.2-5" class="pilcrow">¶</a></p>
+connects (<a href="#receiving" class="auto internal xref">Section 13.6</a>).<a href="#section-10.2-5" class="pilcrow">¶</a></p>
 <p id="section-10.2-6">The endpoint is a URL supplied by a client, so a server makes
 requests on a client's behalf. A server <span class="bcp14">MUST</span> accept only <code>https</code>
 endpoints and <span class="bcp14">MUST NOT</span> follow redirects from push services. It <span class="bcp14">SHOULD</span>
@@ -3826,7 +3832,7 @@ it current.<a href="#section-11-1" class="pilcrow">¶</a></p>
               <td class="text-left" rowspan="1" colspan="1">boolean</td>
               <td class="text-left" rowspan="1" colspan="1">no</td>
               <td class="text-left" rowspan="1" colspan="1">
-                <code>true</code> once the user has left the group or hidden the direct chat (<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>)</td>
+                <code>true</code> once the user has left the group or hidden the direct chat (<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>)</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
@@ -3834,7 +3840,7 @@ it current.<a href="#section-11-1" class="pilcrow">¶</a></p>
 </td>
               <td class="text-left" rowspan="1" colspan="1">binary, 32 bytes</td>
               <td class="text-left" rowspan="1" colspan="1">no</td>
-              <td class="text-left" rowspan="1" colspan="1">In a direct chat: <code>derive(S, "replaces")</code> for the secret <code>S</code> of the direct chat it replaces (<a href="#replacing-chats" class="auto internal xref">Section 13.3</a>)</td>
+              <td class="text-left" rowspan="1" colspan="1">In a direct chat: <code>derive(S, "replaces")</code> for the secret <code>S</code> of the direct chat it replaces (<a href="#replacing-chats" class="auto internal xref">Section 13.4</a>)</td>
             </tr>
           </tbody>
         </table>
@@ -3848,7 +3854,7 @@ key text is only as safe as the channel that carried it.<a href="#section-11.1-4
 <p id="section-11.1-5">A client sets <code>gen</code> when it adds the entry, to the generation in the
 <code>ok</code> or <code>end</code> it received for the chat's messages box. Every device
 of the user compares the generation it receives for that box with
-<code>gen</code> (<a href="#receiving" class="auto internal xref">Section 13.5</a>), so that a box created again by someone else is
+<code>gen</code> (<a href="#receiving" class="auto internal xref">Section 13.6</a>), so that a box created again by someone else is
 seen as deleted also by a device that never saw the original.<a href="#section-11.1-5" class="pilcrow">¶</a></p>
 <p id="section-11.1-6">The server of the account is the server in the account key
 (<a href="#keys" class="auto internal xref">Section 12</a>); the blob does not repeat it. <code>invite</code> is the code the
@@ -3927,7 +3933,7 @@ master secret: the client reads the account box and continues.<a href="#section-
 </li>
           <li id="section-11.3-1.3">
             <p id="section-11.3-1.3.1">It takes the current blob (<a href="#blob" class="auto internal xref">Section 11.1</a>), reads every chat it lists
-that is not marked <code>left</code>, and loads their history (<a href="#receiving" class="auto internal xref">Section 13.5</a>).<a href="#section-11.3-1.3.1" class="pilcrow">¶</a></p>
+that is not marked <code>left</code>, and loads their history (<a href="#receiving" class="auto internal xref">Section 13.6</a>).<a href="#section-11.3-1.3.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
 <p id="section-11.3-2">A chat whose server no longer answers stays in the blob; the device
@@ -3968,7 +3974,7 @@ box holds a blob with <code>moved</code>, it stops (<a href="#change-master" cla
         </ol>
 <p id="section-11.4-3">A change that would make the record longer than <code>max_record</code> cannot
 be stored, and the client tells the user. Entries are never removed
-(<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>); at a few hundred bytes each, a blob holds
+(<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>); at a few hundred bytes each, a blob holds
 thousands of them.<a href="#section-11.4-3" class="pilcrow">¶</a></p>
 <p id="section-11.4-4">Changes are reapplied, not merged as whole lists, so that a chat
 marked <code>left</code> on one device does not come back from another.<a href="#section-11.4-4" class="pilcrow">¶</a></p>
@@ -4036,7 +4042,7 @@ the blob leaks with the master secret: whoever holds it can create
 boxes that count against its quota (<a href="#not-protected" class="auto internal xref">Section 18.2</a>). The secrets
 of every chat in the blob leak too, and the holder of the old master
 secret may have changed the blob itself (<a href="#not-protected" class="auto internal xref">Section 18.2</a>), so the
-user replaces every direct chat in the blob (<a href="#replacing-chats" class="auto internal xref">Section 13.3</a>), or
+user replaces every direct chat in the blob (<a href="#replacing-chats" class="auto internal xref">Section 13.4</a>), or
 hides one the user does not want to replace, deleted chats included,
 so that its secret no longer confirms the contact to the user
 (<a href="#whom-to-tag" class="auto internal xref">Section 15.3.1</a>), and
@@ -4052,7 +4058,7 @@ box with it, in the same steps.<a href="#section-11.5-5" class="pilcrow">¶</a><
 <p id="section-11.5-6">A device other than the one changing the master secret that gets
 <code>notfound</code> or <code>gone</code> for the account box, finds a blob with <code>moved</code>
 in it, or sees the box's generation change
-(<a href="#receiving" class="auto internal xref">Section 13.5</a>), stops using the account: the box was closed or
+(<a href="#receiving" class="auto internal xref">Section 13.6</a>), stops using the account: the box was closed or
 deleted, for example after the master secret was changed on another
 device. It tells the user and asks for the current account
 key. A device keeps each
@@ -4175,7 +4181,7 @@ pKissLS4vMDEyMzQ1Njc4OTo7PD0-Pw"}
             <td class="text-left" rowspan="1" colspan="1">binary, 32 bytes</td>
             <td class="text-left" rowspan="1" colspan="1">no</td>
             <td class="text-left" rowspan="1" colspan="1">
-              <code>chat</code> only: <code>derive(S, "replaces")</code> for the secret <code>S</code> of the direct chat this one replaces (<a href="#replacing-chats" class="auto internal xref">Section 13.3</a>)</td>
+              <code>chat</code> only: <code>derive(S, "replaces")</code> for the secret <code>S</code> of the direct chat this one replaces (<a href="#replacing-chats" class="auto internal xref">Section 13.4</a>)</td>
           </tr>
         </tbody>
       </table>
@@ -4321,6 +4327,33 @@ devices of one user write with the same <code>from</code>.<a href="#section-13.1
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
+                <code>reply</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>text</code> (string), <code>original</code> (<a href="#replies" class="auto internal xref">Section 13.2</a>)</td>
+              <td class="text-left" rowspan="1" colspan="1">direct chats, groups</td>
+              <td class="text-left" rowspan="1" colspan="1">An answer to an earlier message</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>quote</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>text</code> (string), <code>original</code>, <code>fragment</code> (string) (<a href="#replies" class="auto internal xref">Section 13.2</a>)</td>
+              <td class="text-left" rowspan="1" colspan="1">direct chats, groups</td>
+              <td class="text-left" rowspan="1" colspan="1">An answer to a part of an earlier message</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>reaction</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>text</code> (string), <code>on</code> (boolean), <code>original</code> (<a href="#replies" class="auto internal xref">Section 13.2</a>)</td>
+              <td class="text-left" rowspan="1" colspan="1">direct chats, groups</td>
+              <td class="text-left" rowspan="1" colspan="1">An emoji put on an earlier message, or taken back</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
                 <code>invite</code>
 </td>
               <td class="text-left" rowspan="1" colspan="1">
@@ -4364,7 +4397,7 @@ its tags are checked (<a href="#checking-tags" class="auto internal xref">Sectio
 type is handled as described in <a href="#reader-rules" class="auto internal xref">Section 16.4</a>. Such a message of a
 known type that is otherwise invalid (<a href="#json" class="auto internal xref">Section 5</a>), or of a type not
 allowed in that kind of chat, is not shown and changes no name,
-member list or title. A record whose plaintext is not a message with
+member list, title or reaction. A record whose plaintext is not a message with
 valid common members is discarded.<a href="#section-13.1-6" class="pilcrow">¶</a></p>
 <p id="section-13.1-7">Messages are ordered by the <code>seq</code> of their records. <code>ts</code> is shown to
 the user but does not order messages. A message whose <code>id</code> equals
@@ -4379,82 +4412,240 @@ a direct chat <span class="bcp14">MUST</span> warn the user that someone else kn
 secret.<a href="#section-13.1-8" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="create-chat">
+<div id="replies">
 <section id="section-13.2">
-        <h3 id="name-creating-a-direct-chat">
-<a href="#section-13.2" class="section-number selfRef">13.2. </a><a href="#name-creating-a-direct-chat" class="section-name selfRef">Creating a Direct Chat</a>
+        <h3 id="name-replies-quotes-and-reaction">
+<a href="#section-13.2" class="section-number selfRef">13.2. </a><a href="#name-replies-quotes-and-reaction" class="section-name selfRef">Replies, Quotes and Reactions</a>
         </h3>
-<p id="section-13.2-1">The user who creates the chat, A:<a href="#section-13.2-1" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-13.2-2">
-<li id="section-13.2-2.1">
-            <p id="section-13.2-2.1.1">generates the chat secret, <code>random(32)</code>, and <code>me</code>, <code>random(16)</code>;<a href="#section-13.2-2.1.1" class="pilcrow">¶</a></p>
+<p id="section-13.2-1">A <code>reply</code>, a <code>quote</code> and a <code>reaction</code> refer to an earlier message of
+the same chat, the original, by carrying a copy of what a reader sees
+of it. They name no message <code>id</code>, so each of them can be shown without
+the original. The copy is the member <code>original</code>, an object:<a href="#section-13.2-1" class="pilcrow">¶</a></p>
+<span id="name-members-of-original"></span><table class="center" id="table-16">
+          <caption>
+<a href="#table-16" class="selfRef">Table 16</a>:
+<a href="#name-members-of-original" class="selfRef">Members of original</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Member</th>
+              <th class="text-left" rowspan="1" colspan="1">Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Required</th>
+              <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>from</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">binary, 16 bytes</td>
+              <td class="text-left" rowspan="1" colspan="1">yes</td>
+              <td class="text-left" rowspan="1" colspan="1">The original's <code>from</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>ts</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">integer</td>
+              <td class="text-left" rowspan="1" colspan="1">yes</td>
+              <td class="text-left" rowspan="1" colspan="1">The original's <code>ts</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>text</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">string</td>
+              <td class="text-left" rowspan="1" colspan="1">see below</td>
+              <td class="text-left" rowspan="1" colspan="1">The original's <code>text</code>, whole</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>name</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">string</td>
+              <td class="text-left" rowspan="1" colspan="1">see below</td>
+              <td class="text-left" rowspan="1" colspan="1">The original's <code>name</code>, if it is a <code>file</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>size</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">integer</td>
+              <td class="text-left" rowspan="1" colspan="1">see below</td>
+              <td class="text-left" rowspan="1" colspan="1">The original's <code>size</code>, if it is a <code>file</code>
+</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-13.2-3">The original is a <code>text</code>, <code>file</code>, <code>reply</code> or <code>quote</code>, never a message
+of another type. For a <code>file</code>, <code>original</code> holds <code>name</code> and <code>size</code> and
+no <code>text</code>; for the other types it holds <code>text</code> and neither <code>name</code> nor
+<code>size</code>. An <code>original</code> with any other combination of these three
+members is invalid, and so is the message that carries it. The
+<code>original</code> and the <code>fragment</code> of a <code>reply</code> or <code>quote</code> that is itself
+answered are not copied, so copies never nest. A copy is never
+shortened: a message too long to be copied into a record cannot be
+answered or reacted to.<a href="#section-13.2-3" class="pilcrow">¶</a></p>
+<p id="section-13.2-4">A reader names the author of the original with its own title or name
+for the member with that <code>from</code>; the writer's title for a contact is
+never copied. The name says whom the writer means: the copy has no
+authorship tags of its own and is not shown as confirmed.<a href="#section-13.2-4" class="pilcrow">¶</a></p>
+<span id="name-a-reply"></span><figure id="figure-15">
+          <div class="lang-json sourcecode" id="section-13.2-5.1">
+<pre>
+{"id":"kJGSk5SVlpeYmZqbnJ2enw","ts":1764750060000,
+ "from":"0NHS09TV1tfY2drb3N3e3w","type":"reply",
+ "text":"Hi! Dinner at 7. Shall I buy bread?",
+ "original":{"from":"ICEiIyQlJicoKSorLC0uLw",
+             "ts":1764750000000,"text":"Hello"}}
+</pre>
+</div>
+<figcaption><a href="#figure-15" class="selfRef">Figure 15</a>:
+<a href="#name-a-reply" class="selfRef">A reply</a>
+          </figcaption></figure>
+<p id="section-13.2-6">A <code>quote</code> answers a part of the original's text. Its <code>original</code> holds
+the whole <code>text</code>, as in a <code>reply</code>, and <code>fragment</code> the chosen part. A
+<code>quote</code> is invalid if <code>original</code> holds no <code>text</code>, or if <code>fragment</code> is
+empty or does not occur in that <code>text</code>. If it occurs more than once,
+the first occurrence is meant.<a href="#section-13.2-6" class="pilcrow">¶</a></p>
+<span id="name-a-quote"></span><figure id="figure-16">
+          <div class="lang-json sourcecode" id="section-13.2-7.1">
+<pre>
+{"id":"oKGio6SlpqeoqaqrrK2urw","ts":1764750120000,
+ "from":"ICEiIyQlJicoKSorLC0uLw","type":"quote",
+ "text":"Yes, please",
+ "original":{"from":"0NHS09TV1tfY2drb3N3e3w",
+             "ts":1764750060000,
+             "text":"Hi! Dinner at 7. Shall I buy bread?"},
+ "fragment":"Shall I buy bread?"}
+</pre>
+</div>
+<figcaption><a href="#figure-16" class="selfRef">Figure 16</a>:
+<a href="#name-a-quote" class="selfRef">A quote</a>
+          </figcaption></figure>
+<p id="section-13.2-8">A <code>reaction</code> puts the emoji in <code>text</code> on the original if <code>on</code> is
+<code>true</code>, and takes it back if <code>on</code> is <code>false</code>. <code>text</code> is 1 to 64 bytes
+long in UTF-8. A writer puts exactly one emoji in it, in the
+fully-qualified form defined in Unicode Technical Standard #51
+<span>[<a href="#UTS51" class="cite xref">UTS51</a>]</span>. A reader accepts any <code>text</code> of a valid length, since it
+may not know the newest emoji. A writer sets <code>quiet</code> to <code>true</code> in
+every <code>reaction</code>, so that clients of version 1 do not show it.<a href="#section-13.2-8" class="pilcrow">¶</a></p>
+<span id="name-a-reaction"></span><figure id="figure-17">
+          <div class="lang-json sourcecode" id="section-13.2-9.1">
+<pre>
+{"id":"sLGys7S1tre4ubq7vL2-vw","ts":1764750180000,
+ "from":"0NHS09TV1tfY2drb3N3e3w","type":"reaction","quiet":true,
+ "text":"👍","on":true,
+ "original":{"from":"ICEiIyQlJicoKSorLC0uLw",
+             "ts":1764750120000,"text":"Yes, please"}}
+</pre>
+</div>
+<figcaption><a href="#figure-17" class="selfRef">Figure 17</a>:
+<a href="#name-a-reaction" class="selfRef">A reaction</a>
+          </figcaption></figure>
+<p id="section-13.2-10">Reactions with the same <code>from</code>, the same <code>text</code> and the same
+<code>original</code> replace each other: the latest by <code>seq</code> tells whether that
+sender's emoji is on the original. Two <code>original</code> objects are the same
+if all the members defined here are equal. One sender can have several
+different emoji on one message.<a href="#section-13.2-10" class="pilcrow">¶</a></p>
+<p id="section-13.2-11">In a group, a reaction that is a forgery, or whose sender is contested
+(rules 1 and 4 of <a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>), changes nothing. An emoji put by
+a reaction whose author is not confirmed is marked like any other such
+message.<a href="#section-13.2-11" class="pilcrow">¶</a></p>
+<p id="section-13.2-12">A message of these three types that refers to a message still in the
+client's send queue (<a href="#sending" class="auto internal xref">Section 13.5</a>), and a reaction that replaces one
+still in the queue, is sent only after that one has been stored.<a href="#section-13.2-12" class="pilcrow">¶</a></p>
+<p id="section-13.2-13">To find the original itself, for example to count the reactions on it
+or to lead the user to it, a client looks among the earlier messages
+of the chat, those with a lower <code>seq</code>, for one of the four types above
+that <code>original</code> describes: <code>from</code>, <code>ts</code> and either <code>text</code> or both
+<code>name</code> and <code>size</code> are equal. If there are several, it takes the one
+with the lowest <code>seq</code>, since a copy stored by someone else can only
+come later. There may be none, since old records can be
+deleted or the copy can be untrue (<a href="#not-protected" class="auto internal xref">Section 18.2</a>); the message is
+valid all the same.<a href="#section-13.2-13" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="create-chat">
+<section id="section-13.3">
+        <h3 id="name-creating-a-direct-chat">
+<a href="#section-13.3" class="section-number selfRef">13.3. </a><a href="#name-creating-a-direct-chat" class="section-name selfRef">Creating a Direct Chat</a>
+        </h3>
+<p id="section-13.3-1">The user who creates the chat, A:<a href="#section-13.3-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-13.3-2">
+<li id="section-13.3-2.1">
+            <p id="section-13.3-2.1.1">generates the chat secret, <code>random(32)</code>, and <code>me</code>, <code>random(16)</code>;<a href="#section-13.3-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.2-2.2">
-            <p id="section-13.2-2.2.1">writes a <code>hello</code> with its <code>name</code> to the messages box, with <code>put</code>
-and <code>invite</code> set to the code from its blob;<a href="#section-13.2-2.2.1" class="pilcrow">¶</a></p>
+          <li id="section-13.3-2.2">
+            <p id="section-13.3-2.2.1">writes a <code>hello</code> with its <code>name</code> to the messages box, with <code>put</code>
+and <code>invite</code> set to the code from its blob;<a href="#section-13.3-2.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.2-2.3">
-            <p id="section-13.2-2.3.1">writes a placeholder record (<a href="#files-box" class="auto internal xref">Section 14.2</a>) to the files box, with
-<code>put</code> and the same <code>invite</code>;<a href="#section-13.2-2.3.1" class="pilcrow">¶</a></p>
+          <li id="section-13.3-2.3">
+            <p id="section-13.3-2.3.1">writes a placeholder record (<a href="#files-box" class="auto internal xref">Section 14.2</a>) to the files box, with
+<code>put</code> and the same <code>invite</code>;<a href="#section-13.3-2.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.2-2.4">
-            <p id="section-13.2-2.4.1">adds a chat entry with <code>kind</code> <code>direct</code> to its blob;<a href="#section-13.2-2.4.1" class="pilcrow">¶</a></p>
+          <li id="section-13.3-2.4">
+            <p id="section-13.3-2.4.1">adds a chat entry with <code>kind</code> <code>direct</code> to its blob;<a href="#section-13.3-2.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.2-2.5">
-            <p id="section-13.2-2.5.1">gives the key (<a href="#keys" class="auto internal xref">Section 12</a>) with <code>kind</code> <code>chat</code> to the other person,
+          <li id="section-13.3-2.5">
+            <p id="section-13.3-2.5.1">gives the key (<a href="#keys" class="auto internal xref">Section 12</a>) with <code>kind</code> <code>chat</code> to the other person,
 B: as a QR code in person, or as key text through a channel both
-trust.<a href="#section-13.2-2.5.1" class="pilcrow">¶</a></p>
+trust.<a href="#section-13.3-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-13.2-3">Both boxes are created on A's account server and count against A's
+<p id="section-13.3-3">Both boxes are created on A's account server and count against A's
 invite code. A gives out the key only once both boxes exist. If a
 <code>put</code> in step 2 or 3 is refused with <code>limit</code> or <code>invite</code>, the client
 tells the user and tries again later, as for a queued message
-(<a href="#sending" class="auto internal xref">Section 13.4</a>), unless the user cancels; it then deletes the boxes it
-created.<a href="#section-13.2-3" class="pilcrow">¶</a></p>
-<p id="section-13.2-4">B, on receiving the key:<a href="#section-13.2-4" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-13.2-5">
-<li id="section-13.2-5.1">
-            <p id="section-13.2-5.1.1">reads the messages box and learns A's name from A's <code>hello</code>;<a href="#section-13.2-5.1.1" class="pilcrow">¶</a></p>
+(<a href="#sending" class="auto internal xref">Section 13.5</a>), unless the user cancels; it then deletes the boxes it
+created.<a href="#section-13.3-3" class="pilcrow">¶</a></p>
+<p id="section-13.3-4">B, on receiving the key:<a href="#section-13.3-4" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-13.3-5">
+<li id="section-13.3-5.1">
+            <p id="section-13.3-5.1.1">reads the messages box and learns A's name from A's <code>hello</code>;<a href="#section-13.3-5.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.2-5.2">
-            <p id="section-13.2-5.2.1">generates its own <code>me</code> and adds a chat entry with <code>kind</code> <code>direct</code>
+          <li id="section-13.3-5.2">
+            <p id="section-13.3-5.2.1">generates its own <code>me</code> and adds a chat entry with <code>kind</code> <code>direct</code>
 to its blob (<a href="#update-blob" class="auto internal xref">Section 11.4</a>), with <code>via</code> set to how it received
 the key; if the blob already lists the chat, B uses that entry and
-its <code>me</code>;<a href="#section-13.2-5.2.1" class="pilcrow">¶</a></p>
+its <code>me</code>;<a href="#section-13.3-5.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.2-5.3">
-            <p id="section-13.2-5.3.1">writes its own <code>hello</code>; it needs no invite code, since the boxes
-exist.<a href="#section-13.2-5.3.1" class="pilcrow">¶</a></p>
+          <li id="section-13.3-5.3">
+            <p id="section-13.3-5.3.1">writes its own <code>hello</code>; it needs no invite code, since the boxes
+exist.<a href="#section-13.3-5.3.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-13.2-6">If no other participant writes a <code>hello</code>, A <span class="bcp14">MAY</span> delete both boxes
-after telling the user.<a href="#section-13.2-6" class="pilcrow">¶</a></p>
-<p id="section-13.2-7">A client that is interrupted during these steps finishes them later.
+<p id="section-13.3-6">If no other participant writes a <code>hello</code>, A <span class="bcp14">MAY</span> delete both boxes
+after telling the user.<a href="#section-13.3-6" class="pilcrow">¶</a></p>
+<p id="section-13.3-7">A client that is interrupted during these steps finishes them later.
 It keeps what it generated until the chat entry is in its blob, and
 a client that finds no <code>hello</code> with its own <code>me</code> in a direct chat its
-blob lists and does not mark <code>left</code> writes one.<a href="#section-13.2-7" class="pilcrow">¶</a></p>
+blob lists and does not mark <code>left</code> writes one.<a href="#section-13.3-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="replacing-chats">
-<section id="section-13.3">
+<section id="section-13.4">
         <h3 id="name-replacing-a-direct-chat">
-<a href="#section-13.3" class="section-number selfRef">13.3. </a><a href="#name-replacing-a-direct-chat" class="section-name selfRef">Replacing a Direct Chat</a>
+<a href="#section-13.4" class="section-number selfRef">13.4. </a><a href="#name-replacing-a-direct-chat" class="section-name selfRef">Replacing a Direct Chat</a>
         </h3>
-<p id="section-13.3-1">A direct chat whose secret may have leaked is replaced by a new one.
-Either participant:<a href="#section-13.3-1" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-13.3-2">
-<li id="section-13.3-2.1">
-            <p id="section-13.3-2.1.1">creates a new direct chat (<a href="#create-chat" class="auto internal xref">Section 13.2</a>), with <code>replaces</code> set to
+<p id="section-13.4-1">A direct chat whose secret may have leaked is replaced by a new one.
+Either participant:<a href="#section-13.4-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-13.4-2">
+<li id="section-13.4-2.1">
+            <p id="section-13.4-2.1.1">creates a new direct chat (<a href="#create-chat" class="auto internal xref">Section 13.3</a>), with <code>replaces</code> set to
 <code>derive(S, "replaces")</code> for the old chat's secret <code>S</code>, in its chat
-entry and in the key it gives to the other participant;<a href="#section-13.3-2.1.1" class="pilcrow">¶</a></p>
+entry and in the key it gives to the other participant;<a href="#section-13.4-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.3-2.2">
-            <p id="section-13.3-2.2.1"><span class="bcp14">SHOULD</span> delete the old chat (<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>) once the other
-participant has written a <code>hello</code> in the new one.<a href="#section-13.3-2.2.1" class="pilcrow">¶</a></p>
+          <li id="section-13.4-2.2">
+            <p id="section-13.4-2.2.1"><span class="bcp14">SHOULD</span> delete the old chat (<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>) once the other
+participant has written a <code>hello</code> in the new one.<a href="#section-13.4-2.2.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-13.3-3">A client given a key whose <code>replaces</code> names a direct chat in its blob
+<p id="section-13.4-3">A client given a key whose <code>replaces</code> names a direct chat in its blob
 shows the user which chat the new one replaces and, if the user
 accepts, joins the new chat with <code>replaces</code> set in its own entry. Only
 someone who knows the old secret can compute this value; the server,
@@ -4462,8 +4653,8 @@ which sees box identifiers, cannot. After a leak the attacker can
 compute it too, so the client takes nothing from the old chat, such
 as its title, without the user, and treats the key like any new key, which
 is only as safe as the channel that carried it. A <code>replaces</code> that names
-no direct chat in the blob is ignored.<a href="#section-13.3-3" class="pilcrow">¶</a></p>
-<p id="section-13.3-4">A direct chat whose secret gives the <code>replaces</code> value of another
+no direct chat in the blob is ignored.<a href="#section-13.4-3" class="pilcrow">¶</a></p>
+<p id="section-13.4-4">A direct chat whose secret gives the <code>replaces</code> value of another
 entry in the same blob is replaced. It stays
 readable until it is deleted, but it is no longer a contact
 (<a href="#whom-to-tag" class="auto internal xref">Section 15.3.1</a>): tags made with a secret that may have leaked
@@ -4471,58 +4662,58 @@ prove nothing. Until the other participant accepts the new chat, its
 client still counts the old one as a contact: in shared groups it
 shows the messages of the participant who replaced the chat as not
 confirmed and takes no <code>hello</code> or <code>leave</code> of theirs into account
-(<a href="#members" class="auto internal xref">Section 15.5</a>).<a href="#section-13.3-4" class="pilcrow">¶</a></p>
+(<a href="#members" class="auto internal xref">Section 15.5</a>).<a href="#section-13.4-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sending">
-<section id="section-13.4">
+<section id="section-13.5">
         <h3 id="name-sending">
-<a href="#section-13.4" class="section-number selfRef">13.4. </a><a href="#name-sending" class="section-name selfRef">Sending</a>
+<a href="#section-13.5" class="section-number selfRef">13.5. </a><a href="#name-sending" class="section-name selfRef">Sending</a>
         </h3>
-<ol start="1" type="1" class="normal type-1" id="section-13.4-1">
-<li id="section-13.4-1.1">
-            <p id="section-13.4-1.1.1">The client builds the message, seals it into a record for the
-messages box and keeps the record in a local send queue.<a href="#section-13.4-1.1.1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-13.5-1">
+<li id="section-13.5-1.1">
+            <p id="section-13.5-1.1.1">The client builds the message, seals it into a record for the
+messages box and keeps the record in a local send queue.<a href="#section-13.5-1.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.4-1.2">
-            <p id="section-13.4-1.2.1">It sends the record with <code>put</code>. When the <code>ok</code> arrives, the message
-has the <code>seq</code> from <code>ok</code> and leaves the queue.<a href="#section-13.4-1.2.1" class="pilcrow">¶</a></p>
+          <li id="section-13.5-1.2">
+            <p id="section-13.5-1.2.1">It sends the record with <code>put</code>. When the <code>ok</code> arrives, the message
+has the <code>seq</code> from <code>ok</code> and leaves the queue.<a href="#section-13.5-1.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-13.4-1.3">
-            <p id="section-13.4-1.3.1">If the connection is lost before the <code>ok</code>, the client sends the
+          <li id="section-13.5-1.3">
+            <p id="section-13.5-1.3.1">If the connection is lost before the <code>ok</code>, the client sends the
 same record again after reconnecting. Receivers discard the
-duplicate by <code>id</code>.<a href="#section-13.4-1.3.1" class="pilcrow">¶</a></p>
+duplicate by <code>id</code>.<a href="#section-13.5-1.3.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-13.4-2">When <code>put</code> fails, the client acts on the error code (<a href="#errors" class="auto internal xref">Section 9.6.5</a>):<a href="#section-13.4-2" class="pilcrow">¶</a></p>
+<p id="section-13.5-2">When <code>put</code> fails, the client acts on the error code (<a href="#errors" class="auto internal xref">Section 9.6.5</a>):<a href="#section-13.5-2" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-13.4-3.1">
-            <p id="section-13.4-3.1.1"><code>limit</code> with <code>retry</code>: it sends the record again after that time;<a href="#section-13.4-3.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-13.5-3.1">
+            <p id="section-13.5-3.1.1"><code>limit</code> with <code>retry</code>: it sends the record again after that time;<a href="#section-13.5-3.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.4-3.2">
-            <p id="section-13.4-3.2.1"><code>limit</code> without <code>retry</code>, or <code>invite</code>: the quota of the chat's
+          <li class="normal" id="section-13.5-3.2">
+            <p id="section-13.5-3.2.1"><code>limit</code> without <code>retry</code>, or <code>invite</code>: the quota of the chat's
 creator is used up or its invite code is disabled; the client keeps
 the record queued, tells the user, and tries again later, after
-reconnecting and otherwise once an hour;<a href="#section-13.4-3.2.1" class="pilcrow">¶</a></p>
+reconnecting and otherwise once an hour;<a href="#section-13.5-3.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.4-3.3">
-            <p id="section-13.4-3.3.1"><code>notfound</code> for the messages box: the chat was deleted
-(<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>); the record is dropped. For the files box, see
-<a href="#files-box" class="auto internal xref">Section 14.2</a>;<a href="#section-13.4-3.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-13.5-3.3">
+            <p id="section-13.5-3.3.1"><code>notfound</code> for the messages box: the chat was deleted
+(<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>); the record is dropped. For the files box, see
+<a href="#files-box" class="auto internal xref">Section 14.2</a>;<a href="#section-13.5-3.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.4-3.4">
-            <p id="section-13.4-3.4.1"><code>bad</code>, <code>denied</code> or <code>toolarge</code>: the record can never be stored; the
-client drops it and reports an error to the user.<a href="#section-13.4-3.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-13.5-3.4">
+            <p id="section-13.5-3.4.1"><code>bad</code>, <code>denied</code> or <code>toolarge</code>: the record can never be stored; the
+client drops it and reports an error to the user.<a href="#section-13.5-3.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
 </div>
 <div id="receiving">
-<section id="section-13.5">
+<section id="section-13.6">
         <h3 id="name-receiving">
-<a href="#section-13.5" class="section-number selfRef">13.5. </a><a href="#name-receiving" class="section-name selfRef">Receiving</a>
+<a href="#section-13.6" class="section-number selfRef">13.6. </a><a href="#name-receiving" class="section-name selfRef">Receiving</a>
         </h3>
-<p id="section-13.5-1">For every box it follows, a client keeps a cursor, a sequence number
+<p id="section-13.6-1">For every box it follows, a client keeps a cursor, a sequence number
 up to which it has received every record of the box that still
 exists, and the box's generation (<a href="#boxes" class="auto internal xref">Section 6</a>): for a messages box the
 <code>gen</code> of its chat entry (<a href="#blob" class="auto internal xref">Section 11.1</a>), for the account box the
@@ -4532,65 +4723,65 @@ generation of a files box is compared only within one upload
 (<a href="#sending-files" class="auto internal xref">Section 14.3</a>). On connecting, it sends <code>get</code>
 with <code>after</code> set to the cursor and <code>live</code> true for the account box
 and the messages box of every chat its blob does not mark <code>left</code>, and
-reads until <code>end.more</code> is false.<a href="#section-13.5-1" class="pilcrow">¶</a></p>
-<p id="section-13.5-2">The client processes the records of a box in increasing order of
+reads until <code>end.more</code> is false.<a href="#section-13.6-1" class="pilcrow">¶</a></p>
+<p id="section-13.6-2">The client processes the records of a box in increasing order of
 <code>seq</code>: removing duplicates, finding the latest <code>hello</code> and checking
 authorship in groups (<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>) depend on that order. The
 cursor never decreases. A client processes the records of a <code>get</code>
 response only once the response's <code>end</code> has arrived and carries the
 generation the client keeps, or, for a box whose generation it does
-not know yet, takes the generation from that <code>end</code>.<a href="#section-13.5-2" class="pilcrow">¶</a></p>
+not know yet, takes the generation from that <code>end</code>.<a href="#section-13.6-2" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-13.5-3.1">
-            <p id="section-13.5-3.1.1">A record from a <code>get</code> response whose <code>seq</code> is greater than the
-cursor is processed, and its <code>seq</code> becomes the cursor.<a href="#section-13.5-3.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-13.6-3.1">
+            <p id="section-13.6-3.1.1">A record from a <code>get</code> response whose <code>seq</code> is greater than the
+cursor is processed, and its <code>seq</code> becomes the cursor.<a href="#section-13.6-3.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.5-3.2">
-            <p id="section-13.5-3.2.1">A record delivered through a subscription, or the client's own
+          <li class="normal" id="section-13.6-3.2">
+            <p id="section-13.6-3.2.1">A record delivered through a subscription, or the client's own
 record when the <code>ok</code> to its <code>put</code> arrives, is processed in the same
-way if its <code>seq</code> is the cursor plus 1.<a href="#section-13.5-3.2.1" class="pilcrow">¶</a></p>
+way if its <code>seq</code> is the cursor plus 1.<a href="#section-13.6-3.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.5-3.3">
-            <p id="section-13.5-3.3.1">If its <code>seq</code> is greater than the cursor plus 1, there is a gap: the
+          <li class="normal" id="section-13.6-3.3">
+            <p id="section-13.6-3.3.1">If its <code>seq</code> is greater than the cursor plus 1, there is a gap: the
 client keeps the record aside, reads the missing records with <code>get</code>
 and <code>after</code> set to the cursor, continuing until it reaches the
 record kept aside or <code>end.more</code> is false, and processes them first.
 Records below the kept one that none of these answers held were
-deleted.<a href="#section-13.5-3.3.1" class="pilcrow">¶</a></p>
+deleted.<a href="#section-13.6-3.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.5-3.4">
-            <p id="section-13.5-3.4.1">A record whose <code>seq</code> is not greater than the cursor was already
-received and is ignored.<a href="#section-13.5-3.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-13.6-3.4">
+            <p id="section-13.6-3.4.1">A record whose <code>seq</code> is not greater than the cursor was already
+received and is ignored.<a href="#section-13.6-3.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.5-3.5">
-            <p id="section-13.5-3.5.1">An <code>end</code> with <code>more</code> false raises the cursor to its <code>head</code> if that
+          <li class="normal" id="section-13.6-3.5">
+            <p id="section-13.6-3.5.1">An <code>end</code> with <code>more</code> false raises the cursor to its <code>head</code> if that
 is higher: every record up to the head was in the response or no
-longer exists.<a href="#section-13.5-3.5.1" class="pilcrow">¶</a></p>
+longer exists.<a href="#section-13.6-3.5.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.5-3.6">
-            <p id="section-13.5-3.6.1">An <code>end</code> or <code>ok</code> with a generation other than the one the client
+          <li class="normal" id="section-13.6-3.6">
+            <p id="section-13.6-3.6.1">An <code>end</code> or <code>ok</code> with a generation other than the one the client
 keeps means that the box was deleted and created again by someone.
 Clients never create an account box or a messages box again
 (<a href="#cmd-put" class="auto internal xref">Section 9.1</a>), so the client treats the box as deleted and
-processes nothing from it.<a href="#section-13.5-3.6.1" class="pilcrow">¶</a></p>
+processes nothing from it.<a href="#section-13.6-3.6.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-13.5-3.7">
-            <p id="section-13.5-3.7.1">A <code>notfound</code> answer or a <code>gone</code> frame (<a href="#frame-gone" class="auto internal xref">Section 9.6.6</a>) means that
+          <li class="normal" id="section-13.6-3.7">
+            <p id="section-13.6-3.7.1">A <code>notfound</code> answer or a <code>gone</code> frame (<a href="#frame-gone" class="auto internal xref">Section 9.6.6</a>) means that
 the box no longer exists. For a messages box, the chat was deleted
-(<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>).<a href="#section-13.5-3.7.1" class="pilcrow">¶</a></p>
+(<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>).<a href="#section-13.6-3.7.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-13.5-4">A client stops following a box that no longer exists or was created
+<p id="section-13.6-4">A client stops following a box that no longer exists or was created
 again: it does not subscribe to it again and never names it in the
-first request after reconnecting (<a href="#keepalive" class="auto internal xref">Section 7.5</a>).<a href="#section-13.5-4" class="pilcrow">¶</a></p>
+first request after reconnecting (<a href="#keepalive" class="auto internal xref">Section 7.5</a>).<a href="#section-13.6-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="deleting-chats">
-<section id="section-13.6">
+<section id="section-13.7">
         <h3 id="name-deleting-a-chat">
-<a href="#section-13.6" class="section-number selfRef">13.6. </a><a href="#name-deleting-a-chat" class="section-name selfRef">Deleting a Chat</a>
+<a href="#section-13.7" class="section-number selfRef">13.7. </a><a href="#name-deleting-a-chat" class="section-name selfRef">Deleting a Chat</a>
         </h3>
-<p id="section-13.6-1">Deleting the files box and then the messages box with <code>del</code> erases
+<p id="section-13.7-1">Deleting the files box and then the messages box with <code>del</code> erases
 the chat on the server for every participant; any participant of a
 direct chat can do it, and only the owner of a group (<a href="#groups" class="auto internal xref">Section 15</a>). If
 someone else created the files box again and holds its owner token
@@ -4603,8 +4794,8 @@ deleting a chat. A client that learns that the
 messages box of a direct chat no longer exists deletes its files box,
 in case a deletion was interrupted; the owner's client does the same
 for a group. A client that is interrupted while deleting a chat
-finishes the deletion later.<a href="#section-13.6-1" class="pilcrow">¶</a></p>
-<p id="section-13.6-2">To remove a direct chat from the user's devices without deleting it,
+finishes the deletion later.<a href="#section-13.7-1" class="pilcrow">¶</a></p>
+<p id="section-13.7-2">To remove a direct chat from the user's devices without deleting it,
 a client sets <code>left</code> in its entry: the chat is no longer shown or
 followed and is no longer a contact (<a href="#whom-to-tag" class="auto internal xref">Section 15.3.1</a>), but the entry
 keeps its <code>me</code>, so that a chat added again later continues under the
@@ -4620,7 +4811,7 @@ the user's <code>hello</code> and <code>leave</code> for contacts who still coun
 tags (<a href="#whom-to-tag" class="auto internal xref">Section 15.3.1</a>), keep the owner secret that alone deletes a
 group, and, for a deleted direct chat that is neither marked <code>left</code>
 nor replaced, keep confirming the contact's messages in groups
-(<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>).<a href="#section-13.6-2" class="pilcrow">¶</a></p>
+(<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>).<a href="#section-13.7-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -4641,7 +4832,7 @@ otherwise changed.<a href="#section-14-1" class="pilcrow">¶</a></p>
 parts. Every part has 1000000 bytes of data except the last, which
 has the rest (1 to 1000000 bytes). The plaintext of a record in the
 files box is:<a href="#section-14.1-1" class="pilcrow">¶</a></p>
-<span id="name-file-part"></span><figure id="figure-15">
+<span id="name-file-part"></span><figure id="figure-18">
           <div class="alignLeft art-text artwork" id="section-14.1-2.1">
 <pre>
 file part = file_id || uint32(number) || data
@@ -4651,7 +4842,7 @@ number    the part's number, starting at 0
 data      the part's bytes
 </pre>
 </div>
-<figcaption><a href="#figure-15" class="selfRef">Figure 15</a>:
+<figcaption><a href="#figure-18" class="selfRef">Figure 18</a>:
 <a href="#name-file-part" class="selfRef">File part</a>
           </figcaption></figure>
 <p id="section-14.1-3">The part number is written as four bytes, most significant first:
@@ -4676,7 +4867,7 @@ data.<a href="#section-14.2-1" class="pilcrow">¶</a></p>
 records of the files box with <code>del</code> and <code>upto</code> set to its head; the
 file messages remain, but the files can no longer be downloaded. The
 box itself stays, so that everyone can still send files, and is
-deleted only together with the chat (<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>). When a
+deleted only together with the chat (<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>). When a
 <code>put</code> to the files box answers <code>notfound</code> while the messages box
 still exists, the files box is created again, with a placeholder
 record and the invite code from the blob, by a participant whose
@@ -4703,7 +4894,7 @@ part by part, computing <code>hash = H(file, 32, "")</code> over its bytes.<a hr
             <p id="section-14.3-1.2.1">It writes every part to the files box with <code>put</code> and remembers the
 <code>seq</code> of every part the server acknowledged. A part whose <code>put</code> was
 not acknowledged is sent again. A part refused with <code>limit</code> or
-<code>invite</code> stays queued, as a message would (<a href="#sending" class="auto internal xref">Section 13.4</a>).<a href="#section-14.3-1.2.1" class="pilcrow">¶</a></p>
+<code>invite</code> stays queued, as a message would (<a href="#sending" class="auto internal xref">Section 13.5</a>).<a href="#section-14.3-1.2.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-14.3-1.3">
             <p id="section-14.3-1.3.1">When every part has been acknowledged, it writes a <code>file</code> message
@@ -4723,9 +4914,9 @@ file again from the start.<a href="#section-14.3-2" class="pilcrow">¶</a></p>
         <h3 id="name-file-message">
 <a href="#section-14.4" class="section-number selfRef">14.4. </a><a href="#name-file-message" class="section-name selfRef">File Message</a>
         </h3>
-<span id="name-file-message-members"></span><table class="center" id="table-16">
+<span id="name-file-message-members"></span><table class="center" id="table-17">
           <caption>
-<a href="#table-16" class="selfRef">Table 16</a>:
+<a href="#table-17" class="selfRef">Table 17</a>:
 <a href="#name-file-message-members" class="selfRef">File message members</a>
           </caption>
 <thead>
@@ -4903,7 +5094,7 @@ owner secret as <code>owner</code>, <code>me</code> and <code>self</code> to its
 <p id="section-15.1-3">The group lives on the owner's account server and counts against the
 owner's invite code, whoever writes to it. The owner gives out the
 group key or invitations only once both boxes exist, and handles
-refusals and interruptions as for a direct chat (<a href="#create-chat" class="auto internal xref">Section 13.2</a>).<a href="#section-15.1-3" class="pilcrow">¶</a></p>
+refusals and interruptions as for a direct chat (<a href="#create-chat" class="auto internal xref">Section 13.3</a>).<a href="#section-15.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="group-record">
@@ -4913,7 +5104,7 @@ refusals and interruptions as for a direct chat (<a href="#create-chat" class="a
         </h3>
 <p id="section-15.2-1">The plaintext of a record in the messages box of a group is
 <code>pad(UTF-8(group record))</code>, where the group record is:<a href="#section-15.2-1" class="pilcrow">¶</a></p>
-<span id="name-group-record"></span><figure id="figure-16">
+<span id="name-group-record"></span><figure id="figure-19">
           <div class="alignLeft art-text artwork" id="section-15.2-2.1">
 <pre>
 {"msg":"{\"id\":\"YGFiY2RlZmdoaWprbG1ubw\",\"ts\":1764750000000,
@@ -4924,12 +5115,12 @@ lo, group\"}",
          "9yRCmHH8sYw":"8Wpx6_3-beCSM_yLaFlRBA"}}
 </pre>
 </div>
-<figcaption><a href="#figure-16" class="selfRef">Figure 16</a>:
+<figcaption><a href="#figure-19" class="selfRef">Figure 19</a>:
 <a href="#name-group-record" class="selfRef">Group record</a>
           </figcaption></figure>
-<span id="name-group-record-members"></span><table class="center" id="table-17">
+<span id="name-group-record-members"></span><table class="center" id="table-18">
           <caption>
-<a href="#table-17" class="selfRef">Table 17</a>:
+<a href="#table-18" class="selfRef">Table 18</a>:
 <a href="#name-group-record-members" class="selfRef">Group record members</a>
           </caption>
 <thead>
@@ -4987,7 +5178,7 @@ their direct chat. No new keys are exchanged, and the server is not
 involved.<a href="#section-15.3-1" class="pilcrow">¶</a></p>
 <p id="section-15.3-2">For a group whose messages box has identifier <code>G</code>, a message <code>M</code>
 with sender identifier <code>F</code>, and a secret <code>S</code>:<a href="#section-15.3-2" class="pilcrow">¶</a></p>
-<span id="name-authorship-tag"></span><figure id="figure-17">
+<span id="name-authorship-tag"></span><figure id="figure-20">
           <div class="alignLeft art-text artwork" id="section-15.3-3.1">
 <pre>
 auth_key = derive(S, "auth/" || b64u(G))
@@ -4995,7 +5186,7 @@ tag_id   = derive(auth_key, "tag/" || b64u(F))[0:8]
 tag      = H(M, 16, auth_key)
 </pre>
 </div>
-<figcaption><a href="#figure-17" class="selfRef">Figure 17</a>:
+<figcaption><a href="#figure-20" class="selfRef">Figure 20</a>:
 <a href="#name-authorship-tag" class="selfRef">Authorship tag</a>
           </figcaption></figure>
 <p id="section-15.3-4">The author computes a tag with the chat secret <code>S</code> of each direct chat
@@ -5034,8 +5225,8 @@ change.<a href="#section-15.3.1-2.3.1" class="pilcrow">¶</a></p>
 </li>
           </ul>
 <p id="section-15.3.1-3">A contact of a user is the other side of a direct chat in the user's
-blob that is neither marked <code>left</code> nor replaced (<a href="#replacing-chats" class="auto internal xref">Section 13.3</a>),
-also when the chat is deleted (<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>); when and how a
+blob that is neither marked <code>left</code> nor replaced (<a href="#replacing-chats" class="auto internal xref">Section 13.4</a>),
+also when the chat is deleted (<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>); when and how a
 contact is confirmed as a member is defined in <a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>. If a message with all these tags would be longer
 than <code>max_record</code>, the client leaves out the tags of contacts that are
 not confirmed members. The number of tags in a message tells other
@@ -5059,7 +5250,8 @@ not be the first one written. A binding made by a later message is provisional.<
 <p id="section-15.3.2-2">The bindings, and so the results below, are defined over every record
 of the group the client has received, checked in order of <code>seq</code> with
 the user's current contacts. Each rule here and in <a href="#members" class="auto internal xref">Section 15.5</a> uses
-the state produced by the records before the message being checked.
+the state produced by the records before the message being checked;
+so does the rule for reactions in <a href="#replies" class="auto internal xref">Section 13.2</a>.
 When the user's contacts change, the client checks the history of
 every group again.<a href="#section-15.3.2-2" class="pilcrow">¶</a></p>
 <p id="section-15.3.2-3">For a message with sender identifier <code>F</code>, the client computes for <code>F</code>
@@ -5106,8 +5298,9 @@ warning.<a href="#section-15.3.2-4.4.2.2.1" class="pilcrow">¶</a></p>
               </ul>
 </li>
           </ol>
-<p id="section-15.3.2-5">If a message that rule 1 or 4 judges is one the client does not show
-(<a href="#messages" class="auto internal xref">Section 13.1</a>), the client shows the warning without it.<a href="#section-15.3.2-5" class="pilcrow">¶</a></p>
+<p id="section-15.3.2-5">If a message that rule 1 or 4 judges is a <code>reaction</code>, or one the
+client does not show (<a href="#messages" class="auto internal xref">Section 13.1</a>), the client shows the warning
+without it.<a href="#section-15.3.2-5" class="pilcrow">¶</a></p>
 <p id="section-15.3.2-6">T normally holds one contact; it holds more only when one person has
 several direct chats with the user. A contact is confirmed as a
 member of the group once the client has received a message in the
@@ -5141,9 +5334,9 @@ contacts grows by about 12 kilobytes.<a href="#section-15.3.2-9" class="pilcrow"
 <p id="section-15.4-1">A member invites a contact by writing an <code>invite</code> message to their
 direct chat, or by showing the group key (<a href="#keys" class="auto internal xref">Section 12</a>) as a QR code in
 person:<a href="#section-15.4-1" class="pilcrow">¶</a></p>
-<span id="name-invite-members"></span><table class="center" id="table-18">
+<span id="name-invite-members"></span><table class="center" id="table-19">
           <caption>
-<a href="#table-18" class="selfRef">Table 18</a>:
+<a href="#table-19" class="selfRef">Table 19</a>:
 <a href="#name-invite-members" class="selfRef">invite members</a>
           </caption>
 <thead>
@@ -5238,7 +5431,7 @@ messages are always tagged for every contact (<a href="#whom-to-tag" class="auto
 </li>
         </ul>
 <p id="section-15.5-3">A member leaves by setting <code>left</code> in the group's entry
-(<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>), then writing <code>leave</code> and sending <code>push</code> with
+(<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>), then writing <code>leave</code> and sending <code>push</code> with
 <code>off: true</code>. The entry keeps <code>me</code> and <code>self</code>, so that the user's
 earlier messages stay the user's own if the user joins again. The
 user's other devices stop following the group and send <code>push</code> with
@@ -5317,7 +5510,7 @@ versions keep working together for years.<a href="#section-16-1" class="pilcrow"
 <a href="#section-16.1" class="section-number selfRef">16.1. </a><a href="#name-versions" class="section-name selfRef">Versions</a>
         </h3>
 <p id="section-16.1-1">The protocol version is a whole number. This document defines version
-1. A later version is defined only to add a feature, and only adds:
+2. A later version is defined only to add a feature, and only adds:
 new commands, new members, new values of <code>type</code> and <code>kind</code>, new error
 codes. It never<a href="#section-16.1-1" class="pilcrow">¶</a></p>
 <ul class="normal">
@@ -5339,7 +5532,9 @@ codes. It never<a href="#section-16.1-1" class="pilcrow">¶</a></p>
         </ul>
 <p id="section-16.1-3">A server of any version therefore serves clients of every earlier
 version completely, and no client is cut off for being old.
-<a href="#version-history" class="auto internal xref">Appendix C</a> lists what each version added.<a href="#section-16.1-3" class="pilcrow">¶</a></p>
+<a href="#version-history" class="auto internal xref">Appendix C</a> lists what each version added. Version 2 adds only
+message types, which servers do not see: its commands are those of
+version 1.<a href="#section-16.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="markers">
@@ -5365,8 +5560,9 @@ ignores members it does not know, so a newer client that sent an
 older server a new member could see the command do something else:
 if, for example, <code>del</code> later gained a lower bound, an older server
 would ignore it and delete every record up to <code>upto</code>. A client
-therefore uses a feature only if the version agreed for the
-connection includes it (<a href="#negotiation" class="auto internal xref">Section 8.2</a>).<a href="#section-16.3-1" class="pilcrow">¶</a></p>
+therefore uses a new command, or a new member of a command, only if
+the version agreed for the connection includes it (<a href="#negotiation" class="auto internal xref">Section 8.2</a>).
+Message types are not negotiated (<a href="#reader-rules" class="auto internal xref">Section 16.4</a>).<a href="#section-16.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="reader-rules">
@@ -5458,7 +5654,7 @@ the loss of the server, and <span class="bcp14">SHOULD</span> restore everything
 server onto a new device. History survives one failure, not two.<a href="#section-17-2.5.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-17-2.6">
-          <p id="section-17-2.6.1">When a chat is deleted (<a href="#deleting-chats" class="auto internal xref">Section 13.6</a>), a client <span class="bcp14">SHOULD</span> keep
+          <p id="section-17-2.6.1">When a chat is deleted (<a href="#deleting-chats" class="auto internal xref">Section 13.7</a>), a client <span class="bcp14">SHOULD</span> keep
 the history it holds, read only, until the user removes it, and
 show the user that the chat was deleted.<a href="#section-17-2.6.1" class="pilcrow">¶</a></p>
 </li>
@@ -5578,27 +5774,39 @@ because the owner deleted it or a server lost it, takes the copy,
 with its valid tags, for a new message.<a href="#section-18.2-1.6.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.7">
-            <p id="section-18.2-1.7.1"><strong>Direct chats.</strong> The other participant of a direct chat knows its
-secret and can write a message under the user's own <code>from</code>. The
-user's client shows it as the user's own message.<a href="#section-18.2-1.7.1" class="pilcrow">¶</a></p>
+            <p id="section-18.2-1.7.1"><strong>Copies of earlier messages.</strong> The <code>original</code> of a reply, a quote
+or a reaction (<a href="#replies" class="auto internal xref">Section 13.2</a>) is its writer's word: it can hold
+something that was never written. In a group, authorship tags confirm
+who wrote the reply, not what it says about the original.<a href="#section-18.2-1.7.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.8">
-            <p id="section-18.2-1.8.1"><strong>The server operator</strong> can disable an invite code, or delete it
-together with every box created with it.<a href="#section-18.2-1.8.1" class="pilcrow">¶</a></p>
+            <p id="section-18.2-1.8.1"><strong>Reactions in a group.</strong> Any member can write a reaction under
+another member's <code>from</code>. An emoji put this way is marked as not
+confirmed, but one taken back leaves no mark; only the client of the
+member named warns its user (<a href="#checking-tags" class="auto internal xref">Section 15.3.2</a>).<a href="#section-18.2-1.8.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.9">
-            <p id="section-18.2-1.9.1"><strong>Certificates.</strong> Clients reach servers, and browsers load web
-clients, through TLS certificates issued by outside authorities. A
-refused renewal or a revoked domain cuts the channel.<a href="#section-18.2-1.9.1" class="pilcrow">¶</a></p>
+            <p id="section-18.2-1.9.1"><strong>Direct chats.</strong> The other participant of a direct chat knows its
+secret and can write a message under the user's own <code>from</code>. The
+user's client shows it as the user's own message.<a href="#section-18.2-1.9.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.10">
-            <p id="section-18.2-1.10.1"><strong>Quota.</strong> Every write to a chat counts against its creator's
-invite code, and the server cannot tell writers apart, so a
-participant can exhaust the creator's quota. The remedy is deleting
-the chat.<a href="#section-18.2-1.10.1" class="pilcrow">¶</a></p>
+            <p id="section-18.2-1.10.1"><strong>The server operator</strong> can disable an invite code, or delete it
+together with every box created with it.<a href="#section-18.2-1.10.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.11">
-            <p id="section-18.2-1.11.1"><strong>A leaked invite code.</strong> Whoever learns an invite code can create
+            <p id="section-18.2-1.11.1"><strong>Certificates.</strong> Clients reach servers, and browsers load web
+clients, through TLS certificates issued by outside authorities. A
+refused renewal or a revoked domain cuts the channel.<a href="#section-18.2-1.11.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-18.2-1.12">
+            <p id="section-18.2-1.12.1"><strong>Quota.</strong> Every write to a chat counts against its creator's
+invite code, and the server cannot tell writers apart, so a
+participant can exhaust the creator's quota. The remedy is deleting
+the chat.<a href="#section-18.2-1.12.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-18.2-1.13">
+            <p id="section-18.2-1.13.1"><strong>A leaked invite code.</strong> Whoever learns an invite code can create
 boxes that count against it and keep writing to them, since writing
 needs only a box's token, until the operator deletes the code.
 Deleting a code deletes every box created with it (<a href="#invite-codes" class="auto internal xref">Section 6.1</a>),
@@ -5606,20 +5814,20 @@ so its user starts again with a new code: the client creates a new
 account box from its own copy of the blob (<a href="#change-master" class="auto internal xref">Section 11.5</a>), the
 chats and groups the user created are created anew with new keys,
 and their history stays on the devices (<a href="#client-requirements" class="auto internal xref">Section 17</a>).
-Chats created by others are not affected.<a href="#section-18.2-1.11.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-18.2-1.12">
-            <p id="section-18.2-1.12.1"><strong>The client's code.</strong> A web client is only as trustworthy as the
-host that serves it: whoever controls that host can serve code that
-steals keys. Anyone can host a client from public sources, and a
-server accepts every client.<a href="#section-18.2-1.12.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-18.2-1.13">
-            <p id="section-18.2-1.13.1"><strong>The device.</strong> Secrets are kept in the client's storage. Their
-protection relies on the device: its lock and disk encryption.<a href="#section-18.2-1.13.1" class="pilcrow">¶</a></p>
+Chats created by others are not affected.<a href="#section-18.2-1.13.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-18.2-1.14">
-            <p id="section-18.2-1.14.1"><strong>Copies of server data.</strong> Records are kept until deleted, and so
+            <p id="section-18.2-1.14.1"><strong>The client's code.</strong> A web client is only as trustworthy as the
+host that serves it: whoever controls that host can serve code that
+steals keys. Anyone can host a client from public sources, and a
+server accepts every client.<a href="#section-18.2-1.14.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-18.2-1.15">
+            <p id="section-18.2-1.15.1"><strong>The device.</strong> Secrets are kept in the client's storage. Their
+protection relies on the device: its lock and disk encryption.<a href="#section-18.2-1.15.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-18.2-1.16">
+            <p id="section-18.2-1.16.1"><strong>Copies of server data.</strong> Records are kept until deleted, and so
 are backups: a key that leaks years later opens the history in a
 copy made long before. Deleting a box affects neither these copies
 nor the history already on participants' devices. A server restored
@@ -5627,11 +5835,11 @@ from a backup brings back the boxes deleted since, unless it deletes
 them again (<a href="#boxes" class="auto internal xref">Section 6</a>): a device that missed a deletion, such as one
 offline while the master secret was changed, then uses such a box
 again. Changes stored in records that a server lost are lost, also
-changes to the blob.<a href="#section-18.2-1.14.1" class="pilcrow">¶</a></p>
+changes to the blob.<a href="#section-18.2-1.16.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-18.2-1.15">
-            <p id="section-18.2-1.15.1"><strong>File metadata.</strong> Files are sent unchanged, so photos and videos
-keep the location, time and device data they contain.<a href="#section-18.2-1.15.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-18.2-1.17">
+            <p id="section-18.2-1.17.1"><strong>File metadata.</strong> Files are sent unchanged, so photos and videos
+keep the location, time and device data they contain.<a href="#section-18.2-1.17.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -5818,8 +6026,12 @@ it would record the same data.<a href="#section-19-6" class="pilcrow">¶</a></p>
 <span class="refAuthor">Thomson, M.</span>, <span class="refTitle">"Message Encryption for Web Push"</span>, <span class="seriesInfo">RFC 8291</span>, <span class="seriesInfo">DOI 10.17487/RFC8291</span>, <time datetime="2017-11" class="refDate">November 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8291">https://www.rfc-editor.org/rfc/rfc8291</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="UTS39">[UTS39]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">The Unicode Consortium</span>, <span class="refTitle">"Unicode Security Mechanisms"</span>, <span class="seriesInfo">Unicode Technical Standard #39</span>, <span>n.d.</span>, <span>&lt;<a href="https://www.unicode.org/reports/tr39/">https://www.unicode.org/reports/tr39/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="UTS51">[UTS51]</dt>
+      <dd>
+<span class="refAuthor">The Unicode Consortium</span>, <span class="refTitle">"Unicode Emoji"</span>, <span class="seriesInfo">Unicode Technical Standard #51</span>, <span>n.d.</span>, <span>&lt;<a href="https://www.unicode.org/reports/tr51/">https://www.unicode.org/reports/tr51/</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
@@ -5967,15 +6179,57 @@ record (297 bytes):
 </div>
 </section>
 </div>
-<div id="vec-file">
+<div id="vec-replies">
 <section id="appendix-A.4">
-        <h3 id="name-file-part-and-placeholder">
-<a href="#appendix-A.4" class="section-number selfRef">A.4. </a><a href="#name-file-part-and-placeholder" class="section-name selfRef">File Part and Placeholder</a>
+        <h3 id="name-reply-quote-and-reaction">
+<a href="#appendix-A.4" class="section-number selfRef">A.4. </a><a href="#name-reply-quote-and-reaction" class="section-name selfRef">Reply, Quote and Reaction</a>
         </h3>
-<p id="appendix-A.4-1">The files box of the direct chat above, nonce c0..d7. The file is the 17
-bytes of the text "Freesia test file" followed by a line feed, 18 bytes
-in total.<a href="#appendix-A.4-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-1">Bob, whose <code>me</code> in the direct chat above is d0..df, replies to Alice's
+message, Alice quotes a part of his reply, and Bob puts U+1F44D on her
+quote.<a href="#appendix-A.4-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-A.4-2">
+<pre>
+reply JSON:
+  {"id":"kJGSk5SVlpeYmZqbnJ2enw","ts":1764750060000,"from":"0NHS09TV
+  1tfY2drb3N3e3w","type":"reply","text":"Hi! Dinner at 7. Shall I bu
+  y bread?","original":{"from":"ICEiIyQlJicoKSorLC0uLw","ts":1764750
+  000000,"text":"Hello"}}
+quote JSON:
+  {"id":"oKGio6SlpqeoqaqrrK2urw","ts":1764750120000,"from":"ICEiIyQl
+  JicoKSorLC0uLw","type":"quote","text":"Yes, please","original":{"f
+  rom":"0NHS09TV1tfY2drb3N3e3w","ts":1764750060000,"text":"Hi! Dinne
+  r at 7. Shall I buy bread?"},"fragment":"Shall I buy bread?"}
+reaction JSON:
+  {"id":"sLGys7S1tre4ubq7vL2-vw","ts":1764750180000,"from":"0NHS09TV
+  1tfY2drb3N3e3w","type":"reaction","quiet":true,"text":"👍","on":tru
+  e,"original":{"from":"ICEiIyQlJicoKSorLC0uLw","ts":1764750120000,"
+  text":"Yes, please"}}
+reaction record, nonce c0..d7 (297 bytes):
+  01c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d70fce936af4e6fb
+  fd27e18ebfceab902652ff6e95ecf8a3ed76bca8a86925735cf11a34d0ff1cbf
+  4933cccb2fa421110a1a8772eb785653e21ebcb34709efc729e390228948c962
+  0e6c4e26ed3ebb74d991379e4b4f24ad1d476c728fd0bc171b1ec4e08898448c
+  113e1121aa85547a5a2ddaf71bfec21eb7b0cb059a945ada8c9492bfb21cbcad
+  e26a80b3a188f7d79da4da3b38c24e44bbaf98094eb982196922e6e271cfaa6d
+  44ad66714de4b9637ff161955270b956f3952804bbf469b1b86406bb4792e299
+  03da5b4cc6afa5e659fc6e06161b0e8999587933ec233da4ac1753e8b81bffa8
+  467f21c6a9b27afc10891317b33cef938225338dc9b22234c0f1ac6c1bf481db
+  67d15cf53885d6c6d3
+</pre><a href="#appendix-A.4-2" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.4-3">The member <code>invalid</code> of <code>replies</code> in test-vectors.json lists messages of
+these types that a reader treats as invalid, each with the reason.<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="vec-file">
+<section id="appendix-A.5">
+        <h3 id="name-file-part-and-placeholder">
+<a href="#appendix-A.5" class="section-number selfRef">A.5. </a><a href="#name-file-part-and-placeholder" class="section-name selfRef">File Part and Placeholder</a>
+        </h3>
+<p id="appendix-A.5-1">The files box of the direct chat above, nonce c0..d7. The file is the 17
+bytes of the text "Freesia test file" followed by a line feed, 18 bytes
+in total.<a href="#appendix-A.5-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.5-2">
 <pre>
 file_id:
   303132333435363738393a3b3c3d3e3f
@@ -5990,32 +6244,32 @@ part 0 record (79 bytes):
 placeholder record (41 bytes):
   01c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7512cf5e86c1800
   3aa79783a9de1ba34c
-</pre><a href="#appendix-A.4-2" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.5-2" class="pilcrow">¶</a>
 </div>
-<p id="appendix-A.4-3">A file message for this file, written to the messages box after the
-part was stored with seq 2:<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-A.4-4">
+<p id="appendix-A.5-3">A file message for this file, written to the messages box after the
+part was stored with seq 2:<a href="#appendix-A.5-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.5-4">
 <pre>
 message JSON:
   {"id":"UFFSU1RVVldYWVpbXF1eXw","ts":1764750000000,"from":"ICEiIyQl
   JicoKSorLC0uLw","type":"file","file":"MDEyMzQ1Njc4OTo7PD0-Pw","nam
   e":"test.txt","mime":"text/plain","size":18,"first":2,"last":2,"sk
   ip":[],"hash":"3jcNkv9KfUY7p1yjcZnTF2UxgU7w8Ib6TgX9OGNJU_E"}
-</pre><a href="#appendix-A.4-4" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.5-4" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
 <div id="vec-blob">
-<section id="appendix-A.5">
+<section id="appendix-A.6">
         <h3 id="name-account-blob">
-<a href="#appendix-A.5" class="section-number selfRef">A.5. </a><a href="#name-account-blob" class="section-name selfRef">Account Blob</a>
+<a href="#appendix-A.6" class="section-number selfRef">A.6. </a><a href="#name-account-blob" class="section-name selfRef">Account Blob</a>
         </h3>
-<p id="appendix-A.5-1">Master secret 00..3f, nonce c0..d7. Alice's first blob (<code>rev</code> 1) lists
+<p id="appendix-A.6-1">Master secret 00..3f, nonce c0..d7. Alice's first blob (<code>rev</code> 1) lists
 her direct chats with Bob (secret 40..5f, her <code>me</code> 20..2f) and Carol
 (secret a0..bf, her <code>me</code> f0..ff), and the group Family (secret 60..7f,
 her <code>me</code> e0..ef, her <code>self</code> ff..e0, the 32 bytes from ff down to e0),
-which she created with the owner secret 80..9f.<a href="#appendix-A.5-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-A.5-2">
+which she created with the owner secret 80..9f.<a href="#appendix-A.6-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.6-2">
 <pre>
 blob JSON:
   {"v":1,"rev":1,"name":"Alice","invite":"K7M2Q-9XWTR-4HD8N-PB3VF","
@@ -6067,20 +6321,20 @@ record (1065 bytes):
   56c471cb230e7507115f10de64509fb41cb471316a743906be63d6d7056e80f4
   12e5911ae66b40e6dabce958694af3cf3eabebdefc2b05de733434b599ce61b6
   04082cee7996791226
-</pre><a href="#appendix-A.5-2" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.6-2" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
 <div id="vec-auth">
-<section id="appendix-A.6">
+<section id="appendix-A.7">
         <h3 id="name-group-message-and-authorshi">
-<a href="#appendix-A.6" class="section-number selfRef">A.6. </a><a href="#name-group-message-and-authorshi" class="section-name selfRef">Group Message and Authorship Tags</a>
+<a href="#appendix-A.7" class="section-number selfRef">A.7. </a><a href="#name-group-message-and-authorshi" class="section-name selfRef">Group Message and Authorship Tags</a>
         </h3>
-<p id="appendix-A.6-1">Alice writes to the group Family (group secret 60..7f) with her <code>me</code>
+<p id="appendix-A.7-1">Alice writes to the group Family (group secret 60..7f) with her <code>me</code>
 e0..ef. Her contacts are Bob (direct chat secret 40..5f) and Carol
 (a0..bf); her <code>self</code> for the group is ff..e0. The tags appear in
-<code>auth</code> in the order shown.<a href="#appendix-A.6-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-A.6-2">
+<code>auth</code> in the order shown.<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.7-2">
 <pre>
 group messages box_id:
   12ca39f10a459c033d01e7d3cf682b52927cc814427c8bb98700ae29753115cd
@@ -6115,10 +6369,10 @@ tag_id:
   f724429871fcb18c
 tag:
   f16a71ebfdfe6de09233fc8b68595104
-</pre><a href="#appendix-A.6-2" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.7-2" class="pilcrow">¶</a>
 </div>
-<p id="appendix-A.6-3">The record, nonce c0..d7:<a href="#appendix-A.6-3" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-A.6-4">
+<p id="appendix-A.7-3">The record, nonce c0..d7:<a href="#appendix-A.7-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.7-4">
 <pre>
 record plaintext JSON:
   {"msg":"{\"id\":\"YGFiY2RlZmdoaWprbG1ubw\",\"ts\":1764750000000,\"
@@ -6145,18 +6399,18 @@ record (553 bytes):
   ac6a4be9fdf6e4d182528d3968320937884aa27181595bf818fa3a9da8a76169
   721df6b7fdd7b5bcdd1e21c0d5c64dee89f870fde0d0c15ae8a33d864d445733
   4fe90d9e0456f67174
-</pre><a href="#appendix-A.6-4" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.7-4" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
 <div id="vec-frame">
-<section id="appendix-A.7">
+<section id="appendix-A.8">
         <h3 id="name-binary-frame-2">
-<a href="#appendix-A.7" class="section-number selfRef">A.7. </a><a href="#name-binary-frame-2" class="section-name selfRef">Binary Frame</a>
+<a href="#appendix-A.8" class="section-number selfRef">A.8. </a><a href="#name-binary-frame-2" class="section-name selfRef">Binary Frame</a>
         </h3>
-<p id="appendix-A.7-1">The first request of a connection: a put of the direct chat message
-record from <a href="#vec-text" class="auto internal xref">Appendix A.3</a> to a messages box that exists.<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-A.7-2">
+<p id="appendix-A.8-1">The first request of a connection: a put of the direct chat message
+record from <a href="#vec-text" class="auto internal xref">Appendix A.3</a> to a messages box that exists.<a href="#appendix-A.8-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.8-2">
 <pre>
 header JSON:
   {"t":"put","v":1,"n":1,"box":"h4uLUWDBdNK_dPHF6GoPb7v_g1EZBSf6CKF7
@@ -6177,56 +6431,56 @@ frame:
   a2d2a92ff82f29bedb87dc7ba50b753a3b7ee5fc390a56ce5e4024ac1753e8b8
   1bffa8467f21c6a9b27afc10891317b33cef938225338dc9b22234c075725fa3
   7b81c2acb9f8d543173324fa
-</pre><a href="#appendix-A.7-2" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.8-2" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
 <div id="vec-invite">
-<section id="appendix-A.8">
+<section id="appendix-A.9">
         <h3 id="name-invite-code">
-<a href="#appendix-A.8" class="section-number selfRef">A.8. </a><a href="#name-invite-code" class="section-name selfRef">Invite Code</a>
+<a href="#appendix-A.9" class="section-number selfRef">A.9. </a><a href="#name-invite-code" class="section-name selfRef">Invite Code</a>
         </h3>
-<div class="alignLeft art-text artwork" id="appendix-A.8-1">
+<div class="alignLeft art-text artwork" id="appendix-A.9-1">
 <pre>
 entered:    "k7m2q 9xwtr-4hd8n-pb3vf"
 normalized: "K7M2Q9XWTR4HD8NPB3VF"
 code hash:
   05d925df09395a0d4fe7a770496d7181a45d54820c68297ac3e4d7b4dd433d5c
-</pre><a href="#appendix-A.8-1" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.9-1" class="pilcrow">¶</a>
 </div>
-<div class="alignLeft art-text artwork" id="appendix-A.8-2">
+<div class="alignLeft art-text artwork" id="appendix-A.9-2">
 <pre>
 entered:    "ko1i0-9xwtl-4hd8n-pb3vf"
 normalized: "K01109XWT14HD8NPB3VF"
 code hash:
   22d02e79eeac70cf1a6c21ca0878cac69b8f504843051f0a173c829ce15d6876
-</pre><a href="#appendix-A.8-2" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.9-2" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
 <div id="vec-invalid">
-<section id="appendix-A.9">
+<section id="appendix-A.10">
         <h3 id="name-invalid-inputs">
-<a href="#appendix-A.9" class="section-number selfRef">A.9. </a><a href="#name-invalid-inputs" class="section-name selfRef">Invalid Inputs</a>
+<a href="#appendix-A.10" class="section-number selfRef">A.10. </a><a href="#name-invalid-inputs" class="section-name selfRef">Invalid Inputs</a>
         </h3>
-<p id="appendix-A.9-1">A reader rejects each of these padded texts (<a href="#padding" class="auto internal xref">Section 2.3</a>):<a href="#appendix-A.9-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.10-1">A reader rejects each of these padded texts (<a href="#padding" class="auto internal xref">Section 2.3</a>):<a href="#appendix-A.10-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="appendix-A.9-2.1">
-            <p id="appendix-A.9-2.1.1">Length 257, not a multiple of 256 (sodium_unpad alone accepts it).<a href="#appendix-A.9-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="appendix-A.10-2.1">
+            <p id="appendix-A.10-2.1.1">Length 257, not a multiple of 256 (sodium_unpad alone accepts it).<a href="#appendix-A.10-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="appendix-A.9-2.2">
-            <p id="appendix-A.9-2.2.1">No 0x80 byte.<a href="#appendix-A.9-2.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="appendix-A.10-2.2">
+            <p id="appendix-A.10-2.2.1">No 0x80 byte.<a href="#appendix-A.10-2.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="appendix-A.9-2.3">
-            <p id="appendix-A.9-2.3.1">The 0x80 byte is not within the last 256 bytes.<a href="#appendix-A.9-2.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="appendix-A.10-2.3">
+            <p id="appendix-A.10-2.3.1">The 0x80 byte is not within the last 256 bytes.<a href="#appendix-A.10-2.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="appendix-A.9-2.4">
-            <p id="appendix-A.9-2.4.1">The last non-zero byte is not 0x80.<a href="#appendix-A.9-2.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="appendix-A.10-2.4">
+            <p id="appendix-A.10-2.4.1">The last non-zero byte is not 0x80.<a href="#appendix-A.10-2.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="appendix-A.9-3">A reader expecting 16 bytes accepts "ICEiIyQlJicoKSorLC0uLw" and rejects each
-of these values (<a href="#json" class="auto internal xref">Section 5</a>):<a href="#appendix-A.9-3" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="appendix-A.9-4">
+<p id="appendix-A.10-3">A reader expecting 16 bytes accepts "ICEiIyQlJicoKSorLC0uLw" and rejects each
+of these values (<a href="#json" class="auto internal xref">Section 5</a>):<a href="#appendix-A.10-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.10-4">
 <pre>
 "ICEiIyQlJicoKSorLC0uLw=="    padding
 "ICEiIyQlJicoKSorLC0uLx"      non-zero unused bits
@@ -6234,7 +6488,7 @@ of these values (<a href="#json" class="auto internal xref">Section 5</a>):<a hr
 "ICEiIyQlJicoKSor LC0uLw"     white space
 "ICEiIyQlJicoKSorLC0uL"       impossible length
 "ICEiIyQlJicoKSorLC0u"        15 bytes instead of 16
-</pre><a href="#appendix-A.9-4" class="pilcrow">¶</a>
+</pre><a href="#appendix-A.10-4" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -6245,9 +6499,9 @@ of these values (<a href="#json" class="auto internal xref">Section 5</a>):<a hr
       <h2 id="name-recommended-values">
 <a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-recommended-values" class="section-name selfRef">Recommended Values</a>
       </h2>
-<span id="name-recommended-values-2"></span><table class="center" id="table-19">
+<span id="name-recommended-values-2"></span><table class="center" id="table-20">
         <caption>
-<a href="#table-19" class="selfRef">Table 19</a>:
+<a href="#table-20" class="selfRef">Table 20</a>:
 <a href="#name-recommended-values-2" class="selfRef">Recommended values</a>
         </caption>
 <thead>
@@ -6304,7 +6558,7 @@ of these values (<a href="#json" class="auto internal xref">Section 5</a>):<a hr
             <td class="text-left" rowspan="1" colspan="1">10 per hour</td>
           </tr>
           <tr>
-            <td class="text-left" rowspan="1" colspan="1">Retrying a <code>put</code> refused for quota or a disabled code (<a href="#sending" class="auto internal xref">Section 13.4</a>)</td>
+            <td class="text-left" rowspan="1" colspan="1">Retrying a <code>put</code> refused for quota or a disabled code (<a href="#sending" class="auto internal xref">Section 13.5</a>)</td>
             <td class="text-left" rowspan="1" colspan="1">once an hour</td>
           </tr>
           <tr>
@@ -6343,9 +6597,9 @@ of these values (<a href="#json" class="auto internal xref">Section 5</a>):<a hr
       <h2 id="name-protocol-versions">
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-protocol-versions" class="section-name selfRef">Protocol Versions</a>
       </h2>
-<span id="name-protocol-versions-2"></span><table class="center" id="table-20">
+<span id="name-protocol-versions-2"></span><table class="center" id="table-21">
         <caption>
-<a href="#table-20" class="selfRef">Table 20</a>:
+<a href="#table-21" class="selfRef">Table 21</a>:
 <a href="#name-protocol-versions-2" class="selfRef">Protocol versions</a>
         </caption>
 <thead>
@@ -6359,7 +6613,12 @@ of these values (<a href="#json" class="auto internal xref">Section 5</a>):<a hr
           <tr>
             <td class="text-left" rowspan="1" colspan="1">1</td>
             <td class="text-left" rowspan="1" colspan="1">This document</td>
-            <td class="text-left" rowspan="1" colspan="1">Everything</td>
+            <td class="text-left" rowspan="1" colspan="1">Everything not listed below</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">2</td>
+            <td class="text-left" rowspan="1" colspan="1">This document</td>
+            <td class="text-left" rowspan="1" colspan="1">The message types <code>reply</code>, <code>quote</code> and <code>reaction</code> (<a href="#replies" class="auto internal xref">Section 13.2</a>)</td>
           </tr>
         </tbody>
       </table>
@@ -6395,52 +6654,60 @@ the server has nothing to remove after delivery, and every device
 keeps its own cursor.<a href="#appendix-D-2.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-D-2.5">
-          <p id="appendix-D-2.5.1"><strong>Records travel as binary frames.</strong> Base64 inside JSON would add a
-third to the size of every file.<a href="#appendix-D-2.5.1" class="pilcrow">¶</a></p>
+          <p id="appendix-D-2.5.1"><strong>Replies carry a copy, not a reference.</strong> A client can show a reply,
+a quote or a reaction from its own record alone, whether or not it
+holds the original, and needs no rule for a missing one. The copy is
+one level deep, so a long exchange of replies does not grow. A
+file's preview is not copied: it would add up to 32 kilobytes to
+every reaction.<a href="#appendix-D-2.5.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-D-2.6">
-          <p id="appendix-D-2.6.1"><strong>The owner token</strong> exists only so that a member of a group cannot
-delete it for everyone.<a href="#appendix-D-2.6.1" class="pilcrow">¶</a></p>
+          <p id="appendix-D-2.6.1"><strong>Records travel as binary frames.</strong> Base64 inside JSON would add a
+third to the size of every file.<a href="#appendix-D-2.6.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-D-2.7">
-          <p id="appendix-D-2.7.1"><strong>No federation.</strong> Servers never talk to each other. Federation
+          <p id="appendix-D-2.7.1"><strong>The owner token</strong> exists only so that a member of a group cannot
+delete it for everyone.<a href="#appendix-D-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-D-2.8">
+          <p id="appendix-D-2.8.1"><strong>No federation.</strong> Servers never talk to each other. Federation
 would copy every conversation to more servers and push operators
 into trusting each other. A chat lives on its creator's server and
 never moves; a user who leaves a server starts new chats elsewhere
-and keeps the old history on their devices and in exported files.<a href="#appendix-D-2.7.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="appendix-D-2.8">
-          <p id="appendix-D-2.8.1"><strong>A self tag in group messages</strong> lets every device of the author
-tell its own messages from forgeries written under its <code>from</code>. Its
-secret is random and kept in the blob, so that changing the master
-secret does not turn the author's earlier messages into forgeries.<a href="#appendix-D-2.8.1" class="pilcrow">¶</a></p>
+and keeps the old history on their devices and in exported files.<a href="#appendix-D-2.8.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-D-2.9">
-          <p id="appendix-D-2.9.1"><strong>Tag identifiers depend on the sender,</strong> so that the tags two
-contacts write for each other cannot be matched by other members.<a href="#appendix-D-2.9.1" class="pilcrow">¶</a></p>
+          <p id="appendix-D-2.9.1"><strong>A self tag in group messages</strong> lets every device of the author
+tell its own messages from forgeries written under its <code>from</code>. Its
+secret is random and kept in the blob, so that changing the master
+secret does not turn the author's earlier messages into forgeries.<a href="#appendix-D-2.9.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-D-2.10">
-          <p id="appendix-D-2.10.1"><strong>Entries stay in the blob.</strong> A user who leaves a group or hides a
+          <p id="appendix-D-2.10.1"><strong>Tag identifiers depend on the sender,</strong> so that the tags two
+contacts write for each other cannot be matched by other members.<a href="#appendix-D-2.10.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-D-2.11">
+          <p id="appendix-D-2.11.1"><strong>Entries stay in the blob.</strong> A user who leaves a group or hides a
 direct chat and comes back writes under the same <code>from</code>; a new one
 would turn the user's own earlier messages into a stranger's, or
 into a third participant, and tags the user wrote for contacts would
 read as written by those contacts. At a few hundred bytes per entry,
-a blob holds thousands of chats.<a href="#appendix-D-2.10.1" class="pilcrow">¶</a></p>
+a blob holds thousands of chats.<a href="#appendix-D-2.11.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-D-2.11">
-          <p id="appendix-D-2.11.1"><strong>A replaced direct chat stops being a contact</strong> as soon as its
+        <li class="normal" id="appendix-D-2.12">
+          <p id="appendix-D-2.12.1"><strong>A replaced direct chat stops being a contact</strong> as soon as its
 replacement is in the blob, even before the other participant
 accepts the replacement: tags made with a secret that may have
 leaked prove nothing, so messages confirmed only by them lose their
-confirmation.<a href="#appendix-D-2.11.1" class="pilcrow">¶</a></p>
+confirmation.<a href="#appendix-D-2.12.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-D-2.12">
-          <p id="appendix-D-2.12.1"><strong>No comparison codes.</strong> Keys are exchanged in person as a QR code
+        <li class="normal" id="appendix-D-2.13">
+          <p id="appendix-D-2.13.1"><strong>No comparison codes.</strong> Keys are exchanged in person as a QR code
 or as text over a channel both users trust, and clients show how
 each key came (<a href="#blob" class="auto internal xref">Section 11.1</a>). A code that two users compare later would
 catch only a key replaced in transit by someone who relays messages
 between two chats, not a key that was copied, since both users
-would then hold the same key.<a href="#appendix-D-2.12.1" class="pilcrow">¶</a></p>
+would then hold the same key.<a href="#appendix-D-2.13.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>

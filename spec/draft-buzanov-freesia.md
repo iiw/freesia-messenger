@@ -1,5 +1,5 @@
 ---
-title: "The Freesia Protocol, Version 1"
+title: "The Freesia Protocol, Version 2"
 abbrev: "Freesia"
 docname: draft-buzanov-freesia-00
 category: info
@@ -77,10 +77,17 @@ informative:
     seriesinfo:
       "Unicode Technical Standard": "#39"
     target: https://www.unicode.org/reports/tr39/
+  UTS51:
+    title: "Unicode Emoji"
+    author:
+      org: The Unicode Consortium
+    seriesinfo:
+      "Unicode Technical Standard": "#51"
+    target: https://www.unicode.org/reports/tr51/
 
 --- abstract
 
-This document specifies version 1 of the Freesia protocol, an
+This document specifies version 2 of the Freesia protocol, an
 end-to-end encrypted messaging protocol built only on symmetric
 cryptography. A Freesia server stores append-only logs of encrypted
 records, called boxes, and never holds a decryption key. Each box is
@@ -1509,6 +1516,9 @@ devices of one user write with the same `from`.
 | `hello` | `name` (string) | direct chats, groups | The sender joins the chat, or changes its name |
 | `text` | `text` (string) | direct chats, groups | A text message |
 | `file` | see {{file-message}} | direct chats, groups | A file |
+| `reply` | `text` (string), `original` ({{replies}}) | direct chats, groups | An answer to an earlier message |
+| `quote` | `text` (string), `original`, `fragment` (string) ({{replies}}) | direct chats, groups | An answer to a part of an earlier message |
+| `reaction` | `text` (string), `on` (boolean), `original` ({{replies}}) | direct chats, groups | An emoji put on an earlier message, or taken back |
 | `invite` | `secret`, `server`, `title`, `replaces`, `exclude` ({{invitations}}) | direct chats | An invitation to a group |
 | `meta` | `title` (string) | groups | The group's name |
 | `leave` | none | groups | The sender leaves the group |
@@ -1527,7 +1537,7 @@ its tags are checked ({{checking-tags}}). Such a message of an unknown
 type is handled as described in {{reader-rules}}. Such a message of a
 known type that is otherwise invalid ({{json}}), or of a type not
 allowed in that kind of chat, is not shown and changes no name,
-member list or title. A record whose plaintext is not a message with
+member list, title or reaction. A record whose plaintext is not a message with
 valid common members is discarded.
 
 Messages are ordered by the `seq` of their records. `ts` is shown to
@@ -1542,6 +1552,105 @@ In a direct chat, the latest `hello` of the other participant, by
 messages from more than one `from` other than the user's own `me` in
 a direct chat MUST warn the user that someone else knows the chat's
 secret.
+
+## Replies, Quotes and Reactions {#replies}
+
+A `reply`, a `quote` and a `reaction` refer to an earlier message of
+the same chat, the original, by carrying a copy of what a reader sees
+of it. They name no message `id`, so each of them can be shown without
+the original. The copy is the member `original`, an object:
+
+| Member | Type | Required | Meaning |
+|---|---|---|---|
+| `from` | binary, 16 bytes | yes | The original's `from` |
+| `ts` | integer | yes | The original's `ts` |
+| `text` | string | see below | The original's `text`, whole |
+| `name` | string | see below | The original's `name`, if it is a `file` |
+| `size` | integer | see below | The original's `size`, if it is a `file` |
+{: title="Members of original"}
+
+The original is a `text`, `file`, `reply` or `quote`, never a message
+of another type. For a `file`, `original` holds `name` and `size` and
+no `text`; for the other types it holds `text` and neither `name` nor
+`size`. An `original` with any other combination of these three
+members is invalid, and so is the message that carries it. The
+`original` and the `fragment` of a `reply` or `quote` that is itself
+answered are not copied, so copies never nest. A copy is never
+shortened: a message too long to be copied into a record cannot be
+answered or reacted to.
+
+A reader names the author of the original with its own title or name
+for the member with that `from`; the writer's title for a contact is
+never copied. The name says whom the writer means: the copy has no
+authorship tags of its own and is not shown as confirmed.
+
+~~~ json
+{"id":"kJGSk5SVlpeYmZqbnJ2enw","ts":1764750060000,
+ "from":"0NHS09TV1tfY2drb3N3e3w","type":"reply",
+ "text":"Hi! Dinner at 7. Shall I buy bread?",
+ "original":{"from":"ICEiIyQlJicoKSorLC0uLw",
+             "ts":1764750000000,"text":"Hello"}}
+~~~
+{: title="A reply"}
+
+A `quote` answers a part of the original's text. Its `original` holds
+the whole `text`, as in a `reply`, and `fragment` the chosen part. A
+`quote` is invalid if `original` holds no `text`, or if `fragment` is
+empty or does not occur in that `text`. If it occurs more than once,
+the first occurrence is meant.
+
+~~~ json
+{"id":"oKGio6SlpqeoqaqrrK2urw","ts":1764750120000,
+ "from":"ICEiIyQlJicoKSorLC0uLw","type":"quote",
+ "text":"Yes, please",
+ "original":{"from":"0NHS09TV1tfY2drb3N3e3w",
+             "ts":1764750060000,
+             "text":"Hi! Dinner at 7. Shall I buy bread?"},
+ "fragment":"Shall I buy bread?"}
+~~~
+{: title="A quote"}
+
+A `reaction` puts the emoji in `text` on the original if `on` is
+`true`, and takes it back if `on` is `false`. `text` is 1 to 64 bytes
+long in UTF-8. A writer puts exactly one emoji in it, in the
+fully-qualified form defined in Unicode Technical Standard #51
+{{UTS51}}. A reader accepts any `text` of a valid length, since it
+may not know the newest emoji. A writer sets `quiet` to `true` in
+every `reaction`, so that clients of version 1 do not show it.
+
+~~~ json
+{"id":"sLGys7S1tre4ubq7vL2-vw","ts":1764750180000,
+ "from":"0NHS09TV1tfY2drb3N3e3w","type":"reaction","quiet":true,
+ "text":"👍","on":true,
+ "original":{"from":"ICEiIyQlJicoKSorLC0uLw",
+             "ts":1764750120000,"text":"Yes, please"}}
+~~~
+{: title="A reaction"}
+
+Reactions with the same `from`, the same `text` and the same
+`original` replace each other: the latest by `seq` tells whether that
+sender's emoji is on the original. Two `original` objects are the same
+if all the members defined here are equal. One sender can have several
+different emoji on one message.
+
+In a group, a reaction that is a forgery, or whose sender is contested
+(rules 1 and 4 of {{checking-tags}}), changes nothing. An emoji put by
+a reaction whose author is not confirmed is marked like any other such
+message.
+
+A message of these three types that refers to a message still in the
+client's send queue ({{sending}}), and a reaction that replaces one
+still in the queue, is sent only after that one has been stored.
+
+To find the original itself, for example to count the reactions on it
+or to lead the user to it, a client looks among the earlier messages
+of the chat, those with a lower `seq`, for one of the four types above
+that `original` describes: `from`, `ts` and either `text` or both
+`name` and `size` are equal. If there are several, it takes the one
+with the lowest `seq`, since a copy stored by someone else can only
+come later. There may be none, since old records can be
+deleted or the copy can be untrue ({{not-protected}}); the message is
+valid all the same.
 
 ## Creating a Direct Chat {#create-chat}
 
@@ -1972,7 +2081,8 @@ not be the first one written. A binding made by a later message is provisional.
 The bindings, and so the results below, are defined over every record
 of the group the client has received, checked in order of `seq` with
 the user's current contacts. Each rule here and in {{members}} uses
-the state produced by the records before the message being checked.
+the state produced by the records before the message being checked;
+so does the rule for reactions in {{replies}}.
 When the user's contacts change, the client checks the history of
 every group again.
 
@@ -2006,8 +2116,9 @@ user's own devices write with the user's own `me`.
      and from then on shows every message with sender `F` with that
      warning.
 
-If a message that rule 1 or 4 judges is one the client does not show
-({{messages}}), the client shows the warning without it.
+If a message that rule 1 or 4 judges is a `reaction`, or one the
+client does not show ({{messages}}), the client shows the warning
+without it.
 
 T normally holds one contact; it holds more only when one person has
 several direct chats with the user. A contact is confirmed as a
@@ -2150,7 +2261,7 @@ versions keep working together for years.
 ## Versions
 
 The protocol version is a whole number. This document defines version
-1. A later version is defined only to add a feature, and only adds:
+2. A later version is defined only to add a feature, and only adds:
 new commands, new members, new values of `type` and `kind`, new error
 codes. It never
 
@@ -2162,7 +2273,9 @@ codes. It never
 
 A server of any version therefore serves clients of every earlier
 version completely, and no client is cut off for being old.
-{{version-history}} lists what each version added.
+{{version-history}} lists what each version added. Version 2 adds only
+message types, which servers do not see: its commands are those of
+version 1.
 
 ## Format Markers {#markers}
 
@@ -2180,8 +2293,9 @@ ignores members it does not know, so a newer client that sent an
 older server a new member could see the command do something else:
 if, for example, `del` later gained a lower bound, an older server
 would ignore it and delete every record up to `upto`. A client
-therefore uses a feature only if the version agreed for the
-connection includes it ({{negotiation}}).
+therefore uses a new command, or a new member of a command, only if
+the version agreed for the connection includes it ({{negotiation}}).
+Message types are not negotiated ({{reader-rules}}).
 
 ## Reader Rules {#reader-rules}
 
@@ -2317,6 +2431,14 @@ other people and from mistakes in handling keys.
   ({{checking-tags}}), but a reader who never received the original,
   because the owner deleted it or a server lost it, takes the copy,
   with its valid tags, for a new message.
+* **Copies of earlier messages.** The `original` of a reply, a quote
+  or a reaction ({{replies}}) is its writer's word: it can hold
+  something that was never written. In a group, authorship tags confirm
+  who wrote the reply, not what it says about the original.
+* **Reactions in a group.** Any member can write a reaction under
+  another member's `from`. An emoji put this way is marked as not
+  confirmed, but one taken back leaves no mark; only the client of the
+  member named warns its user ({{checking-tags}}).
 * **Direct chats.** The other participant of a direct chat knows its
   secret and can write a message under the user's own `from`. The
   user's client shows it as the user's own message.
@@ -2534,6 +2656,44 @@ record (297 bytes):
   467f21c6a9b27afc10891317b33cef938225338dc9b22234c075725fa37b81c2
   acb9f8d543173324fa
 ~~~
+
+## Reply, Quote and Reaction {#vec-replies}
+
+Bob, whose `me` in the direct chat above is d0..df, replies to Alice's
+message, Alice quotes a part of his reply, and Bob puts U+1F44D on her
+quote.
+
+~~~
+reply JSON:
+  {"id":"kJGSk5SVlpeYmZqbnJ2enw","ts":1764750060000,"from":"0NHS09TV
+  1tfY2drb3N3e3w","type":"reply","text":"Hi! Dinner at 7. Shall I bu
+  y bread?","original":{"from":"ICEiIyQlJicoKSorLC0uLw","ts":1764750
+  000000,"text":"Hello"}}
+quote JSON:
+  {"id":"oKGio6SlpqeoqaqrrK2urw","ts":1764750120000,"from":"ICEiIyQl
+  JicoKSorLC0uLw","type":"quote","text":"Yes, please","original":{"f
+  rom":"0NHS09TV1tfY2drb3N3e3w","ts":1764750060000,"text":"Hi! Dinne
+  r at 7. Shall I buy bread?"},"fragment":"Shall I buy bread?"}
+reaction JSON:
+  {"id":"sLGys7S1tre4ubq7vL2-vw","ts":1764750180000,"from":"0NHS09TV
+  1tfY2drb3N3e3w","type":"reaction","quiet":true,"text":"👍","on":tru
+  e,"original":{"from":"ICEiIyQlJicoKSorLC0uLw","ts":1764750120000,"
+  text":"Yes, please"}}
+reaction record, nonce c0..d7 (297 bytes):
+  01c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d70fce936af4e6fb
+  fd27e18ebfceab902652ff6e95ecf8a3ed76bca8a86925735cf11a34d0ff1cbf
+  4933cccb2fa421110a1a8772eb785653e21ebcb34709efc729e390228948c962
+  0e6c4e26ed3ebb74d991379e4b4f24ad1d476c728fd0bc171b1ec4e08898448c
+  113e1121aa85547a5a2ddaf71bfec21eb7b0cb059a945ada8c9492bfb21cbcad
+  e26a80b3a188f7d79da4da3b38c24e44bbaf98094eb982196922e6e271cfaa6d
+  44ad66714de4b9637ff161955270b956f3952804bbf469b1b86406bb4792e299
+  03da5b4cc6afa5e659fc6e06161b0e8999587933ec233da4ac1753e8b81bffa8
+  467f21c6a9b27afc10891317b33cef938225338dc9b22234c0f1ac6c1bf481db
+  67d15cf53885d6c6d3
+~~~
+
+The member `invalid` of `replies` in test-vectors.json lists messages of
+these types that a reader treats as invalid, each with the reason.
 
 ## File Part and Placeholder {#vec-file}
 
@@ -2794,7 +2954,8 @@ of these values ({{json}}):
 
 | Version | Defined in | Adds |
 |---|---|---|
-| 1 | This document | Everything |
+| 1 | This document | Everything not listed below |
+| 2 | This document | The message types `reply`, `quote` and `reaction` ({{replies}}) |
 {: title="Protocol versions"}
 
 # Design Notes
@@ -2815,6 +2976,12 @@ specification.
 * **No acknowledgement command.** Records are kept until deleted, so
   the server has nothing to remove after delivery, and every device
   keeps its own cursor.
+* **Replies carry a copy, not a reference.** A client can show a reply,
+  a quote or a reaction from its own record alone, whether or not it
+  holds the original, and needs no rule for a missing one. The copy is
+  one level deep, so a long exchange of replies does not grow. A
+  file's preview is not copied: it would add up to 32 kilobytes to
+  every reaction.
 * **Records travel as binary frames.** Base64 inside JSON would add a
   third to the size of every file.
 * **The owner token** exists only so that a member of a group cannot

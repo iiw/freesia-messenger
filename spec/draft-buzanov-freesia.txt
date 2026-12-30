@@ -4,16 +4,16 @@
 
 Network Working Group                                         V. Buzanov
 Internet-Draft                                               Independent
-Intended status: Informational                          18 December 2026
-Expires: 21 June 2027
+Intended status: Informational                          30 December 2026
+Expires: 3 July 2027
 
 
-                    The Freesia Protocol, Version 1
+                    The Freesia Protocol, Version 2
                         draft-buzanov-freesia-00
 
 Abstract
 
-   This document specifies version 1 of the Freesia protocol, an end-to-
+   This document specifies version 2 of the Freesia protocol, an end-to-
    end encrypted messaging protocol built only on symmetric
    cryptography.  A Freesia server stores append-only logs of encrypted
    records, called boxes, and never holds a decryption key.  Each box is
@@ -41,7 +41,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 21 June 2027.
+   This Internet-Draft will expire on 3 July 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Buzanov                   Expires 21 June 2027                  [Page 1]
+Buzanov                    Expires 3 July 2027                  [Page 1]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-Buzanov                   Expires 21 June 2027                  [Page 2]
+Buzanov                    Expires 3 July 2027                  [Page 2]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -137,64 +137,66 @@ Internet-Draft                   Freesia                   December 2026
    12. Keys  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  37
    13. Chats and Messages  . . . . . . . . . . . . . . . . . . . . .  38
      13.1.  Messages . . . . . . . . . . . . . . . . . . . . . . . .  38
-     13.2.  Creating a Direct Chat . . . . . . . . . . . . . . . . .  41
-     13.3.  Replacing a Direct Chat  . . . . . . . . . . . . . . . .  42
-     13.4.  Sending  . . . . . . . . . . . . . . . . . . . . . . . .  42
-     13.5.  Receiving  . . . . . . . . . . . . . . . . . . . . . . .  43
-     13.6.  Deleting a Chat  . . . . . . . . . . . . . . . . . . . .  44
-   14. Files . . . . . . . . . . . . . . . . . . . . . . . . . . . .  45
-     14.1.  File Parts . . . . . . . . . . . . . . . . . . . . . . .  45
-     14.2.  Files Box  . . . . . . . . . . . . . . . . . . . . . . .  45
-     14.3.  Sending a File . . . . . . . . . . . . . . . . . . . . .  46
-     14.4.  File Message . . . . . . . . . . . . . . . . . . . . . .  46
-     14.5.  Receiving a File . . . . . . . . . . . . . . . . . . . .  47
-   15. Groups  . . . . . . . . . . . . . . . . . . . . . . . . . . .  48
-     15.1.  Creating a Group . . . . . . . . . . . . . . . . . . . .  48
-     15.2.  Group Records  . . . . . . . . . . . . . . . . . . . . .  48
-     15.3.  Authorship Tags  . . . . . . . . . . . . . . . . . . . .  49
-       15.3.1.  Whom to Tag  . . . . . . . . . . . . . . . . . . . .  50
-       15.3.2.  Checking Tags  . . . . . . . . . . . . . . . . . . .  51
-     15.4.  Invitations  . . . . . . . . . . . . . . . . . . . . . .  52
-     15.5.  Members, Name and Leaving  . . . . . . . . . . . . . . .  53
-     15.6.  Recreating a Group . . . . . . . . . . . . . . . . . . .  54
-     15.7.  Deleting a Group . . . . . . . . . . . . . . . . . . . .  55
-   16. Compatibility . . . . . . . . . . . . . . . . . . . . . . . .  55
-     16.1.  Versions . . . . . . . . . . . . . . . . . . . . . . . .  55
-     16.2.  Format Markers . . . . . . . . . . . . . . . . . . . . .  56
-     16.3.  Connections  . . . . . . . . . . . . . . . . . . . . . .  56
+     13.2.  Replies, Quotes and Reactions  . . . . . . . . . . . . .  41
+     13.3.  Creating a Direct Chat . . . . . . . . . . . . . . . . .  43
+     13.4.  Replacing a Direct Chat  . . . . . . . . . . . . . . . .  44
+     13.5.  Sending  . . . . . . . . . . . . . . . . . . . . . . . .  45
+     13.6.  Receiving  . . . . . . . . . . . . . . . . . . . . . . .  46
+     13.7.  Deleting a Chat  . . . . . . . . . . . . . . . . . . . .  47
+   14. Files . . . . . . . . . . . . . . . . . . . . . . . . . . . .  47
+     14.1.  File Parts . . . . . . . . . . . . . . . . . . . . . . .  48
+     14.2.  Files Box  . . . . . . . . . . . . . . . . . . . . . . .  48
+     14.3.  Sending a File . . . . . . . . . . . . . . . . . . . . .  49
+     14.4.  File Message . . . . . . . . . . . . . . . . . . . . . .  49
+     14.5.  Receiving a File . . . . . . . . . . . . . . . . . . . .  50
+   15. Groups  . . . . . . . . . . . . . . . . . . . . . . . . . . .  51
+     15.1.  Creating a Group . . . . . . . . . . . . . . . . . . . .  51
+     15.2.  Group Records  . . . . . . . . . . . . . . . . . . . . .  51
+     15.3.  Authorship Tags  . . . . . . . . . . . . . . . . . . . .  52
+       15.3.1.  Whom to Tag  . . . . . . . . . . . . . . . . . . . .  53
+       15.3.2.  Checking Tags  . . . . . . . . . . . . . . . . . . .  53
+     15.4.  Invitations  . . . . . . . . . . . . . . . . . . . . . .  55
+     15.5.  Members, Name and Leaving  . . . . . . . . . . . . . . .  56
+     15.6.  Recreating a Group . . . . . . . . . . . . . . . . . . .  57
+     15.7.  Deleting a Group . . . . . . . . . . . . . . . . . . . .  58
+   16. Compatibility . . . . . . . . . . . . . . . . . . . . . . . .  58
+     16.1.  Versions . . . . . . . . . . . . . . . . . . . . . . . .  58
+     16.2.  Format Markers . . . . . . . . . . . . . . . . . . . . .  59
 
 
 
-Buzanov                   Expires 21 June 2027                  [Page 3]
+Buzanov                    Expires 3 July 2027                  [Page 3]
 
 Internet-Draft                   Freesia                   December 2026
 
 
-     16.4.  Reader Rules . . . . . . . . . . . . . . . . . . . . . .  56
-   17. Client Requirements . . . . . . . . . . . . . . . . . . . . .  57
-   18. Security Considerations . . . . . . . . . . . . . . . . . . .  58
-     18.1.  What the Protocol Protects . . . . . . . . . . . . . . .  58
-     18.2.  What It Does Not Protect . . . . . . . . . . . . . . . .  58
-     18.3.  Implementation Notes . . . . . . . . . . . . . . . . . .  60
-   19. Privacy Considerations  . . . . . . . . . . . . . . . . . . .  61
-   20. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  61
-   21. References  . . . . . . . . . . . . . . . . . . . . . . . . .  61
-     21.1.  Normative References . . . . . . . . . . . . . . . . . .  61
-     21.2.  Informative References . . . . . . . . . . . . . . . . .  63
-   Appendix A.  Test Vectors . . . . . . . . . . . . . . . . . . . .  64
-     A.1.  Derived Values  . . . . . . . . . . . . . . . . . . . . .  64
-     A.2.  Padding . . . . . . . . . . . . . . . . . . . . . . . . .  66
-     A.3.  Direct Chat Message . . . . . . . . . . . . . . . . . . .  66
-     A.4.  File Part and Placeholder . . . . . . . . . . . . . . . .  66
-     A.5.  Account Blob  . . . . . . . . . . . . . . . . . . . . . .  67
-     A.6.  Group Message and Authorship Tags . . . . . . . . . . . .  68
-     A.7.  Binary Frame  . . . . . . . . . . . . . . . . . . . . . .  70
-     A.8.  Invite Code . . . . . . . . . . . . . . . . . . . . . . .  71
-     A.9.  Invalid Inputs  . . . . . . . . . . . . . . . . . . . . .  71
-   Appendix B.  Recommended Values . . . . . . . . . . . . . . . . .  72
-   Appendix C.  Protocol Versions  . . . . . . . . . . . . . . . . .  73
-   Appendix D.  Design Notes . . . . . . . . . . . . . . . . . . . .  73
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  74
+     16.3.  Connections  . . . . . . . . . . . . . . . . . . . . . .  59
+     16.4.  Reader Rules . . . . . . . . . . . . . . . . . . . . . .  59
+   17. Client Requirements . . . . . . . . . . . . . . . . . . . . .  60
+   18. Security Considerations . . . . . . . . . . . . . . . . . . .  61
+     18.1.  What the Protocol Protects . . . . . . . . . . . . . . .  61
+     18.2.  What It Does Not Protect . . . . . . . . . . . . . . . .  62
+     18.3.  Implementation Notes . . . . . . . . . . . . . . . . . .  64
+   19. Privacy Considerations  . . . . . . . . . . . . . . . . . . .  64
+   20. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  65
+   21. References  . . . . . . . . . . . . . . . . . . . . . . . . .  65
+     21.1.  Normative References . . . . . . . . . . . . . . . . . .  65
+     21.2.  Informative References . . . . . . . . . . . . . . . . .  67
+   Appendix A.  Test Vectors . . . . . . . . . . . . . . . . . . . .  68
+     A.1.  Derived Values  . . . . . . . . . . . . . . . . . . . . .  68
+     A.2.  Padding . . . . . . . . . . . . . . . . . . . . . . . . .  70
+     A.3.  Direct Chat Message . . . . . . . . . . . . . . . . . . .  70
+     A.4.  Reply, Quote and Reaction . . . . . . . . . . . . . . . .  70
+     A.5.  File Part and Placeholder . . . . . . . . . . . . . . . .  71
+     A.6.  Account Blob  . . . . . . . . . . . . . . . . . . . . . .  72
+     A.7.  Group Message and Authorship Tags . . . . . . . . . . . .  73
+     A.8.  Binary Frame  . . . . . . . . . . . . . . . . . . . . . .  75
+     A.9.  Invite Code . . . . . . . . . . . . . . . . . . . . . . .  76
+     A.10. Invalid Inputs  . . . . . . . . . . . . . . . . . . . . .  76
+   Appendix B.  Recommended Values . . . . . . . . . . . . . . . . .  77
+   Appendix C.  Protocol Versions  . . . . . . . . . . . . . . . . .  78
+   Appendix D.  Design Notes . . . . . . . . . . . . . . . . . . . .  78
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  80
 
 1.  Introduction
 
@@ -215,17 +217,18 @@ Internet-Draft                   Freesia                   December 2026
    cryptography remains only in the infrastructure around the protocol:
    TLS certificates and the VAPID signatures of push requests.
 
-   The design makes deliberate trade-offs, described in Section 18 and
-   Section 19.  There is no forward secrecy, because a new device reads
-   the whole history with one long-lived secret.  There is no
 
 
 
-Buzanov                   Expires 21 June 2027                  [Page 4]
+
+Buzanov                    Expires 3 July 2027                  [Page 4]
 
 Internet-Draft                   Freesia                   December 2026
 
 
+   The design makes deliberate trade-offs, described in Section 18 and
+   Section 19.  There is no forward secrecy, because a new device reads
+   the whole history with one long-lived secret.  There is no
    federation: a chat lives on the server of the user who created it,
    and every member connects to that server directly.  The server sees
    metadata: network addresses, timing, record sizes and which boxes one
@@ -272,15 +275,14 @@ Internet-Draft                   Freesia                   December 2026
    x[i:j]  The bytes of x from offset i (inclusive) to offset j
       (exclusive), counting from zero.
 
-   len(x)  The length of byte string x in bytes.
 
 
-
-
-Buzanov                   Expires 21 June 2027                  [Page 5]
+Buzanov                    Expires 3 July 2027                  [Page 5]
 
 Internet-Draft                   Freesia                   December 2026
 
+
+   len(x)  The length of byte string x in bytes.
 
    UTF-8(s)  The UTF-8 encoding [RFC3629] of string s.
 
@@ -329,14 +331,14 @@ Internet-Draft                   Freesia                   December 2026
       user's direct chats that is neither hidden nor replaced
       (Section 15.3.1).
 
-   Member:  A participant of a group.
 
 
-
-Buzanov                   Expires 21 June 2027                  [Page 6]
+Buzanov                    Expires 3 July 2027                  [Page 6]
 
 Internet-Draft                   Freesia                   December 2026
 
+
+   Member:  A participant of a group.
 
    Owner:  The creator of a group, who holds its owner secret
       (Section 3.3).
@@ -382,18 +384,20 @@ Internet-Draft                   Freesia                   December 2026
    padding method [ISO7816-4] with a block size of 256, as produced by
    libsodium's sodium_pad with a block size of 256.
 
-   unpad(p) reverses it.  It fails unless len(p) is a positive multiple
-   of 256 and the last byte of p that is not 0x00 is a 0x80 located
-   within the last 256 bytes of p.  On success it returns the bytes
-   before that 0x80. libsodium's sodium_unpad does not check that the
 
 
 
-Buzanov                   Expires 21 June 2027                  [Page 7]
+
+
+Buzanov                    Expires 3 July 2027                  [Page 7]
 
 Internet-Draft                   Freesia                   December 2026
 
 
+   unpad(p) reverses it.  It fails unless len(p) is a positive multiple
+   of 256 and the last byte of p that is not 0x00 is a 0x80 located
+   within the last 256 bytes of p.  On success it returns the bytes
+   before that 0x80. libsodium's sodium_unpad does not check that the
    length is a multiple of the block size, so an implementation that
    uses it checks that separately.  Every reader applies the same
    checks, so that all participants of a chat accept and discard the
@@ -441,11 +445,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-
-
-
-
-Buzanov                   Expires 21 June 2027                  [Page 8]
+Buzanov                    Expires 3 July 2027                  [Page 8]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -501,13 +501,13 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                  [Page 9]
+Buzanov                    Expires 3 July 2027                  [Page 9]
 
 Internet-Draft                   Freesia                   December 2026
 
 
      +-----------------+---------------------------------------------+
-     | replaces        | Names a replaced direct chat (Section 13.3) |
+     | replaces        | Names a replaced direct chat (Section 13.4) |
      +-----------------+---------------------------------------------+
      | auth/ followed  | Authorship key for a group (Section 15.3)   |
      | by b64u(box_id) |                                             |
@@ -557,7 +557,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 10]
+Buzanov                    Expires 3 July 2027                 [Page 10]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -613,7 +613,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 11]
+Buzanov                    Expires 3 July 2027                 [Page 11]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -669,7 +669,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 12]
+Buzanov                    Expires 3 July 2027                 [Page 12]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -692,7 +692,7 @@ Internet-Draft                   Freesia                   December 2026
    names a sequence number n, as the seq of a rec or an ok or as a head,
    every record of the box with a sequence number up to n is readable
    already or never will be, since a client takes a record it did not
-   get for a deleted one (Section 13.5).  The server stores the record
+   get for a deleted one (Section 13.6).  The server stores the record
    bytes exactly as received and never interprets them.
 
    Records are deleted only as a prefix: all records with seq up to a
@@ -702,7 +702,7 @@ Internet-Draft                   Freesia                   December 2026
    a valid invite code creates the box again with the same identifier, a
    new generation and a head of 0, so sequence numbers start again at 1.
    The generation lets clients notice that the box they knew is gone
-   (Section 13.5).
+   (Section 13.6).
 
    A server that restores its data from a backup, or for any other
    reason may have lost records it acknowledged, raises the head of
@@ -725,7 +725,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 13]
+Buzanov                    Expires 3 July 2027                 [Page 13]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 14]
+Buzanov                    Expires 3 July 2027                 [Page 14]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 15]
+Buzanov                    Expires 3 July 2027                 [Page 15]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -884,7 +884,7 @@ Internet-Draft                   Freesia                   December 2026
    For each box, a server SHOULD send a connection the frames that carry
    a sequence number of that box, rec frames and the ok answers to put,
    in increasing order of seq.  A client does not rely on this and keeps
-   the records of a box in order itself (Section 13.5).
+   the records of a box in order itself (Section 13.6).
 
 
 
@@ -893,7 +893,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 16]
+Buzanov                    Expires 3 July 2027                 [Page 16]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -919,7 +919,7 @@ Internet-Draft                   Freesia                   December 2026
    A client reconnects after a lost connection with increasing delays.
    Starting at 1 second, doubling up to 60 seconds, with random jitter,
    is RECOMMENDED.  After reconnecting, the client renews its
-   subscriptions with get from its cursors (Section 13.5) and, once
+   subscriptions with get from its cursors (Section 13.6) and, once
    their answers have arrived, resends records that were not
    acknowledged.  A record that arrives with the same bytes as one the
    client sent and has no ok for was stored: the client takes it as
@@ -949,7 +949,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 17]
+Buzanov                    Expires 3 July 2027                 [Page 17]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1005,7 +1005,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 18]
+Buzanov                    Expires 3 July 2027                 [Page 18]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 19]
+Buzanov                    Expires 3 July 2027                 [Page 19]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1117,7 +1117,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 20]
+Buzanov                    Expires 3 July 2027                 [Page 20]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1139,7 +1139,7 @@ Internet-Draft                   Freesia                   December 2026
    rate limit (Section 9.7) can produce limit at any step.
 
    A client sends invite only in the steps of this document that create
-   a box (Section 11.2, Section 11.5, Section 13.2, Section 14.2,
+   a box (Section 11.2, Section 11.5, Section 13.3, Section 14.2,
    Section 15.1).  After a notfound for a box it did not mean to create,
    it does not try again with invite: the box was deleted.
 
@@ -1173,7 +1173,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 21]
+Buzanov                    Expires 3 July 2027                 [Page 21]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1229,7 +1229,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 22]
+Buzanov                    Expires 3 July 2027                 [Page 22]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1285,7 +1285,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 23]
+Buzanov                    Expires 3 July 2027                 [Page 23]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1341,7 +1341,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 24]
+Buzanov                    Expires 3 July 2027                 [Page 24]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1397,7 +1397,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 25]
+Buzanov                    Expires 3 July 2027                 [Page 25]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1441,7 +1441,7 @@ Internet-Draft                   Freesia                   December 2026
    member retry: the number of milliseconds after which the client may
    send the request again.  Without retry, limit means that a quota or a
    server limit is reached, which waiting alone does not solve: for put,
-   the quota of the box's invite code is used up (Section 13.4); for get
+   the quota of the box's invite code is used up (Section 13.5); for get
    with live, the connection has as many subscriptions as the server
    allows, and the client follows the remaining boxes over another
    connection; for push, the box has as many push endpoints as the
@@ -1453,7 +1453,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 26]
+Buzanov                    Expires 3 July 2027                 [Page 26]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1509,7 +1509,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 27]
+Buzanov                    Expires 3 July 2027                 [Page 27]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1565,7 +1565,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 28]
+Buzanov                    Expires 3 July 2027                 [Page 28]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1591,7 +1591,7 @@ Internet-Draft                   Freesia                   December 2026
    stored meanwhile in the boxes the endpoint is subscribed to.  A
    server MAY drop push messages when too many are waiting to be sent: a
    client that misses one learns of the new records when it next
-   connects (Section 13.5).
+   connects (Section 13.6).
 
    The endpoint is a URL supplied by a client, so a server makes
    requests on a client's behalf.  A server MUST accept only https
@@ -1621,7 +1621,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 29]
+Buzanov                    Expires 3 July 2027                 [Page 29]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1677,7 +1677,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 30]
+Buzanov                    Expires 3 July 2027                 [Page 30]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1733,7 +1733,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 31]
+Buzanov                    Expires 3 July 2027                 [Page 31]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1758,12 +1758,12 @@ Internet-Draft                   Freesia                   December 2026
     +----------+---------+----------+--------------------------------+
     | left     | boolean | no       | true once the user has left    |
     |          |         |          | the group or hidden the direct |
-    |          |         |          | chat (Section 13.6)            |
+    |          |         |          | chat (Section 13.7)            |
     +----------+---------+----------+--------------------------------+
     | replaces | binary, | no       | In a direct chat: derive(S,    |
     |          | 32      |          | "replaces") for the secret S   |
     |          | bytes   |          | of the direct chat it replaces |
-    |          |         |          | (Section 13.3)                 |
+    |          |         |          | (Section 13.4)                 |
     +----------+---------+----------+--------------------------------+
 
                        Table 12: Chat entry members
@@ -1779,7 +1779,7 @@ Internet-Draft                   Freesia                   December 2026
    A client sets gen when it adds the entry, to the generation in the ok
    or end it received for the chat's messages box.  Every device of the
    user compares the generation it receives for that box with gen
-   (Section 13.5), so that a box created again by someone else is seen
+   (Section 13.6), so that a box created again by someone else is seen
    as deleted also by a device that never saw the original.
 
    The server of the account is the server in the account key
@@ -1789,7 +1789,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 32]
+Buzanov                    Expires 3 July 2027                 [Page 32]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1845,7 +1845,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 33]
+Buzanov                    Expires 3 July 2027                 [Page 33]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1859,7 +1859,7 @@ Internet-Draft                   Freesia                   December 2026
 
    3.  It takes the current blob (Section 11.1), reads every chat it
        lists that is not marked left, and loads their history
-       (Section 13.5).
+       (Section 13.6).
 
    A chat whose server no longer answers stays in the blob; the device
    starts without its history.
@@ -1889,7 +1889,7 @@ Internet-Draft                   Freesia                   December 2026
 
    A change that would make the record longer than max_record cannot be
    stored, and the client tells the user.  Entries are never removed
-   (Section 13.6); at a few hundred bytes each, a blob holds thousands
+   (Section 13.7); at a few hundred bytes each, a blob holds thousands
    of them.
 
    Changes are reapplied, not merged as whole lists, so that a chat
@@ -1901,7 +1901,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 34]
+Buzanov                    Expires 3 July 2027                 [Page 34]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1957,7 +1957,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 35]
+Buzanov                    Expires 3 July 2027                 [Page 35]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -1966,7 +1966,7 @@ Internet-Draft                   Freesia                   December 2026
    (Section 18.2).  The secrets of every chat in the blob leak too, and
    the holder of the old master secret may have changed the blob itself
    (Section 18.2), so the user replaces every direct chat in the blob
-   (Section 13.3), or hides one the user does not want to replace,
+   (Section 13.4), or hides one the user does not want to replace,
    deleted chats included, so that its secret no longer confirms the
    contact to the user (Section 15.3.1), and recreates every group
    (Section 15.6).  The new chats start empty; the old ones stay
@@ -1982,7 +1982,7 @@ Internet-Draft                   Freesia                   December 2026
 
    A device other than the one changing the master secret that gets
    notfound or gone for the account box, finds a blob with moved in it,
-   or sees the box's generation change (Section 13.5), stops using the
+   or sees the box's generation change (Section 13.6), stops using the
    account: the box was closed or deleted, for example after the master
    secret was changed on another device.  It tells the user and asks for
    the current account key.  A device keeps each change it made to the
@@ -2013,7 +2013,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 36]
+Buzanov                    Expires 3 July 2027                 [Page 36]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2061,7 +2061,7 @@ Internet-Draft                   Freesia                   December 2026
       | replaces | binary, | no       | chat only: derive(S,        |
       |          | 32      |          | "replaces") for the secret  |
       |          | bytes   |          | S of the direct chat this   |
-      |          |         |          | one replaces (Section 13.3) |
+      |          |         |          | one replaces (Section 13.4) |
       +----------+---------+----------+-----------------------------+
 
                            Table 13: Key members
@@ -2069,7 +2069,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 37]
+Buzanov                    Expires 3 July 2027                 [Page 37]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2125,7 +2125,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 38]
+Buzanov                    Expires 3 July 2027                 [Page 38]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2181,43 +2181,66 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 39]
+Buzanov                    Expires 3 July 2027                 [Page 39]
 
 Internet-Draft                   Freesia                   December 2026
 
 
-     +========+========================+=========+==================+
-     | Type   | Members                | Allowed | Meaning          |
-     |        |                        | in      |                  |
-     +========+========================+=========+==================+
-     | hello  | name (string)          | direct  | The sender joins |
-     |        |                        | chats,  | the chat, or     |
-     |        |                        | groups  | changes its name |
-     +--------+------------------------+---------+------------------+
-     | text   | text (string)          | direct  | A text message   |
-     |        |                        | chats,  |                  |
-     |        |                        | groups  |                  |
-     +--------+------------------------+---------+------------------+
-     | file   | see Section 14.4       | direct  | A file           |
-     |        |                        | chats,  |                  |
-     |        |                        | groups  |                  |
-     +--------+------------------------+---------+------------------+
-     | invite | secret, server, title, | direct  | An invitation to |
-     |        | replaces, exclude      | chats   | a group          |
-     |        | (Section 15.4)         |         |                  |
-     +--------+------------------------+---------+------------------+
-     | meta   | title (string)         | groups  | The group's name |
-     +--------+------------------------+---------+------------------+
-     | leave  | none                   | groups  | The sender       |
-     |        |                        |         | leaves the group |
-     +--------+------------------------+---------+------------------+
+   +==========+=========================+=========+====================+
+   | Type     | Members                 | Allowed | Meaning            |
+   |          |                         | in      |                    |
+   +==========+=========================+=========+====================+
+   | hello    | name (string)           | direct  | The sender joins   |
+   |          |                         | chats,  | the chat, or       |
+   |          |                         | groups  | changes its name   |
+   +----------+-------------------------+---------+--------------------+
+   | text     | text (string)           | direct  | A text message     |
+   |          |                         | chats,  |                    |
+   |          |                         | groups  |                    |
+   +----------+-------------------------+---------+--------------------+
+   | file     | see Section 14.4        | direct  | A file             |
+   |          |                         | chats,  |                    |
+   |          |                         | groups  |                    |
+   +----------+-------------------------+---------+--------------------+
+   | reply    | text (string), original | direct  | An answer to an    |
+   |          | (Section 13.2)          | chats,  | earlier message    |
+   |          |                         | groups  |                    |
+   +----------+-------------------------+---------+--------------------+
+   | quote    | text (string),          | direct  | An answer to a     |
+   |          | original, fragment      | chats,  | part of an         |
+   |          | (string) (Section 13.2) | groups  | earlier message    |
+   +----------+-------------------------+---------+--------------------+
+   | reaction | text (string), on       | direct  | An emoji put on    |
+   |          | (boolean), original     | chats,  | an earlier         |
+   |          | (Section 13.2)          | groups  | message, or        |
+   |          |                         |         | taken back         |
+   +----------+-------------------------+---------+--------------------+
+   | invite   | secret, server, title,  | direct  | An invitation to   |
+   |          | replaces, exclude       | chats   | a group            |
+   |          | (Section 15.4)          |         |                    |
+   +----------+-------------------------+---------+--------------------+
+   | meta     | title (string)          | groups  | The group's name   |
+   +----------+-------------------------+---------+--------------------+
+   | leave    | none                    | groups  | The sender         |
+   |          |                         |         | leaves the group   |
+   +----------+-------------------------+---------+--------------------+
 
-                         Table 15: Message types
+                          Table 15: Message types
 
    {"id":"EBESExQVFhcYGRobHB0eHw","ts":1764750000000,
     "from":"ICEiIyQlJicoKSorLC0uLw","type":"text","text":"Hello"}
 
                          Figure 14: A text message
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 40]
+
+Internet-Draft                   Freesia                   December 2026
+
 
    A message whose common members are present and valid counts as a
    message of its chat, whatever its type: it takes part in finding
@@ -2226,8 +2249,8 @@ Internet-Draft                   Freesia                   December 2026
    type is handled as described in Section 16.4.  Such a message of a
    known type that is otherwise invalid (Section 5), or of a type not
    allowed in that kind of chat, is not shown and changes no name,
-   member list or title.  A record whose plaintext is not a message with
-   valid common members is discarded.
+   member list, title or reaction.  A record whose plaintext is not a
+   message with valid common members is discarded.
 
    Messages are ordered by the seq of their records. ts is shown to the
    user but does not order messages.  A message whose id equals that of
@@ -2235,20 +2258,135 @@ Internet-Draft                   Freesia                   December 2026
    discarded; duplicates appear when a client resends a record whose
    acknowledgement it did not receive.
 
-
-
-Buzanov                   Expires 21 June 2027                 [Page 40]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    In a direct chat, the latest hello of the other participant, by seq,
    gives its current name; groups have their own rules (Section 15.5).
    A direct chat has two participants.  A client that sees messages from
    more than one from other than the user's own me in a direct chat MUST
    warn the user that someone else knows the chat's secret.
 
-13.2.  Creating a Direct Chat
+13.2.  Replies, Quotes and Reactions
+
+   A reply, a quote and a reaction refer to an earlier message of the
+   same chat, the original, by carrying a copy of what a reader sees of
+   it.  They name no message id, so each of them can be shown without
+   the original.  The copy is the member original, an object:
+
+     +========+==================+===========+======================+
+     | Member | Type             | Required  | Meaning              |
+     +========+==================+===========+======================+
+     | from   | binary, 16 bytes | yes       | The original's from  |
+     +--------+------------------+-----------+----------------------+
+     | ts     | integer          | yes       | The original's ts    |
+     +--------+------------------+-----------+----------------------+
+     | text   | string           | see below | The original's text, |
+     |        |                  |           | whole                |
+     +--------+------------------+-----------+----------------------+
+     | name   | string           | see below | The original's name, |
+     |        |                  |           | if it is a file      |
+     +--------+------------------+-----------+----------------------+
+     | size   | integer          | see below | The original's size, |
+     |        |                  |           | if it is a file      |
+     +--------+------------------+-----------+----------------------+
+
+                      Table 16: Members of original
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 41]
+
+Internet-Draft                   Freesia                   December 2026
+
+
+   The original is a text, file, reply or quote, never a message of
+   another type.  For a file, original holds name and size and no text;
+   for the other types it holds text and neither name nor size.  An
+   original with any other combination of these three members is
+   invalid, and so is the message that carries it.  The original and the
+   fragment of a reply or quote that is itself answered are not copied,
+   so copies never nest.  A copy is never shortened: a message too long
+   to be copied into a record cannot be answered or reacted to.
+
+   A reader names the author of the original with its own title or name
+   for the member with that from; the writer's title for a contact is
+   never copied.  The name says whom the writer means: the copy has no
+   authorship tags of its own and is not shown as confirmed.
+
+   {"id":"kJGSk5SVlpeYmZqbnJ2enw","ts":1764750060000,
+    "from":"0NHS09TV1tfY2drb3N3e3w","type":"reply",
+    "text":"Hi! Dinner at 7. Shall I buy bread?",
+    "original":{"from":"ICEiIyQlJicoKSorLC0uLw",
+                "ts":1764750000000,"text":"Hello"}}
+
+                             Figure 15: A reply
+
+   A quote answers a part of the original's text.  Its original holds
+   the whole text, as in a reply, and fragment the chosen part.  A quote
+   is invalid if original holds no text, or if fragment is empty or does
+   not occur in that text.  If it occurs more than once, the first
+   occurrence is meant.
+
+   {"id":"oKGio6SlpqeoqaqrrK2urw","ts":1764750120000,
+    "from":"ICEiIyQlJicoKSorLC0uLw","type":"quote",
+    "text":"Yes, please",
+    "original":{"from":"0NHS09TV1tfY2drb3N3e3w",
+                "ts":1764750060000,
+                "text":"Hi! Dinner at 7. Shall I buy bread?"},
+    "fragment":"Shall I buy bread?"}
+
+                             Figure 16: A quote
+
+   A reaction puts the emoji in text on the original if on is true, and
+   takes it back if on is false. text is 1 to 64 bytes long in UTF-8.  A
+   writer puts exactly one emoji in it, in the fully-qualified form
+   defined in Unicode Technical Standard #51 [UTS51].  A reader accepts
+   any text of a valid length, since it may not know the newest emoji.
+   A writer sets quiet to true in every reaction, so that clients of
+   version 1 do not show it.
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 42]
+
+Internet-Draft                   Freesia                   December 2026
+
+
+   {"id":"sLGys7S1tre4ubq7vL2-vw","ts":1764750180000,
+    "from":"0NHS09TV1tfY2drb3N3e3w","type":"reaction","quiet":true,
+    "text":"👍","on":true,
+    "original":{"from":"ICEiIyQlJicoKSorLC0uLw",
+                "ts":1764750120000,"text":"Yes, please"}}
+
+                           Figure 17: A reaction
+
+   Reactions with the same from, the same text and the same original
+   replace each other: the latest by seq tells whether that sender's
+   emoji is on the original.  Two original objects are the same if all
+   the members defined here are equal.  One sender can have several
+   different emoji on one message.
+
+   In a group, a reaction that is a forgery, or whose sender is
+   contested (rules 1 and 4 of Section 15.3.2), changes nothing.  An
+   emoji put by a reaction whose author is not confirmed is marked like
+   any other such message.
+
+   A message of these three types that refers to a message still in the
+   client's send queue (Section 13.5), and a reaction that replaces one
+   still in the queue, is sent only after that one has been stored.
+
+   To find the original itself, for example to count the reactions on it
+   or to lead the user to it, a client looks among the earlier messages
+   of the chat, those with a lower seq, for one of the four types above
+   that original describes: from, ts and either text or both name and
+   size are equal.  If there are several, it takes the one with the
+   lowest seq, since a copy stored by someone else can only come later.
+   There may be none, since old records can be deleted or the copy can
+   be untrue (Section 18.2); the message is valid all the same.
+
+13.3.  Creating a Direct Chat
 
    The user who creates the chat, A:
 
@@ -2262,6 +2400,16 @@ Internet-Draft                   Freesia                   December 2026
 
    4.  adds a chat entry with kind direct to its blob;
 
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 43]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    5.  gives the key (Section 12) with kind chat to the other person, B:
        as a QR code in person, or as key text through a channel both
        trust.
@@ -2270,7 +2418,7 @@ Internet-Draft                   Freesia                   December 2026
    invite code.  A gives out the key only once both boxes exist.  If a
    put in step 2 or 3 is refused with limit or invite, the client tells
    the user and tries again later, as for a queued message
-   (Section 13.4), unless the user cancels; it then deletes the boxes it
+   (Section 13.5), unless the user cancels; it then deletes the boxes it
    created.
 
    B, on receiving the key:
@@ -2287,32 +2435,21 @@ Internet-Draft                   Freesia                   December 2026
    If no other participant writes a hello, A MAY delete both boxes after
    telling the user.
 
-
-
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 41]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    A client that is interrupted during these steps finishes them later.
    It keeps what it generated until the chat entry is in its blob, and a
    client that finds no hello with its own me in a direct chat its blob
    lists and does not mark left writes one.
 
-13.3.  Replacing a Direct Chat
+13.4.  Replacing a Direct Chat
 
    A direct chat whose secret may have leaked is replaced by a new one.
    Either participant:
 
-   1.  creates a new direct chat (Section 13.2), with replaces set to
+   1.  creates a new direct chat (Section 13.3), with replaces set to
        derive(S, "replaces") for the old chat's secret S, in its chat
        entry and in the key it gives to the other participant;
 
-   2.  SHOULD delete the old chat (Section 13.6) once the other
+   2.  SHOULD delete the old chat (Section 13.7) once the other
        participant has written a hello in the new one.
 
    A client given a key whose replaces names a direct chat in its blob
@@ -2321,6 +2458,14 @@ Internet-Draft                   Freesia                   December 2026
    someone who knows the old secret can compute this value; the server,
    which sees box identifiers, cannot.  After a leak the attacker can
    compute it too, so the client takes nothing from the old chat, such
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 44]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    as its title, without the user, and treats the key like any new key,
    which is only as safe as the channel that carried it.  A replaces
    that names no direct chat in the blob is ignored.
@@ -2334,7 +2479,7 @@ Internet-Draft                   Freesia                   December 2026
    participant who replaced the chat as not confirmed and takes no hello
    or leave of theirs into account (Section 15.5).
 
-13.4.  Sending
+13.5.  Sending
 
    1.  The client builds the message, seals it into a record for the
        messages box and keeps the record in a local send queue.
@@ -2346,14 +2491,6 @@ Internet-Draft                   Freesia                   December 2026
        same record again after reconnecting.  Receivers discard the
        duplicate by id.
 
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 42]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    When put fails, the client acts on the error code (Section 9.6.5):
 
    *  limit with retry: it sends the record again after that time;
@@ -2364,13 +2501,28 @@ Internet-Draft                   Freesia                   December 2026
       reconnecting and otherwise once an hour;
 
    *  notfound for the messages box: the chat was deleted
-      (Section 13.6); the record is dropped.  For the files box, see
+      (Section 13.7); the record is dropped.  For the files box, see
       Section 14.2;
 
    *  bad, denied or toolarge: the record can never be stored; the
       client drops it and reports an error to the user.
 
-13.5.  Receiving
+
+
+
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 45]
+
+Internet-Draft                   Freesia                   December 2026
+
+
+13.6.  Receiving
 
    For every box it follows, a client keeps a cursor, a sequence number
    up to which it has received every record of the box that still
@@ -2402,14 +2554,6 @@ Internet-Draft                   Freesia                   December 2026
    *  If its seq is greater than the cursor plus 1, there is a gap: the
       client keeps the record aside, reads the missing records with get
       and after set to the cursor, continuing until it reaches the
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 43]
-
-Internet-Draft                   Freesia                   December 2026
-
-
       record kept aside or end.more is false, and processes them first.
       Records below the kept one that none of these answers held were
       deleted.
@@ -2427,15 +2571,22 @@ Internet-Draft                   Freesia                   December 2026
       (Section 9.1), so the client treats the box as deleted and
       processes nothing from it.
 
+
+
+Buzanov                    Expires 3 July 2027                 [Page 46]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    *  A notfound answer or a gone frame (Section 9.6.6) means that the
       box no longer exists.  For a messages box, the chat was deleted
-      (Section 13.6).
+      (Section 13.7).
 
    A client stops following a box that no longer exists or was created
    again: it does not subscribe to it again and never names it in the
    first request after reconnecting (Section 7.5).
 
-13.6.  Deleting a Chat
+13.7.  Deleting a Chat
 
    Deleting the files box and then the messages box with del erases the
    chat on the server for every participant; any participant of a direct
@@ -2458,14 +2609,6 @@ Internet-Draft                   Freesia                   December 2026
    same from instead of showing a third participant.  Hiding a chat
    withdraws the contact from both sides: the other participant's client
    then shows the user's messages in shared groups as not confirmed, and
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 44]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    invitations sent through the hidden chat are not seen.  A client
    SHOULD tell the user this before hiding a chat.  A group is left in
    the same way (Section 15.5).  A client never removes an entry from
@@ -2482,6 +2625,15 @@ Internet-Draft                   Freesia                   December 2026
    A file is sent as it is: its bytes are not compressed, converted or
    otherwise changed.
 
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 47]
+
+Internet-Draft                   Freesia                   December 2026
+
+
 14.1.  File Parts
 
    A file of size bytes is cut into ceil(size / 1000000) consecutive
@@ -2495,7 +2647,7 @@ Internet-Draft                   Freesia                   December 2026
    number    the part's number, starting at 0
    data      the part's bytes
 
-                            Figure 15: File part
+                            Figure 18: File part
 
    The part number is written as four bytes, most significant first:
    part 258 is 00 00 01 02.  A record holding a full part is 1000061
@@ -2512,21 +2664,11 @@ Internet-Draft                   Freesia                   December 2026
    placeholder among them, and parts with more than 1000000 bytes of
    data.
 
-
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 45]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    To free the space of all files of the chat, a client deletes the
    records of the files box with del and upto set to its head; the file
    messages remain, but the files can no longer be downloaded.  The box
    itself stays, so that everyone can still send files, and is deleted
-   only together with the chat (Section 13.6).  When a put to the files
+   only together with the chat (Section 13.7).  When a put to the files
    box answers notfound while the messages box still exists, the files
    box is created again, with a placeholder record and the invite code
    from the blob, by a participant whose account server (Section 11.1)
@@ -2537,6 +2679,17 @@ Internet-Draft                   Freesia                   December 2026
    invite code for the server can create a deleted files box first and
    hold its owner token, one more reason to free space with upto.
 
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 48]
+
+Internet-Draft                   Freesia                   December 2026
+
+
 14.3.  Sending a File
 
    1.  The client generates file_id, random(16), and reads the file part
@@ -2545,7 +2698,7 @@ Internet-Draft                   Freesia                   December 2026
    2.  It writes every part to the files box with put and remembers the
        seq of every part the server acknowledged.  A part whose put was
        not acknowledged is sent again.  A part refused with limit or
-       invite stays queued, as a message would (Section 13.4).
+       invite stays queued, as a message would (Section 13.5).
 
    3.  When every part has been acknowledged, it writes a file message
        to the messages box (Section 14.4).
@@ -2570,14 +2723,6 @@ Internet-Draft                   Freesia                   December 2026
    | mime   | string   | yes      | The media type as reported by      |
    |        |          |          | the sender's system, or empty      |
    +--------+----------+----------+------------------------------------+
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 46]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    | size   | integer  | yes      | The file's length in bytes         |
    +--------+----------+----------+------------------------------------+
    | first  | integer  | yes      | The lowest acknowledged seq        |
@@ -2593,13 +2738,21 @@ Internet-Draft                   Freesia                   December 2026
    |        |          |          | the sender                         |
    +--------+----------+----------+------------------------------------+
    | hash   | binary,  | yes      | H(file, 32, "")                    |
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 49]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    |        | 32 bytes |          |                                    |
    +--------+----------+----------+------------------------------------+
    | thumb  | binary   | no       | A JPEG preview of at most          |
    |        |          |          | 32768 bytes                        |
    +--------+----------+----------+------------------------------------+
 
-                       Table 16: File message members
+                       Table 17: File message members
 
    skip lists the records in the range that are not the sender's
    acknowledged parts: parts of other files and copies of the sender's
@@ -2626,14 +2779,6 @@ Internet-Draft                   Freesia                   December 2026
    4.  The file is complete when parts 0 to ceil(size / 1000000) - 1 are
        present, every part but the last holds exactly 1000000 bytes, the
        total length equals size and H(file, 32, "") equals hash.  Only a
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 47]
-
-Internet-Draft                   Freesia                   December 2026
-
-
        complete file can be opened or saved.  If parts are missing, the
        file is no longer available, for example because the files box
        was deleted; if another check fails, the client reports the file
@@ -2642,6 +2787,20 @@ Internet-Draft                   Freesia                   December 2026
    The hash protects a file against parts written by another
    participant; in a group, the authorship tags of the file message
    (Section 15.3) protect the hash itself.
+
+
+
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 50]
+
+Internet-Draft                   Freesia                   December 2026
+
 
 15.  Groups
 
@@ -2672,23 +2831,12 @@ Internet-Draft                   Freesia                   December 2026
    The group lives on the owner's account server and counts against the
    owner's invite code, whoever writes to it.  The owner gives out the
    group key or invitations only once both boxes exist, and handles
-   refusals and interruptions as for a direct chat (Section 13.2).
+   refusals and interruptions as for a direct chat (Section 13.3).
 
 15.2.  Group Records
 
    The plaintext of a record in the messages box of a group is pad(UTF-
    8(group record)), where the group record is:
-
-
-
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 48]
-
-Internet-Draft                   Freesia                   December 2026
-
 
    {"msg":"{\"id\":\"YGFiY2RlZmdoaWprbG1ubw\",\"ts\":1764750000000,
    \"from\":\"4OHi4-Tl5ufo6err7O3u7w\",\"type\":\"text\",\"text\":\"Hel
@@ -2697,7 +2845,18 @@ Internet-Draft                   Freesia                   December 2026
             "bG6MOsrMNtc":"_XHfKtIEKn1LjQybFyPcMw",
             "9yRCmHH8sYw":"8Wpx6_3-beCSM_yLaFlRBA"}}
 
-                          Figure 16: Group record
+                          Figure 19: Group record
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 51]
+
+Internet-Draft                   Freesia                   December 2026
+
 
     +========+========+==========+====================================+
     | Member | Type   | Required | Meaning                            |
@@ -2708,7 +2867,7 @@ Internet-Draft                   Freesia                   December 2026
     |        |        |          | b64u(tag_id), values are b64u(tag) |
     +--------+--------+----------+------------------------------------+
 
-                       Table 17: Group record members
+                       Table 18: Group record members
 
    The message is carried as a string so that its exact bytes, M = UTF-
    8(msg), are available to compute and check tags.  The receiver parses
@@ -2736,27 +2895,24 @@ Internet-Draft                   Freesia                   December 2026
    For a group whose messages box has identifier G, a message M with
    sender identifier F, and a secret S:
 
-
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 49]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    auth_key = derive(S, "auth/" || b64u(G))
    tag_id   = derive(auth_key, "tag/" || b64u(F))[0:8]
    tag      = H(M, 16, auth_key)
 
-                         Figure 17: Authorship tag
+                         Figure 20: Authorship tag
 
    The author computes a tag with the chat secret S of each direct chat
    whose other side should be able to confirm the message, and a self
    tag with the self secret of its chat entry for the group
    (Section 11.1), which lets the author's other devices recognise the
    message.  It puts each tag into auth under its tag_id.
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 52]
+
+Internet-Draft                   Freesia                   December 2026
+
 
    Since tag_id depends on F, the tags that two contacts write for each
    other have different identifiers, and other members cannot match them
@@ -2783,24 +2939,14 @@ Internet-Draft                   Freesia                   December 2026
       the change.
 
    A contact of a user is the other side of a direct chat in the user's
-   blob that is neither marked left nor replaced (Section 13.3), also
-   when the chat is deleted (Section 13.6); when and how a contact is
+   blob that is neither marked left nor replaced (Section 13.4), also
+   when the chat is deleted (Section 13.7); when and how a contact is
    confirmed as a member is defined in Section 15.3.2.  If a message
    with all these tags would be longer than max_record, the client
    leaves out the tags of contacts that are not confirmed members.  The
    number of tags in a message tells other members roughly how many
    contacts of its author are in the group or, for a hello, how many
    contacts the author has.
-
-
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 50]
-
-Internet-Draft                   Freesia                   December 2026
-
 
 15.3.2.  Checking Tags
 
@@ -2814,12 +2960,22 @@ Internet-Draft                   Freesia                   December 2026
    may not be the first one written.  A binding made by a later message
    is provisional.
 
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 53]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    The bindings, and so the results below, are defined over every record
    of the group the client has received, checked in order of seq with
    the user's current contacts.  Each rule here and in Section 15.5 uses
-   the state produced by the records before the message being checked.
-   When the user's contacts change, the client checks the history of
-   every group again.
+   the state produced by the records before the message being checked;
+   so does the rule for reactions in Section 13.2.  When the user's
+   contacts change, the client checks the history of every group again.
 
    For a message with sender identifier F, the client computes for F the
    tag_id of each of its contacts and of its self secret, looks them up
@@ -2849,15 +3005,6 @@ Internet-Draft                   Freesia                   December 2026
           forgery, and the client MUST show the message with a warning
           that names the contacts in T as its writers;
 
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 51]
-
-Internet-Draft                   Freesia                   December 2026
-
-
        *  otherwise F is provisionally bound to other contacts and
           becomes contested: they and the contacts in T have all written
           as the same member, and the client cannot tell which of them
@@ -2865,8 +3012,19 @@ Internet-Draft                   Freesia                   December 2026
           and from then on shows every message with sender F with that
           warning.
 
-   If a message that rule 1 or 4 judges is one the client does not show
-   (Section 13.1), the client shows the warning without it.
+   If a message that rule 1 or 4 judges is a reaction, or one the client
+   does not show (Section 13.1), the client shows the warning without
+   it.
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 54]
+
+Internet-Draft                   Freesia                   December 2026
+
 
    T normally holds one contact; it holds more only when one person has
    several direct chats with the user.  A contact is confirmed as a
@@ -2909,7 +3067,17 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 52]
+
+
+
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 55]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2934,7 +3102,7 @@ Internet-Draft                   Freesia                   December 2026
     |          | bytes each |          | invited                     |
     +----------+------------+----------+-----------------------------+
 
-                         Table 18: invite members
+                         Table 19: invite members
 
    Any member can invite.  A client never joins a group on its own: it
    shows the invitation, with the contact who sent it and the group's
@@ -2965,7 +3133,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 53]
+Buzanov                    Expires 3 July 2027                 [Page 56]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -2977,7 +3145,7 @@ Internet-Draft                   Freesia                   December 2026
       unless it carries a valid tag of one of them, since such messages
       are always tagged for every contact (Section 15.3.1).
 
-   A member leaves by setting left in the group's entry (Section 13.6),
+   A member leaves by setting left in the group's entry (Section 13.7),
    then writing leave and sending push with off: true.  The entry keeps
    me and self, so that the user's earlier messages stay the user's own
    if the user joins again.  The user's other devices stop following the
@@ -3021,7 +3189,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 54]
+Buzanov                    Expires 3 July 2027                 [Page 57]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3056,7 +3224,7 @@ Internet-Draft                   Freesia                   December 2026
 16.1.  Versions
 
    The protocol version is a whole number.  This document defines
-   version 1.  A later version is defined only to add a feature, and
+   version 2.  A later version is defined only to add a feature, and
    only adds: new commands, new members, new values of type and kind,
    new error codes.  It never
 
@@ -3071,16 +3239,22 @@ Internet-Draft                   Freesia                   December 2026
 
    *  changes the largest record size, max_record.
 
-   A server of any version therefore serves clients of every earlier
-   version completely, and no client is cut off for being old.
-   Appendix C lists what each version added.
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 55]
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 58]
 
 Internet-Draft                   Freesia                   December 2026
 
+
+   A server of any version therefore serves clients of every earlier
+   version completely, and no client is cut off for being old.
+   Appendix C lists what each version added.  Version 2 adds only
+   message types, which servers do not see: its commands are those of
+   version 1.
 
 16.2.  Format Markers
 
@@ -3098,8 +3272,9 @@ Internet-Draft                   Freesia                   December 2026
    older server a new member could see the command do something else:
    if, for example, del later gained a lower bound, an older server
    would ignore it and delete every record up to upto.  A client
-   therefore uses a feature only if the version agreed for the
-   connection includes it (Section 8.2).
+   therefore uses a new command, or a new member of a command, only if
+   the version agreed for the connection includes it (Section 8.2).
+   Message types are not negotiated (Section 16.4).
 
 16.4.  Reader Rules
 
@@ -3121,22 +3296,20 @@ Internet-Draft                   Freesia                   December 2026
        it does not know (Section 11.1).  A chat entry of an unknown kind
        is kept but not shown.
 
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 59]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    4.  A key of an unknown kind is reported to the user as needing a
        newer version.  A record whose first byte is not 0x01 is
        discarded, since this version cannot check who wrote it.  An
        unknown error code is treated as bad.
-
-
-
-
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 56]
-
-Internet-Draft                   Freesia                   December 2026
-
 
    5.  When it meets an unknown message type, chat entry kind or key
        kind, or a server announcing a higher version than its own, a
@@ -3177,22 +3350,27 @@ Internet-Draft                   Freesia                   December 2026
       bidirectional formatting characters, which could hide the real
       extension.
 
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 60]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    *  A client SHOULD keep a full local copy of the history of every
       chat and of every file it has downloaded, so that the history
       survives the loss of the server, and SHOULD restore everything
       from the server onto a new device.  History survives one failure,
       not two.
 
-   *  When a chat is deleted (Section 13.6), a client SHOULD keep the
+   *  When a chat is deleted (Section 13.7), a client SHOULD keep the
       history it holds, read only, until the user removes it, and show
       the user that the chat was deleted.
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 57]
-
-Internet-Draft                   Freesia                   December 2026
-
 
    *  A client SHOULD offer to export the history of a chat to a file,
       and MUST do so only at the user's request; the file holds
@@ -3227,6 +3405,19 @@ Internet-Draft                   Freesia                   December 2026
       under the reader's own name is detected as long as the reader's
       master secret has not leaked (Section 15.3).
 
+
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 61]
+
+Internet-Draft                   Freesia                   December 2026
+
+
 18.2.  What It Does Not Protect
 
    *  *No forward secrecy.* Chat secrets are long-lived so that a new
@@ -3240,15 +3431,6 @@ Internet-Draft                   Freesia                   December 2026
       or mark chats replaced or left.  A change of the master secret
       carries the blob over, so the user then replaces or hides every
       chat (Section 11.5).  Keys are changed by hand.
-
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 58]
-
-Internet-Draft                   Freesia                   December 2026
-
 
    *  *Seeing a key is enough.* Whoever sees a QR code or a key text can
       read the chat without being noticed, and can write in it under
@@ -3271,6 +3453,27 @@ Internet-Draft                   Freesia                   December 2026
       secret can read without announcing themselves.  The more members,
       the more likely a leak.
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 62]
+
+Internet-Draft                   Freesia                   December 2026
+
+
    *  *Group authorship* is confirmed only between contacts.  A member
       who is not the reader's contact can choose any name; their
       messages are marked as not confirmed.  So are a contact's messages
@@ -3286,6 +3489,16 @@ Internet-Draft                   Freesia                   December 2026
       the original, because the owner deleted it or a server lost it,
       takes the copy, with its valid tags, for a new message.
 
+   *  *Copies of earlier messages.* The original of a reply, a quote or
+      a reaction (Section 13.2) is its writer's word: it can hold
+      something that was never written.  In a group, authorship tags
+      confirm who wrote the reply, not what it says about the original.
+
+   *  *Reactions in a group.* Any member can write a reaction under
+      another member's from.  An emoji put this way is marked as not
+      confirmed, but one taken back leaves no mark; only the client of
+      the member named warns its user (Section 15.3.2).
+
    *  *Direct chats.* The other participant of a direct chat knows its
       secret and can write a message under the user's own from.  The
       user's client shows it as the user's own message.
@@ -3297,18 +3510,25 @@ Internet-Draft                   Freesia                   December 2026
       clients, through TLS certificates issued by outside authorities.
       A refused renewal or a revoked domain cuts the channel.
 
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 59]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    *  *Quota.* Every write to a chat counts against its creator's invite
       code, and the server cannot tell writers apart, so a participant
       can exhaust the creator's quota.  The remedy is deleting the chat.
+
+
+
+
+
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 63]
+
+Internet-Draft                   Freesia                   December 2026
+
 
    *  *A leaked invite code.* Whoever learns an invite code can create
       boxes that count against it and keep writing to them, since
@@ -3352,21 +3572,19 @@ Internet-Draft                   Freesia                   December 2026
       prevent online guessing, although 256-bit tokens and 100-bit codes
       are not guessable in practice.
 
-
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 60]
-
-Internet-Draft                   Freesia                   December 2026
-
-
 19.  Privacy Considerations
 
    Freesia gives its users independence, not anonymity.  A server sees:
 
    *  the network address and connection times of every client;
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 64]
+
+Internet-Draft                   Freesia                   December 2026
+
 
    *  which boxes a connection reads and writes, and the times and sizes
       of records, rounded up to 256 bytes for texts;
@@ -3410,17 +3628,19 @@ Internet-Draft                   Freesia                   December 2026
               Crockford, D., "Base 32", n.d.,
               <https://www.crockford.com/base32.html>.
 
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 61]
-
-Internet-Draft                   Freesia                   December 2026
-
-
    [QR]       ISO/IEC, "Information technology - Automatic
               identification and data capture techniques - QR Code bar
               code symbology specification", ISO/IEC 18004:2015, 2015.
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 65]
+
+Internet-Draft                   Freesia                   December 2026
+
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -3469,7 +3689,11 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 62]
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 66]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3525,7 +3749,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 63]
+Buzanov                    Expires 3 July 2027                 [Page 67]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3533,6 +3757,10 @@ Internet-Draft                   Freesia                   December 2026
    [UTS39]    The Unicode Consortium, "Unicode Security Mechanisms",
               Unicode Technical Standard #39, n.d.,
               <https://www.unicode.org/reports/tr39/>.
+
+   [UTS51]    The Unicode Consortium, "Unicode Emoji", Unicode Technical
+              Standard #51, n.d.,
+              <https://www.unicode.org/reports/tr51/>.
 
 Appendix A.  Test Vectors
 
@@ -3577,11 +3805,7 @@ A.1.  Derived Values
 
 
 
-
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 64]
+Buzanov                    Expires 3 July 2027                 [Page 68]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3637,7 +3861,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 65]
+Buzanov                    Expires 3 July 2027                 [Page 69]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3682,7 +3906,53 @@ A.3.  Direct Chat Message
      467f21c6a9b27afc10891317b33cef938225338dc9b22234c075725fa37b81c2
      acb9f8d543173324fa
 
-A.4.  File Part and Placeholder
+A.4.  Reply, Quote and Reaction
+
+   Bob, whose me in the direct chat above is d0..df, replies to Alice's
+   message, Alice quotes a part of his reply, and Bob puts U+1F44D on
+   her quote.
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 70]
+
+Internet-Draft                   Freesia                   December 2026
+
+
+   reply JSON:
+     {"id":"kJGSk5SVlpeYmZqbnJ2enw","ts":1764750060000,"from":"0NHS09TV
+     1tfY2drb3N3e3w","type":"reply","text":"Hi! Dinner at 7. Shall I bu
+     y bread?","original":{"from":"ICEiIyQlJicoKSorLC0uLw","ts":1764750
+     000000,"text":"Hello"}}
+   quote JSON:
+     {"id":"oKGio6SlpqeoqaqrrK2urw","ts":1764750120000,"from":"ICEiIyQl
+     JicoKSorLC0uLw","type":"quote","text":"Yes, please","original":{"f
+     rom":"0NHS09TV1tfY2drb3N3e3w","ts":1764750060000,"text":"Hi! Dinne
+     r at 7. Shall I buy bread?"},"fragment":"Shall I buy bread?"}
+   reaction JSON:
+     {"id":"sLGys7S1tre4ubq7vL2-vw","ts":1764750180000,"from":"0NHS09TV
+     1tfY2drb3N3e3w","type":"reaction","quiet":true,"text":"👍","on":tru
+     e,"original":{"from":"ICEiIyQlJicoKSorLC0uLw","ts":1764750120000,"
+     text":"Yes, please"}}
+   reaction record, nonce c0..d7 (297 bytes):
+     01c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d70fce936af4e6fb
+     fd27e18ebfceab902652ff6e95ecf8a3ed76bca8a86925735cf11a34d0ff1cbf
+     4933cccb2fa421110a1a8772eb785653e21ebcb34709efc729e390228948c962
+     0e6c4e26ed3ebb74d991379e4b4f24ad1d476c728fd0bc171b1ec4e08898448c
+     113e1121aa85547a5a2ddaf71bfec21eb7b0cb059a945ada8c9492bfb21cbcad
+     e26a80b3a188f7d79da4da3b38c24e44bbaf98094eb982196922e6e271cfaa6d
+     44ad66714de4b9637ff161955270b956f3952804bbf469b1b86406bb4792e299
+     03da5b4cc6afa5e659fc6e06161b0e8999587933ec233da4ac1753e8b81bffa8
+     467f21c6a9b27afc10891317b33cef938225338dc9b22234c0f1ac6c1bf481db
+     67d15cf53885d6c6d3
+
+   The member invalid of replies in test-vectors.json lists messages of
+   these types that a reader treats as invalid, each with the reason.
+
+A.5.  File Part and Placeholder
 
    The files box of the direct chat above, nonce c0..d7.  The file is
    the 17 bytes of the text "Freesia test file" followed by a line feed,
@@ -3693,7 +3963,17 @@ A.4.  File Part and Placeholder
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 66]
+
+
+
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 71]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3721,7 +4001,7 @@ Internet-Draft                   Freesia                   December 2026
      e":"test.txt","mime":"text/plain","size":18,"first":2,"last":2,"sk
      ip":[],"hash":"3jcNkv9KfUY7p1yjcZnTF2UxgU7w8Ib6TgX9OGNJU_E"}
 
-A.5.  Account Blob
+A.6.  Account Blob
 
    Master secret 00..3f, nonce c0..d7.  Alice's first blob (rev 1) lists
    her direct chats with Bob (secret 40..5f, her me 20..2f) and Carol
@@ -3749,7 +4029,7 @@ A.5.  Account Blob
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 67]
+Buzanov                    Expires 3 July 2027                 [Page 72]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3788,7 +4068,7 @@ Internet-Draft                   Freesia                   December 2026
      12e5911ae66b40e6dabce958694af3cf3eabebdefc2b05de733434b599ce61b6
      04082cee7996791226
 
-A.6.  Group Message and Authorship Tags
+A.7.  Group Message and Authorship Tags
 
    Alice writes to the group Family (group secret 60..7f) with her me
    e0..ef.  Her contacts are Bob (direct chat secret 40..5f) and Carol
@@ -3805,7 +4085,7 @@ A.6.  Group Message and Authorship Tags
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 68]
+Buzanov                    Expires 3 July 2027                 [Page 73]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3861,7 +4141,7 @@ Internet-Draft                   Freesia                   December 2026
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 69]
+Buzanov                    Expires 3 July 2027                 [Page 74]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3892,7 +4172,7 @@ Internet-Draft                   Freesia                   December 2026
      721df6b7fdd7b5bcdd1e21c0d5c64dee89f870fde0d0c15ae8a33d864d445733
      4fe90d9e0456f67174
 
-A.7.  Binary Frame
+A.8.  Binary Frame
 
    The first request of a connection: a put of the direct chat message
    record from Appendix A.3 to a messages box that exists.
@@ -3917,7 +4197,7 @@ A.7.  Binary Frame
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 70]
+Buzanov                    Expires 3 July 2027                 [Page 75]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -3942,7 +4222,7 @@ Internet-Draft                   Freesia                   December 2026
      1bffa8467f21c6a9b27afc10891317b33cef938225338dc9b22234c075725fa3
      7b81c2acb9f8d543173324fa
 
-A.8.  Invite Code
+A.9.  Invite Code
 
    entered:    "k7m2q 9xwtr-4hd8n-pb3vf"
    normalized: "K7M2Q9XWTR4HD8NPB3VF"
@@ -3954,7 +4234,7 @@ A.8.  Invite Code
    code hash:
      22d02e79eeac70cf1a6c21ca0878cac69b8f504843051f0a173c829ce15d6876
 
-A.9.  Invalid Inputs
+A.10.  Invalid Inputs
 
    A reader rejects each of these padded texts (Section 2.3):
 
@@ -3973,7 +4253,7 @@ A.9.  Invalid Inputs
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 71]
+Buzanov                    Expires 3 July 2027                 [Page 76]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -4020,7 +4300,7 @@ Appendix B.  Recommended Values
    | one network address               |                              |
    +-----------------------------------+------------------------------+
    | Retrying a put refused for quota  | once an hour                 |
-   | or a disabled code (Section 13.4) |                              |
+   | or a disabled code (Section 13.5) |                              |
    +-----------------------------------+------------------------------+
    | Push TTL                          | 86400 seconds                |
    +-----------------------------------+------------------------------+
@@ -4029,7 +4309,7 @@ Appendix B.  Recommended Values
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 72]
+Buzanov                    Expires 3 July 2027                 [Page 77]
 
 Internet-Draft                   Freesia                   December 2026
 
@@ -4042,17 +4322,20 @@ Internet-Draft                   Freesia                   December 2026
    |                                   | bytes (50 GiB)               |
    +-----------------------------------+------------------------------+
 
-                       Table 19: Recommended values
+                       Table 20: Recommended values
 
 Appendix C.  Protocol Versions
 
-                 +=========+===============+============+
-                 | Version | Defined in    | Adds       |
-                 +=========+===============+============+
-                 | 1       | This document | Everything |
-                 +---------+---------------+------------+
+       +=========+===============+================================+
+       | Version | Defined in    | Adds                           |
+       +=========+===============+================================+
+       | 1       | This document | Everything not listed below    |
+       +---------+---------------+--------------------------------+
+       | 2       | This document | The message types reply, quote |
+       |         |               | and reaction (Section 13.2)    |
+       +---------+---------------+--------------------------------+
 
-                       Table 20: Protocol versions
+                       Table 21: Protocol versions
 
 Appendix D.  Design Notes
 
@@ -4077,18 +4360,28 @@ Appendix D.  Design Notes
       the server has nothing to remove after delivery, and every device
       keeps its own cursor.
 
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 78]
+
+Internet-Draft                   Freesia                   December 2026
+
+
+   *  *Replies carry a copy, not a reference.* A client can show a
+      reply, a quote or a reaction from its own record alone, whether or
+      not it holds the original, and needs no rule for a missing one.
+      The copy is one level deep, so a long exchange of replies does not
+      grow.  A file's preview is not copied: it would add up to 32
+      kilobytes to every reaction.
+
    *  *Records travel as binary frames.* Base64 inside JSON would add a
       third to the size of every file.
 
    *  *The owner token* exists only so that a member of a group cannot
       delete it for everyone.
-
-
-
-Buzanov                   Expires 21 June 2027                 [Page 73]
-
-Internet-Draft                   Freesia                   December 2026
-
 
    *  *No federation.* Servers never talk to each other.  Federation
       would copy every conversation to more servers and push operators
@@ -4125,6 +4418,14 @@ Internet-Draft                   Freesia                   December 2026
       messages between two chats, not a key that was copied, since both
       users would then hold the same key.
 
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 79]
+
+Internet-Draft                   Freesia                   December 2026
+
+
 Author's Address
 
    Viktor Buzanov
@@ -4141,4 +4442,39 @@ Author's Address
 
 
 
-Buzanov                   Expires 21 June 2027                 [Page 74]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Buzanov                    Expires 3 July 2027                 [Page 80]

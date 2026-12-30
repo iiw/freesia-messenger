@@ -2993,8 +2993,8 @@ Internet-Draft                   Freesia                   December 2026
           and from then on shows every message with sender F with that
           warning.
 
-   If a message that rule 1 or 4 gives a warning is a reaction, or one
-   the client does not show (Section 13.1), the client shows the warning
+   If a message with a warning by rule 1 or 4 is a reaction, or one the
+   client does not show (Section 13.1), the client shows the warning
    without it.
 
    T normally holds one contact; it holds more only when one person has

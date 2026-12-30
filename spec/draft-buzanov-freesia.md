@@ -1537,8 +1537,8 @@ its tags are checked ({{checking-tags}}). Such a message of an unknown
 type is handled as described in {{reader-rules}}. Such a message of a
 known type that is otherwise invalid ({{json}}), or of a type not
 allowed in that kind of chat, is not shown and changes no name,
-member list, title or reaction. A record whose plaintext is not a message with
-valid common members is discarded.
+member list, title or reaction. A record whose plaintext is not a
+message with valid common members is discarded.
 
 Messages are ordered by the `seq` of their records. `ts` is shown to
 the user but does not order messages. A message whose `id` equals
@@ -2112,8 +2112,8 @@ user's own devices write with the user's own `me`.
      and from then on shows every message with sender `F` with that
      warning.
 
-If a message that rule 1 or 4 gives a warning is a `reaction`, or one
-the client does not show ({{messages}}), the client shows the warning
+If a message with a warning by rule 1 or 4 is a `reaction`, or one the
+client does not show ({{messages}}), the client shows the warning
 without it.
 
 T normally holds one contact; it holds more only when one person has

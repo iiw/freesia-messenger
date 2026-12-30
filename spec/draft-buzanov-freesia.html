@@ -4397,8 +4397,8 @@ its tags are checked (<a href="#checking-tags" class="auto internal xref">Sectio
 type is handled as described in <a href="#reader-rules" class="auto internal xref">Section 16.4</a>. Such a message of a
 known type that is otherwise invalid (<a href="#json" class="auto internal xref">Section 5</a>), or of a type not
 allowed in that kind of chat, is not shown and changes no name,
-member list, title or reaction. A record whose plaintext is not a message with
-valid common members is discarded.<a href="#section-13.1-6" class="pilcrow">¶</a></p>
+member list, title or reaction. A record whose plaintext is not a
+message with valid common members is discarded.<a href="#section-13.1-6" class="pilcrow">¶</a></p>
 <p id="section-13.1-7">Messages are ordered by the <code>seq</code> of their records. <code>ts</code> is shown to
 the user but does not order messages. A message whose <code>id</code> equals
 that of an earlier message in the same messages box is a duplicate
@@ -5294,8 +5294,8 @@ warning.<a href="#section-15.3.2-4.4.2.2.1" class="pilcrow">¶</a></p>
               </ul>
 </li>
           </ol>
-<p id="section-15.3.2-5">If a message that rule 1 or 4 gives a warning is a <code>reaction</code>, or one
-the client does not show (<a href="#messages" class="auto internal xref">Section 13.1</a>), the client shows the warning
+<p id="section-15.3.2-5">If a message with a warning by rule 1 or 4 is a <code>reaction</code>, or one the
+client does not show (<a href="#messages" class="auto internal xref">Section 13.1</a>), the client shows the warning
 without it.<a href="#section-15.3.2-5" class="pilcrow">¶</a></p>
 <p id="section-15.3.2-6">T normally holds one contact; it holds more only when one person has
 several direct chats with the user. A contact is confirmed as a

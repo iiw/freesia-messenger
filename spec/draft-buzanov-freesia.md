@@ -1644,10 +1644,10 @@ To find the original itself, for example to count the reactions on it
 or to lead the user to it, a client looks for the message of the chat
 with a lower `seq` whose copy would be the same as `original`. If
 there are several, it takes the one with the lowest `seq`, since
-someone else can only imitate a message later. There may be none, since old
-records can be deleted and a copy can be untrue ({{not-protected}});
-the message is valid all the same, and a reaction is then shown by
-itself, with its copy.
+someone else can only write the same message later. There may be none,
+since old records can be deleted and a copy can be untrue
+({{not-protected}}); the message is valid all the same, and a reaction
+is then shown by itself, with its copy.
 
 ## Creating a Direct Chat {#create-chat}
 

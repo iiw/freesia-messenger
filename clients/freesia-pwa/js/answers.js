@@ -45,7 +45,7 @@ function place(o) {
 }
 
 /** The messages with one text (or file name) are remembered under this; a text may be long. */
-const textKey = (member, value) => `${member} ${value.length > 100 ? hash(value) : value}`;
+const textKey = (member, value) => `${member}${value.length > 100 ? `# ${hash(value)}` : ` ${value}`}`;
 
 /** Tells two copies apart: equal for copies that are the same in every member the draft defines. */
 export const copyHash = (o) => hash([o.from, o.ts, o.text ?? null, o.name ?? null, o.size ?? null]);

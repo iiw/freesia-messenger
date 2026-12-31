@@ -8,11 +8,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { Client } from '../js/client.js';
-import { sealText } from '../js/crypto.js';
+import { H, sealText } from '../js/crypto.js';
 import { MemoryStorage } from '../js/db.js';
 import { parseHistory } from '../js/archives.js';
 import { emojiGroups, qualify } from '../js/emoji.js';
-import { parseObject, stringify, utf8 } from '../js/json.js';
+import { b64u, parseObject, stringify, utf8 } from '../js/json.js';
+import { parseKey } from '../js/keys.js';
 import { buildMessage, copyOf, holdsFragment, MAX_TEXT, messageFields, parseOriginal, validBody, validMessage } from '../js/messages.js';
 import { closeAllClients, connect, copyStorage, gatedWebSocket, killAfter, newClient, slowStorage, waitFor, world } from './helpers.js';
 
@@ -418,6 +419,16 @@ test('in a group a forged reaction changes nothing, and an unconfirmed one is ma
   assert.deepEqual(Alice.getChat(chatId).preview, preview, 'the chat list does not show it');
   const exported = JSON.parse((await Alice.exportChat(chatId)).text).messages;
   assert.deepEqual(exported.filter((m) => m.type === 'reaction').map((m) => [m.author, m.warning]), [['Bob', undefined]], 'a history file leaves them out');
+  // the copy names the member as the user knows them, also when the member chose another name
+  await Carol.setName('Mom');
+  await settled(Carol, Alice, chatId);
+  await waitFor(() => Alice.members(chatId).members.some((x) => x.name === 'Mom'), 5000, 'the new name');
+  await Carol.send(chatId, 'send money');
+  await settled(Carol, Alice, chatId);
+  await Alice.answer(chatId, (await byText(Alice, chatId, 'send money')).id, 'who?');
+  await settled(Alice, Alice, chatId);
+  const { original } = await byText(Alice, chatId, 'who?');
+  assert.deepEqual([original.name, original.contacts.map((x) => x.title)], ['Mom', ['Carol']]);
   // Carol, who meets Bob later, sees his reaction confirmed, with the history checked again
   await connect(Carol, Bob, 'Bob', 'Carol');
   await Bob.send(chatId, 'tagged for Carol');
@@ -502,6 +513,9 @@ test('a third participant of a direct chat is told from the contact', async () =
   await look(Alice);
   const out = JSON.parse((await Alice.exportChat(chatId)).text).messages.filter((m) => m.type !== 'hello');
   assert.deepEqual(out.map((m) => m.author), ['Alice', '', '', 'Bob', 'Bob']);
+  const a = await Alice.importHistory((await Alice.exportChat(chatId)).text);
+  const kept = (await Alice.archiveMessages(a.id, {})).find((m) => m.text === 'plan');
+  assert.deepEqual(kept.reactions.map((r) => [r.emoji, r.third]), [[PARTY, true], [THUMB, false]], 'told from the contact in an archive too');
   srv.close?.();
 });
 
@@ -611,11 +625,42 @@ test('the account box synced while the answers are read once more does not write
   const storage = copyStorage(Alice.storage);
   Alice.close();
   for (const chat of await storage.chatAll()) { delete chat.answersTo; await storage.chatPut(chat); }
-  // memory storage that answers at once hides this
-  const again = await newClient(srv.WebSocket, { storage: slowStorage(storage, 2), fileStore: Alice.files_ });
+  // storage that answers sooner than the server hides this
+  const again = await newClient(srv.WebSocket, { storage: slowStorage(storage, 20), fileStore: Alice.files_ });
   await waitFor(() => groups.every((g) => again.chats.get(g).box?.synced), 5000, 'the groups are followed');
   assert.deepEqual(await show(again), want);
   assert.deepEqual(groups.map((g) => srv.boxes.get(g).head), heads, 'nothing was written');
+});
+
+test('a key added with no connection joins at the first start after the update, while old answers are read', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  await Alice.send(chatId, 'plan');
+  await settled(Alice, Bob, chatId);
+  const plan = await byText(Bob, chatId, 'plan');
+  for (let i = 0; i < 60; i++) await Bob.answer(chatId, plan.id, `fine ${i}`);
+  await settled(Bob, Alice, chatId);
+  const { chatId: added, keyText } = await Bob.newContact({ title: 'Alice again', via: 'scan' });
+  const storage = await asOlder(Alice, chatId);
+  // what a join stores before it has a connection (_joinChat)
+  const { secret, server } = parseKey(keyText);
+  await storage.chatPut({ id: added, kind: 'direct', secret: b64u(secret), server, state: 'joining', created: 1, cursor: 0, complete: true, peers: [], unread: 0, caughtUp: false,
+    joinArgs: { kind: 'direct', server, title: 'Bob again', via: 'scan' } });
+  const again = await newClient(srv.WebSocket, { storage: slowStorage(storage, 2), fileStore: Alice.files_ });
+  await waitFor(() => Bob.getChat(added).peerName === 'Alice', 5000, 'the contact joined');
+  assert.equal(again.getChat(added).title, 'Bob again');
+  assert.equal(srv.boxes.get(added).head, 2, 'a hello of each, and nothing else');
+});
+
+test('a chat where an older version met a third participant calls the contact by the contact\'s name again', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  await put(Bob, chatId, stringify(buildMessage(id16(), 9, id16(), 'hello', { name: 'Mallory' })));
+  await Bob.send(chatId, 'plan');
+  await settled(Bob, Alice, chatId);
+  const storage = await asOlder(Alice, chatId);
+  await storage.chatPut({ ...await storage.chatGet(chatId), peerName: 'Mallory' }); // the last hello's
+  const again = await newClient(srv.WebSocket, { storage, fileStore: Alice.files_ });
+  assert.equal(again.getChat(chatId).peerName, 'Bob');
+  assert.equal((await byText(again, chatId, 'plan')).author.name, 'Bob');
 });
 
 test('one failed write while old answers are read: the next start links also what came meanwhile', async () => {
@@ -658,6 +703,86 @@ test('an answer an older version stored just before it stopped is read once it c
   assert.equal(JSON.stringify(await all(again, chatId)), want);
 });
 
+test('an answer that comes again while others wait to be read once more: a failure loses none of them', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  await Alice.send(chatId, 'plan');
+  await settled(Alice, Bob, chatId);
+  const plan = await byText(Bob, chatId, 'plan');
+  await Bob.answer(chatId, plan.id, 'fine');
+  await Bob.react(chatId, plan.id, THUMB);
+  await settled(Bob, Alice, chatId);
+  const want = JSON.stringify(await all(Alice, chatId));
+  const seq = (await all(Alice, chatId)).at(-1).seq;
+  const older = await asOlder(Alice, chatId);
+  // The reaction is stored, but the chat's record does not say so: it comes
+  // again. The reply waits to be read too, or (`answersTo`) is known already.
+  for (const answersTo of [undefined, seq - 1]) {
+    const old = copyStorage(older);
+    if (answersTo) for (const m of (await Alice.storage.msgAll(chatId)).slice(0, -1)) { const { reactions: _, ...rest } = m; await old.msgPut(rest); }
+    await old.chatPut({ ...await old.chatGet(chatId), cursor: seq - 1, ...(answersTo && { answersTo }) });
+    // the n-th change of a message fails: at the start, or as the reaction comes
+    let changes = 0;
+    let n = 1;
+    for (; n === 1 || changes >= n - 1; n++) {
+      const storage = copyStorage(old);
+      const patch = storage.msgPatch.bind(storage);
+      changes = 0;
+      storage.msgPatch = async (...a) => { if (++changes === n) throw new Error('the disk'); return patch(...a); };
+      const first = await newClient(srv.WebSocket, { storage, fileStore: Alice.files_ });
+      await waitFor(() => changes >= n || first.chats.get(chatId).rec.cursor === seq, 5000, 'the failure');
+      const left = copyStorage(storage); // the app stops here, or goes on
+      const { box } = first.chats.get(chatId);
+      await waitFor(async () => { await first.boxes.sync(box); return box.cursor === seq; }, 5000, 'read');
+      const went = copyStorage(storage);
+      first.close();
+      for (const [how, state] of Object.entries({ left, went })) {
+        const again = await newClient(srv.WebSocket, { storage: state, fileStore: Alice.files_ });
+        await waitFor(() => again.chats.get(chatId).box?.synced, 5000, 'read again');
+        assert.equal(JSON.stringify(await all(again, chatId)), want, `change ${n} failed (${how})`);
+        again.close();
+      }
+    }
+    assert.ok(n > 2);
+  }
+});
+
+test('a chat deleted while its old answers could not be read is archived with them at the next start', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  await Alice.send(chatId, 'plan');
+  await settled(Alice, Bob, chatId);
+  await Bob.answer(chatId, (await byText(Bob, chatId, 'plan')).id, 'fine');
+  await settled(Bob, Alice, chatId);
+  const old = await asOlder(Alice, chatId);
+  const patch = old.msgPatch.bind(old);
+  old.msgPatch = async () => { old.msgPatch = patch; throw new Error('the disk'); };
+  const first = await newClient(srv.WebSocket, { storage: old, fileStore: Alice.files_ });
+  await settled(Bob, first, chatId);
+  await Bob.deleteChat(chatId);
+  await waitFor(() => first.getChat(chatId).state === 'deleted', 5000, 'the deletion');
+  assert.equal(await first.archives.keepDeleted(chatId), null);
+  const storage = copyStorage(first.storage);
+  first.close();
+  const again = await newClient(srv.WebSocket, { storage, fileStore: Alice.files_ });
+  await waitFor(async () => (await again.listArchives()).length === 1, 5000, 'the archive');
+  const [a] = await again.listArchives();
+  assert.deepEqual((await again.archiveMessages(a.id, {})).filter((m) => m.shown).map((m) => m.text), ['plan', 'fine']);
+});
+
+test('a text that looks like the hash of a long one does not take its answers', async () => {
+  const { Alice, Bob, chatId } = await pair();
+  const long = 'the real message '.repeat(10);
+  await Alice.send(chatId, long);
+  await settled(Alice, Bob, chatId);
+  const m = await byText(Bob, chatId, long);
+  const { me } = Bob.chats.get(chatId).rec;
+  const say = (ts, type, body) => stringify(buildMessage(id16(), ts, me, type, body));
+  const text = b64u(H(utf8(stringify(long)), 16)); // js/answers.js, textKey
+  await put(Bob, chatId, say(5, 'text', { text }), say(6, 'reply', { text: 'x', original: { from: me, ts: 5, text } }),
+    say(7, 'reply', { text: 'yes', original: { from: m.from, ts: m.ts, text: long } }));
+  await settled(Bob, Alice, chatId);
+  assert.equal((await byText(Alice, chatId, 'yes')).original.seq, m.seq);
+});
+
 test('unread reactions of a chat an older version has read since are forgotten', async () => {
   const { srv, Alice, Bob, chatId } = await pair();
   await Alice.send(chatId, 'plan');
@@ -671,6 +796,10 @@ test('unread reactions of a chat an older version has read since are forgotten',
   await storage.chatPut({ ...await storage.chatGet(chatId), unread: 0 });
   const again = await newClient(srv.WebSocket, { storage, fileStore: Alice.files_ });
   assert.deepEqual(again.getChat(chatId).reacted, []);
+  await Bob.send(chatId, 'hi');
+  await settled(Bob, again, chatId);
+  assert.equal(again.getChat(chatId).unread, 1);
+  assert.deepEqual(again.getChat(chatId).reacted, [], 'one unread message is not that reaction');
   await again.markRead(chatId);
   assert.deepEqual(again.chats.get(chatId).rec.reacted, []);
 });

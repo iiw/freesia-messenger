@@ -516,17 +516,18 @@ export function messageItem(feed, m) {
   const status = m.type === 'invite';
   // the reactions of several people on a message that is not here: nobody's bubble
   const holder = m.type === 'reaction' && !!m.reactions?.length;
+  // a forged reaction changed nothing: only the warning says that there was one
+  const bare = m.type === 'reaction' && !holder;
   const li = h('li', { class: status ? 'msg status' : holder ? 'msg holder' : m.own ? 'msg own' : 'msg', dataset: { from: status || m.type === 'reaction' ? '' : runKey(m), kind: m.type } });
   if (m.archived) li.classList.add('archived');
-  if (m.type !== 'reaction' && (m.archived ? m.author?.status === 'member' : feed.group)) {
+  // "this member" in the warning of a contested reaction is its author
+  if ((m.type !== 'reaction' || (bare && m.warning === 'contested')) && (m.archived ? m.author?.status === 'member' : feed.group)) {
     const a = authorLine(feed, m);
     if (a) li.append(a);
   }
   const w = warningLine(m);
   if (w && !holder) li.append(w);
   const meta = metaView(feed, li);
-  // a forged reaction changed nothing: only the warning says that there was one
-  const bare = m.type === 'reaction' && !holder;
   const card = m.original && !bare ? originalCard(feed, m) : null;
   const bar = status || bare ? null : reactionBar(feed, m);
   if (card) li.append(card.el);

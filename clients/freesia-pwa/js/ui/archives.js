@@ -152,11 +152,16 @@ export function archiveScreen(app, { id }) {
     blobURL: (bytes, type) => { const u = URL.createObjectURL(new Blob([bytes], { type })); urls.push(u); return u; } };
   // the message an answer refers to: read down to it if it is further up
   const shown = new Map(); // n -> element
+  let held = null; // the message moved to: it stays in view while pictures take their shape, until the user moves the feed
   feed.goTo = async ({ n }) => {
-    while (!shown.has(n) && more && before > n) if (await older(before - n + PAGE) === undefined) return;
+    while (!shown.has(n) && more && before > n) {
+      const at = before;
+      await older(at - n + PAGE);
+      if (before === at) return; // it could not be read
+    }
     const el = shown.get(n);
-    if (!el) return;
-    atEnd = false;
+    if (!el || app.current !== here) return;
+    held = el;
     showItem(el, list);
   };
   let before;
@@ -178,16 +183,17 @@ export function archiveScreen(app, { id }) {
     }
     return frag;
   };
-  const older = (limit) => busy(olderBtn, async () => {
+  // one page at a time, in order
+  let reading = Promise.resolve();
+  const older = (limit) => (reading = reading.then(async () => {
     const frag = await page(limit);
-    if (!frag) return undefined;
+    if (!frag) return;
     const fromEnd = scroller.scrollHeight - scroller.scrollTop;
     list.prepend(frag);
     arrange(list);
     scroller.scrollTop = scroller.scrollHeight - fromEnd;
-    return true;
-  });
-  olderBtn.addEventListener('click', () => older());
+  }).catch((e) => console.error('archive', e)));
+  olderBtn.addEventListener('click', () => busy(olderBtn, () => older()));
   const load = async () => {
     const all = await app.run(() => client.listArchives());
     info = all?.find((a) => a.id === id) || null;
@@ -213,7 +219,11 @@ export function archiveScreen(app, { id }) {
   let atEnd = true;
   const toEnd = () => { if (atEnd) scroller.scrollTop = scroller.scrollHeight; };
   scroller.addEventListener('scroll', () => { atEnd = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < 40; }, { passive: true });
-  const grows = new ResizeObserver(toEnd);
+  for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) scroller.addEventListener(type, () => { held = null; }, { passive: true });
+  const grows = new ResizeObserver(() => {
+    if (held?.isConnected) held.scrollIntoView({ block: 'center' });
+    else toEnd();
+  });
   grows.observe(wrap);
   grows.observe(scroller);
   app.onLeave(() => grows.disconnect());

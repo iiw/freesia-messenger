@@ -41,6 +41,12 @@ try {
   let refused = false;
   try { await db.recordPut({ id: 'c', unread: () => {} }, { chatId: 'c', seq: 9, id: 'z', text: 'z' }); } catch { refused = true; }
   check(refused && (await db.msgGet('c', 9)) === undefined, 'IndexedDB: recordPut writes both or neither');
+  await db.recordPut({ id: 'c', unread: 2 }, { chatId: 'c', seq: 3, id: 'r' }, [{ seq: 1, fields: { mark: 1 } }, { seq: 2, fields: { mark: 2 } }]);
+  check((await db.msgGet('c', 1)).mark === 1 && (await db.msgGet('c', 2)).mark === 2 && (await db.msgGet('c', 1)).text === 'a', 'IndexedDB: recordPut changes several messages');
+  refused = false;
+  try { await db.recordPut({ id: 'c', unread: 3 }, { chatId: 'c', seq: 4, id: 's' }, [{ seq: 1, fields: { mark: 3 } }, { seq: 2, fields: { mark: () => {} } }]); } catch { refused = true; }
+  check(refused && (await db.msgGet('c', 1)).mark === 1 && !(await db.msgGet('c', 4)) && (await db.chatGet('c')).unread === 2, 'IndexedDB: recordPut changes all of them or none');
+  await db.msgDel?.('c', 3);
   await db.transferPut({ fileId: 'f', key: 'out/f' });
   await db.outboxFile({ id: 'o', chatId: 'c' }, 'f');
   check((await db.outboxGet('o')).chatId === 'c' && (await db.transferGet('f')) === undefined, 'IndexedDB: the message of a file takes the place of its transfer');

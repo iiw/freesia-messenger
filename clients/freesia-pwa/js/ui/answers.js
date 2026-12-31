@@ -68,11 +68,11 @@ export function knownAs(name, contacts) {
   return titles.length && titles.join(', ') !== name ? ` (${isolateList(titles)})` : '';
 }
 
-/** Who put a reaction, by name. In a direct chat the user's own name for the contact. */
+/** Who put a reaction, by name. In a direct chat the user's own name for the contact; an archive shown there (no `from`) has its own names. */
 function whoPut(feed, e) {
   if (e.own) return t('You');
   if (e.third) return t('A third participant');
-  if (!feed.group && feed.chatId) {
+  if (!feed.group && feed.chatId && e.from) {
     try { return chatTitle(feed.app.client.getChat(feed.chatId)); } catch { /* the chat is gone */ }
   }
   const name = e.author?.name || t('Unknown');
@@ -114,10 +114,10 @@ export function originalCard(feed, m) {
   const o = m.original;
   const thumb = h('span', { class: 'original-thumb', hidden: true });
   const missing = h('span', { class: 'original-missing' }, t('This message is not in the chat.'));
-  const found = () => cur.original.seq !== null || cur.original.id !== undefined || cur.original.n !== undefined;
-  const el = h('button', { type: 'button', class: 'original', onclick: () => {
-    if (!found()) showCopy(feed, cur);
-    else feed.goTo?.(cur.original);
+  const found = () => cur.original.seq !== null || cur.original.id !== undefined || (cur.original.n ?? null) !== null;
+  const el = h('button', { type: 'button', class: 'original', onclick: async () => {
+    // one that waited in the queue may have been given up since
+    if (!found() || await feed.goTo?.(cur.original) === false) showCopy(feed, cur);
   } }, h('span', { class: 'sr-only' }, m.type === 'quote' ? t('Quoted from') : m.type === 'reply' ? t('In reply to') : t('Reactions to'), ' '),
   cardBody(feed, o, m.fragment, thumb), missing);
   const update = (next) => {

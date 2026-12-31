@@ -72,8 +72,8 @@ function readOriginal(o) {
  * Links the answers of a history, whose messages are in the order of
  * `seq`: `original.n` is the index of the message an answer refers to,
  * null if it is not in the file, and `reactions` on a message are those
- * that stand there, [{emoji, author, own, confirmed}], as many as a chat
- * keeps. A reaction on a message that is not there is held by the first
+ * that stand there, [{emoji, author, own, confirmed, third}], as many as a
+ * chat keeps. A reaction on a message that is not there is held by the first
  * one, as in a chat (js/answers.js). The file tells senders apart by name
  * only, so two members of one name share their reactions here.
  */
@@ -88,14 +88,15 @@ function linkAnswers(messages) {
       o.n = to ?? null;
       // a warning says that the reaction changed nothing, but for a third participant's
       if (m.type === 'reaction' && (!m.warning || m.warning === 'third-participant')) {
+        const third = !!m.warning;
         const copy = JSON.stringify([o.ts, o.author, o.own, o.text, o.name, o.size]);
         let at = o.n ?? hosts.get(copy);
         if (at === undefined && m.on) hosts.set(copy, at = n);
         if (at !== undefined) {
           const host = messages[at];
-          const by = (e) => e.author === m.author && e.own === m.own;
+          const by = (e) => e.author === m.author && e.own === m.own && e.third === third;
           const list = (host.reactions || []).filter((e) => e.emoji !== m.text || !by(e));
-          if (m.on && hasRoom(list, by, (e) => e.own, m.own)) list.push({ emoji: m.text, author: m.author, own: m.own, confirmed: m.confirmed });
+          if (m.on && hasRoom(list, by, (e) => e.own, m.own)) list.push({ emoji: m.text, author: m.author, own: m.own, confirmed: m.confirmed, third });
           if (list.length) host.reactions = list;
           else {
             delete host.reactions;
@@ -461,6 +462,7 @@ export class Archives {
     const chats = this.chats;
     const rt = chats?.rt.get(chatId);
     if (!rt || rt.rec.state !== 'deleted' || this.closed) return null;
+    if (rt.behind) return null; // its answers could not be read: kept at the next start (keepAllDeleted)
     // kept already (the server told of the deletion first)
     if (rt.rec.archived !== undefined) {
       const a = (await this._all()).find((x) => x.id === rt.rec.archived);
@@ -649,7 +651,7 @@ export function archiveView(a, m, n) {
     if (m.type === 'reaction') out.on = m.on;
   }
   if (m.reactions) {
-    out.reactions = m.reactions.map((e) => ({ emoji: e.emoji, from: null, own: e.own, third: false, author: e.own ? { status: 'own' }
+    out.reactions = m.reactions.map((e) => ({ emoji: e.emoji, from: null, own: e.own, third: !!e.third, author: e.own ? { status: 'own' }
       : { status: a.kind === 'group' ? 'member' : 'peer', name: e.author || null, confirmed: e.confirmed } }));
   }
   if (m.text !== undefined) out.text = m.text;

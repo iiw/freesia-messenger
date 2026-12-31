@@ -81,9 +81,9 @@ function endKeeper(app, list, sc, cover, markRead, complete, toLatest) {
     }
     return { el: kids[lo], top: topOf(kids[lo]) };
   };
-  const mark = () => {
+  const mark = (keep = false) => {
     edge = sc.scrollTop + inView();
-    anchor = atEnd ? null : pickAnchor();
+    anchor = atEnd ? null : (keep && anchor) || pickAnchor();
   };
   // When the user last moved the feed, and where the script last put it
   // (a scroll event there is not the user's). A position set from script
@@ -134,11 +134,14 @@ function endKeeper(app, list, sc, cover, markRead, complete, toLatest) {
     }
     const was = atEnd;
     const up = sc.scrollTop < lastY - 1;
-    if (setY === null || Math.abs(sc.scrollTop - setY) > 1) movedAt = performance.now();
+    const ours = setY !== null && Math.abs(sc.scrollTop - setY) <= 1;
+    if (!ours) movedAt = performance.now();
     setY = null;
     lastY = sc.scrollTop;
     atEnd = complete() && (distance() <= AT_END || (was && !up));
-    mark();
+    // a picture may have taken its shape since the script put the anchor
+    // where it was: fit() puts it there again
+    mark(ours);
     if (atEnd && (!was || unseen)) reached();
     showJump();
   };
@@ -158,9 +161,25 @@ function endKeeper(app, list, sc, cover, markRead, complete, toLatest) {
   ro.observe(list);
   sc.addEventListener('scroll', onScroll, { passive: true });
   app.onLeave(() => ro.disconnect());
+  /** The script moved the feed: what is in view stays where it is from now on. */
+  const placed = () => {
+    setY = sc.scrollTop;
+    movedAt = -Infinity;
+    mark();
+  };
   return {
     jump,
     fit,
+    placed,
+    /** Moves to message `el` and flashes it. */
+    show(el) {
+      const was = atEnd;
+      showItem(el, list);
+      atEnd = complete() && distance() <= AT_END;
+      if (atEnd && !was) reached();
+      placed();
+      showJump();
+    },
     /** After the feed was read again: at the end, unless `stay` (a message to show). */
     reset(stay) {
       ready = true;
@@ -174,9 +193,8 @@ function endKeeper(app, list, sc, cover, markRead, complete, toLatest) {
         markRead();
       }
       lastY = sc.scrollTop;
-      setY = sc.scrollTop;
       seenHeight = inView();
-      mark();
+      placed();
       showJump();
     },
     /** After new messages: `own` the user sent one, `others` how many came from others. */
@@ -303,15 +321,26 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
   // What was reached meanwhile is marked read when the user comes back.
   const fine = finePointer();
   let owed = false;
+  let reactionsOwed = false;
+  const away = () => document.visibilityState !== 'visible' || (fine && !document.hasFocus());
   const markRead = () => {
-    if (document.visibilityState !== 'visible' || (fine && !document.hasFocus())) {
-      owed = true;
-      return;
-    }
-    owed = false;
-    client.markRead(chatId).catch((e) => console.warn('markRead', e));
+    owed = away();
+    if (!owed) client.markRead(chatId).catch((e) => console.warn('markRead', e));
   };
-  const back = () => { if (owed) markRead(); };
+  // The messages with new reactions were seen: the chat is read if nothing
+  // else is unread, asked when the user is there (a text may come meanwhile).
+  const markReactions = () => {
+    reactionsOwed = away();
+    if (reactionsOwed) return;
+    try {
+      const chat = client.getChat(chatId);
+      if (chat.unread && chat.reacted.reduce((n, x) => n + x.n, 0) === chat.unread) markRead();
+    } catch { /* the chat is gone */ }
+  };
+  const back = () => {
+    if (owed) markRead();
+    if (reactionsOwed) markReactions();
+  };
   window.addEventListener('focus', back);
   document.addEventListener('visibilitychange', back);
   app.onLeave(() => {
@@ -322,13 +351,7 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
 
   messageGestures(app, list, feed);
   const quote = quoteButton(app, list, feed);
-  const news = reactionJump(app, scroller, cover, reacted, (seq) => elementOf(seq), (seq) => feed.goTo({ seq }), () => {
-    // every message with new reactions was seen: read, if nothing else is unread
-    try {
-      const chat = client.getChat(chatId);
-      if (chat.unread && chat.reacted.reduce((n, x) => n + x.n, 0) === chat.unread) markRead();
-    } catch { /* the chat is gone */ }
-  });
+  const news = reactionJump(app, scroller, cover, reacted, (seq) => elementOf(seq), (seq) => feed.goTo({ seq }), markReactions);
 
   const build = (m, key) => {
     const it = messageItem(feed, m);
@@ -400,7 +423,7 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
     check();
   });
 
-  const showOlder = (limit) => busy(olderBtn, () => queue(async () => {
+  const readOlder = (limit) => queue(async () => {
     const fromArchive = !more;
     if (fromArchive && !archMore) return false;
     const msgs = fromArchive ? await loadArchive(limit) : await loadOlder();
@@ -418,8 +441,10 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
     setMore(more);
     arrange(list);
     scroller.scrollTop = scroller.scrollHeight - fromEnd;
+    keeper.placed();
     return true;
-  })).then((done) => { if (done) nearTop(); }); // not again after a failure
+  });
+  const showOlder = () => busy(olderBtn, () => readOlder()).then((done) => { if (done) nearTop(); }); // not again after a failure
   const olderBtn = h('button', { type: 'button', 'data-variant': 'secondary', class: 'older', onclick: () => showOlder() }, t('Earlier messages'));
   // only once the feed is in place: before that it is at its top
   let following = false;
@@ -519,7 +544,7 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
         el.scrollIntoView({ block: 'center' });
         if (focused) focusItem(el);
         keeper.reset(true);
-        if (toReaction) { markRead(); toReaction = false; }
+        if (toReaction) { markReactions(); toReaction = false; }
         markPlaced();
         news.look();
         if (Number(el.dataset.seq) === found) {
@@ -648,7 +673,8 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
   /**
    * Shows the message an answer refers to ({seq}, {id} while it waits in
    * the queue, {n} in an archive): moves to it and flashes it, reading the
-   * part of the feed around it first when it is not there.
+   * part of the feed around it first when it is not there. Resolves with
+   * false when one that waited in the queue is gone.
    */
   feed.goTo = async ({ seq = null, id, n, archive: from }) => {
     const key = () => (n !== undefined ? `a:${from ?? archive?.id}:${n}` : seq !== null ? keyOf(seq) : `m:${id}`);
@@ -656,16 +682,19 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
     if (!el && n !== undefined) {
       // an archive is read from its end: down to the message at once
       while (!el && archMore && archBefore > n && !left) {
-        await showOlder(archBefore - n + PAGE);
+        const at = archBefore;
+        await readOlder(at - n + PAGE);
         el = items.get(key())?.el;
+        if (archBefore === at) break; // it could not be read
       }
     } else if (!el && seq !== null) {
       focus = seq;
       return feed.reload();
     }
-    if (!el || left) return undefined;
-    showItem(el, list);
-    return undefined;
+    if (left) return undefined;
+    if (!el) return n !== undefined;
+    keeper.show(el);
+    return true;
   };
 
   app.listen('message', (e) => {

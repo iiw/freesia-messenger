@@ -115,6 +115,16 @@ test('a reaction taken back since the user last looked is crossed out; put again
   assert.deepEqual(has(el, 'gone').map((x) => x.getAttribute('aria-label')), ['Reaction taken back: 🎉']);
 });
 
+test('in an archive: a message that is not there, and the archive\'s own names, also above a chat', () => {
+  const archived = (more) => message({ archived: true, archive: 'a', n: 3, seq: null, id: null, from: null, ...more });
+  const original = { seq: null, n: null, from: null, own: false, name: 'Ann', ts: 1, text: 'gone' };
+  assert.match(shown(messageItem(feed, archived({ type: 'reply', text: 'yes', original })).el), /This message is not in the chat\./);
+  assert.doesNotMatch(shown(messageItem(feed, archived({ type: 'reply', text: 'yes', original: { ...original, n: 0 } })).el), /not in the chat/);
+  const by = (name) => put('👍', { from: null, author: { status: 'member', name, confirmed: true } });
+  const { el } = messageItem(feed, archived({ type: 'text', text: 'hi', reactions: [by('Carol'), by('Dave')] }));
+  assert.equal(has(el, 'reaction')[0].getAttribute('aria-label'), '👍 ⁨Carol⁩, ⁨Dave⁩');
+});
+
 test('a reaction of nobody\'s own: with the copy of its message when it stands, the warning alone when it changes nothing', () => {
   const original = { seq: null, from: 'B', own: false, name: 'Bob', ts: 1, text: 'gone' };
   const group = { ...feed, group: true };
@@ -123,6 +133,8 @@ test('a reaction of nobody\'s own: with the copy of its message when it stands, 
   assert.equal(has(holder.el, 'author').length, 0, 'several people may have put reactions on it');
   const forged = messageItem(feed, message({ type: 'reaction', text: '👍', on: false, original, warning: 'forgery', warningContacts: [{ title: 'Eve' }], author: { status: 'forgery', name: 'Eve' } }));
   assert.equal(textOf(forged.el), 'Forged: ⁨Eve⁩ wrote this in the name of another member.', 'nothing of the reaction itself');
+  const contested = messageItem(group, message({ type: 'reaction', text: '👍', on: true, original, warning: 'contested', warningContacts: [{ title: 'Eve' }, { title: 'Bob' }], author: { status: 'contested', name: 'Mom' } }));
+  assert.equal(textOf(has(contested.el, 'author')[0]).startsWith('Mom'), true, '"this member" is named');
   assert.equal(messageItem(feed, message({ type: 'reaction', shown: false, text: '👍', on: true, original })).el, null);
 });
 

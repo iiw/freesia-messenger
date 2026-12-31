@@ -116,17 +116,18 @@ export class Chats {
     for (const rec of await this.db.chatAll()) {
       // records from before version 101 have no caughtUp
       rec.caughtUp ??= (rec.cursor || 0) > 0;
-      this._runtime(rec);
+      const rt = this._runtime(rec);
+      rt.behind = (rec.answersTo ?? 0) < (rec.cursor || 0);
+      // a version that does not know reactions read the chat since
+      if (rt.behind || !unreadReactions(rec).length) rec.reacted = [];
     }
     for (const rt of this.rt.values()) {
       // a failure must not keep the app from starting: tried again next time
-      if ((rt.rec.answersTo ?? 0) < (rt.rec.cursor || 0)) await this._readAnswers(rt).catch((e) => { rt.behind = true; this._err(e); });
+      if (rt.behind) await this._readAnswers(rt).catch((e) => this._err(e));
     }
     this.loaded = true; // from here on a chat not in `rt` does not exist
     await this.reconcile();
-    for (const rt of this.rt.values()) if (rt.rec.pending) this._resumePending(rt).catch((e) => this._err(e));
-    this._resumeJoins();
-    this.pumpAll();
+    await this.resume();
   }
 
   /**
@@ -160,7 +161,8 @@ export class Chats {
       box: null,
       state: rec.group ? new GroupState(rec.group) : (rec.kind === 'group' ? new GroupState() : null),
       authKeys: new Map(),
-      behind: false, // _readAnswers failed: it goes on from the same place next time
+      behind: false, // _readAnswers has not run or failed: it goes on from the same place next time
+      reread: false, // _readAnswers has run: every answer stored since is right
       originals: new Originals(this.db, rec.id),
       reacting: Promise.resolve(), // the user's reactions, one after the other (react)
       // pictures drawn once (avatar(), memberAvatar()): SVG strings
@@ -472,7 +474,8 @@ export class Chats {
    * received since `answersTo`, also after a newer version had run here.
    * They count as read or unread as they did there. When this failed
    * before, those this version stored since are linked again as well: the
-   * messages they answer may have been unknown ones then.
+   * messages they answer may have been unknown ones then. An older version
+   * also called the contact by the name of whoever said hello last.
    */
   async _readAnswers(rt, since = rt.rec.answersTo ?? 0) {
     const { rec } = rt;
@@ -502,11 +505,13 @@ export class Chats {
         const last = await this.db.msgGet(rec.id, rec.lastSeq);
         if (last?.known && last.valid) rec.preview = previewOf(last);
       }
-      await (group ? this._recheckGroup(rt) : this._recheckDirect(rt));
+      if (group) await this._recheckGroup(rt);
     }
+    if (rec.kind !== 'group' && (found.length || rec.peers?.length > 1)) await this._recheckDirect(rt);
     rec.answersTo = to;
     rt.behind = false;
     await this.save(rt);
+    rt.reread = true;
   }
 
   /** The same for a direct chat whose `me` changed: whose each message is, and who else wrote here. */
@@ -591,9 +596,12 @@ export class Chats {
     // a duplicate by id is discarded
     const there = await stored(this.db.msgById(rt.rec.id, m.id));
     if (there && !(there.seq === seq && rt.unsure === seq)) {
-      // stored as unknown by an older version that then stopped before it
-      // noted so in the chat's record
-      if (!there.known && ANSWER_TYPES.includes(there.type)) await stored(this._readAnswers(rt, there.seq - 1));
+      // the record itself again: the app stopped before it noted in the
+      // chat's record that it has it, maybe an older version, or this one
+      // while it read what that one stored
+      if (there.seq === seq && !rt.reread && ANSWER_TYPES.includes(there.type)) {
+        await stored(this._readAnswers(rt, Math.min(seq - 1, rt.rec.answersTo ?? 0)));
+      }
       await this._sent(rt, m.id, seq);
       return;
     }
@@ -1207,6 +1215,7 @@ export class Chats {
 
   /** After reconnecting (or an hour later): retry what waits. */
   async resume() {
+    if (!this.loaded) return; // the server is there before the chats are read: init() ends with this
     for (const i of await this.db.outboxAll()) {
       if (i.state === 'waiting') { i.state = 'queued'; await this.db.outboxPut(i); }
     }

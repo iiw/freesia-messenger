@@ -49,9 +49,11 @@ export async function messageMenu(feed, m, { held = false } = {}) {
   const answers = live && takesAnswer(m);
   const reacts = live && takesReaction(m);
   const mine = groupReactions(m.reactions).filter((g) => g.own);
+  const here = feed.app.current;
   opening = true;
   const quick = reacts ? await quickEmoji(client).catch(() => []) : [];
   opening = false;
+  if (feed.app.current !== here) return;
   const text = typeof m.text === 'string' && m.type !== 'reaction' ? m.text : null;
   const chosen = await modal((close, dialog) => {
     dialog.classList.add('sheet');
@@ -65,6 +67,8 @@ export async function messageMenu(feed, m, { held = false } = {}) {
     // The keyboard opens only within the tap: the sheet goes at once, and
     // the message field takes the focus.
     const now = (fn) => () => { dialog.close(); fn(); };
+    // the sheet fades out first; the user may go to another screen meanwhile
+    const next = (fn) => () => close(() => (feed.app.current === here ? fn() : undefined));
     const row = (label, onclick) => h('button', { type: 'button', class: 'ghost', onclick }, label);
     return h('div', { class: 'menu' },
       h('h3', { dir: 'auto', class: 'menu-message' }, shorten(text ?? m.file?.name ?? t('Reactions'), 80)),
@@ -73,13 +77,13 @@ export async function messageMenu(feed, m, { held = false } = {}) {
           const own = mine.find((g) => g.key === e);
           return h('button', { type: 'button', class: 'ghost emoji', 'aria-pressed': String(!!own), onclick: () => close(() => feed.react(m, own ? own.emoji : e, !own)) }, e);
         }),
-        iconButton(t('More emoji'), icon('smiley'), { class: 'icon ghost', onclick: () => close(async () => {
+        iconButton(t('More emoji'), icon('smiley'), { class: 'icon ghost', onclick: next(async () => {
           const e = await pickEmoji(feed.app);
           if (e) feed.react(m, e, true);
         }) })) : null,
       h('div', { class: 'menu-rows' },
         answers ? row(t('Reply'), now(() => feed.answer(m))) : null,
-        answers && text ? row(t('Quote a part'), () => close(() => quoteSheet(feed, m))) : null,
+        answers && text ? row(t('Quote a part'), next(() => quoteSheet(feed, m))) : null,
         text ? row(t('Copy'), () => close(async () => {
           if (await copyText(text)) announce(t('Copied.'));
           else toast(t('Copying failed.'), 'danger');

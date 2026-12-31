@@ -23,6 +23,14 @@ export class FakeNode {
     if (p) p.childNodes = p.childNodes.filter((n) => n !== this);
     this.parentNode = null;
   }
+  insertBefore(node, at) {
+    node.remove?.();
+    const i = at ? this.childNodes.indexOf(at) : this.childNodes.length;
+    if (i < 0) throw new Error('insertBefore: not a child');
+    node.parentNode = this;
+    this.childNodes.splice(i, 0, node);
+    return node;
+  }
   get firstChild() { return this.childNodes[0] || null; }
   /** Only `.class` and `tag` selectors. */
   querySelector(sel) {

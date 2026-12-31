@@ -755,7 +755,7 @@
   }
   .msg.has-media > .msg-tools { margin: 0; }
   /* nobody can write here: nothing to do with a file, only a text to copy */
-  .screen.chat:has(> .composer.closed) :is([data-reply], .msg[data-kind=file] > .msg-tools) { display: none; }
+  .screen.chat.read-only :is([data-reply], .msg[data-kind=file] > .msg-tools) { display: none; }
   /* a picture held with the finger opens its menu, not the browser's */
   .media-frame { -webkit-touch-callout: none; }
 

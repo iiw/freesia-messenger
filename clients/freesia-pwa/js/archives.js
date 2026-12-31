@@ -429,6 +429,8 @@ export class Archives {
     const id = this.chats?.rt.get(chatId)?.rec.archived;
     const kept = id && (await this._all()).find((a) => a.id === id);
     if (kept) return this._info(kept);
+    const rt = this.chats?.rt.get(chatId);
+    if (rt) await this.chats.readBehind(rt); // the archive has the answers too, or is not made
     const h = await this._history(chatId, { files: true });
     const parsed = parseHistory(JSON.stringify(h.out), { limit: false });
     const taken = [];
@@ -462,7 +464,12 @@ export class Archives {
     const chats = this.chats;
     const rt = chats?.rt.get(chatId);
     if (!rt || rt.rec.state !== 'deleted' || this.closed) return null;
-    if (rt.behind) return null; // its answers could not be read: kept at the next start (keepAllDeleted)
+    try {
+      await chats.readBehind(rt);
+    } catch (e) {
+      this.ctx.emit('error', { code: 'archive', chatId, message: String(e?.message || e) });
+      return null; // kept at the next start (keepAllDeleted)
+    }
     // kept already (the server told of the deletion first)
     if (rt.rec.archived !== undefined) {
       const a = (await this._all()).find((x) => x.id === rt.rec.archived);

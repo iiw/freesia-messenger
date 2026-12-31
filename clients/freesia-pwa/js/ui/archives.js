@@ -152,7 +152,14 @@ export function archiveScreen(app, { id }) {
     blobURL: (bytes, type) => { const u = URL.createObjectURL(new Blob([bytes], { type })); urls.push(u); return u; } };
   // the message an answer refers to: read down to it if it is further up
   const shown = new Map(); // n -> element
-  let held = null; // the message moved to: it stays in view while pictures take their shape, until the user moves the feed
+  // The message moved to, {el, top}: it stays `top` below the top of the
+  // window while pictures take their shape, until the user moves the feed.
+  // `y` and `height` are the feed's scroll position and height with it there.
+  let held = null;
+  const hold = (el, top = el.getBoundingClientRect().top) => {
+    scroller.scrollTop += el.getBoundingClientRect().top - top;
+    held = { el, top, y: scroller.scrollTop, height: scroller.scrollHeight };
+  };
   feed.goTo = async ({ n }) => {
     while (!shown.has(n) && more && before > n) {
       const at = before;
@@ -161,8 +168,8 @@ export function archiveScreen(app, { id }) {
     }
     const el = shown.get(n);
     if (!el || app.current !== here) return;
-    held = el;
     showItem(el, list);
+    hold(el);
   };
   let before;
   let more = true;
@@ -219,9 +226,14 @@ export function archiveScreen(app, { id }) {
   let atEnd = true;
   const toEnd = () => { if (atEnd) scroller.scrollTop = scroller.scrollHeight; };
   scroller.addEventListener('scroll', () => { atEnd = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < 40; }, { passive: true });
-  for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) scroller.addEventListener(type, () => { held = null; }, { passive: true });
+  scroller.addEventListener('scroll', () => {
+    if (!held || scroller.scrollTop === held.y) return;
+    // the feed grew: the browser moved it for that, not the user
+    if (held.el.isConnected && scroller.scrollHeight !== held.height) hold(held.el, held.top);
+    else held = null;
+  }, { passive: true });
   const grows = new ResizeObserver(() => {
-    if (held?.isConnected) held.scrollIntoView({ block: 'center' });
+    if (held?.el.isConnected) hold(held.el, held.top);
     else toEnd();
   });
   grows.observe(wrap);

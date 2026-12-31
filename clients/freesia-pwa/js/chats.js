@@ -127,7 +127,7 @@ export class Chats {
     }
     this.loaded = true; // from here on a chat not in `rt` does not exist
     await this.reconcile();
-    await this.resume();
+    await this.resume().catch((e) => this._err(e));
   }
 
   /**
@@ -512,6 +512,16 @@ export class Chats {
     rt.behind = false;
     await this.save(rt);
     rt.reread = true;
+  }
+
+  /** _readAnswers once more if it has not run or failed at the start: before the history is copied. */
+  async readBehind(rt) {
+    if (!rt.behind) return;
+    // no record of a deleted chat comes any more
+    if (rt.rec.state === 'deleted') { await this._readAnswers(rt); return; }
+    let failed = null;
+    await this._exclusive(rt, () => this._readAnswers(rt).catch((e) => { failed = e; }));
+    if (failed) throw failed;
   }
 
   /** The same for a direct chat whose `me` changed: whose each message is, and who else wrote here. */
@@ -1217,7 +1227,8 @@ export class Chats {
   async resume() {
     if (!this.loaded) return; // the server is there before the chats are read: init() ends with this
     for (const i of await this.db.outboxAll()) {
-      if (i.state === 'waiting') { i.state = 'queued'; await this.db.outboxPut(i); }
+      // not stored: it waits on, and everything else goes on
+      if (i.state === 'waiting') await this.db.outboxPut({ ...i, state: 'queued' }).catch((e) => this._err(e));
     }
     for (const rt of this.rt.values()) if (rt.rec.pending) this._resumePending(rt).catch((e) => this._err(e));
     this._resumeJoins();

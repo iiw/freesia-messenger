@@ -159,7 +159,8 @@ function showCopy(feed, m) {
  */
 export function reactionBar(feed, m) {
   const el = h('div', { class: 'reactions', role: 'group', 'aria-label': t('Reactions'), hidden: true });
-  const chips = new Map(); // key -> {el, n}
+  const chips = new Map(); // key -> {el, n, doubt, label}
+  const crossed = new Map(); // the text of a reaction taken back -> its element
   let cur = m;
   let first = true;
   const more = h('button', { type: 'button', class: 'reaction', onclick: () => reactionSheet(feed, cur) });
@@ -180,10 +181,17 @@ export function reactionBar(feed, m) {
       const doubt = g.list.some(doubtful);
       if (doubt) names.push(t('author not confirmed'));
       const label = `${reactionText(g.key)} ${names.join(', ')}`;
-      c.el.setAttribute('aria-label', label);
-      c.el.setAttribute('title', label);
+      if (label !== c.label) {
+        c.label = label;
+        c.el.setAttribute('aria-label', label);
+        c.el.setAttribute('title', label);
+      }
       c.el.classList.toggle('own', g.own);
-      c.el.replaceChildren(h('span', { class: 'emoji' }, reactionText(g.key)), n > 1 ? h('span', { class: 'n' }, String(n)) : '', doubt ? icon('warning-circle') : '');
+      // the feed is a live region: a chip made anew would be read out again
+      if (n !== c.n || doubt !== c.doubt) {
+        c.el.replaceChildren(h('span', { class: 'emoji' }, reactionText(g.key)), n > 1 ? h('span', { class: 'n' }, String(n)) : '', doubt ? icon('warning-circle') : '');
+      }
+      c.doubt = doubt;
       if (!first && n > c.n) pop(c.el);
       c.n = n;
       shown.push(c.el);
@@ -198,14 +206,13 @@ export function reactionBar(feed, m) {
     const gone = (feed.takenBack?.(next) || []).filter((x) => !next.reactions?.some((e) => e.from === x.from && e.emoji === x.emoji));
     for (const x of gone.slice(-MAX_CHIPS)) {
       const label = t('Reaction taken back: {emoji}', { emoji: reactionText(x.emoji) });
-      shown.push(h('span', { class: 'reaction gone', role: 'img', 'aria-label': label, title: label }, h('span', { class: 'emoji' }, reactionText(x.emoji))));
+      const key = JSON.stringify([x.from, x.emoji]);
+      if (!crossed.has(key)) crossed.set(key, h('span', { class: 'reaction gone', role: 'img', 'aria-label': label, title: label }, h('span', { class: 'emoji' }, reactionText(x.emoji))));
+      shown.push(crossed.get(key));
     }
-    // the chips keep their elements, so the focus stays where it is
-    if (shown.length !== el.childNodes.length || shown.some((x, i) => x !== el.childNodes[i])) {
-      const focused = document.activeElement;
-      el.replaceChildren(...shown);
-      if (focused && shown.includes(focused)) focused.focus({ preventScroll: true });
-    }
+    // the chips that stay keep their elements and places: so does the focus
+    for (const x of [...el.childNodes]) if (!shown.includes(x)) x.remove();
+    shown.forEach((x, i) => { if (el.childNodes[i] !== x) el.insertBefore(x, el.childNodes[i] ?? null); });
     el.hidden = !shown.length;
     first = false;
   };

@@ -753,10 +753,10 @@ test('a chat deleted while its old answers could not be read is archived with th
   await Bob.answer(chatId, (await byText(Bob, chatId, 'plan')).id, 'fine');
   await settled(Bob, Alice, chatId);
   const old = await asOlder(Alice, chatId);
-  const patch = old.msgPatch.bind(old);
-  old.msgPatch = async () => { old.msgPatch = patch; throw new Error('the disk'); };
+  old.msgPatch = async () => { throw new Error('the disk'); };
   const first = await newClient(srv.WebSocket, { storage: old, fileStore: Alice.files_ });
   await settled(Bob, first, chatId);
+  await assert.rejects(first.archiveChat(chatId), /the disk/, 'nor is a replaced chat archived without them');
   await Bob.deleteChat(chatId);
   await waitFor(() => first.getChat(chatId).state === 'deleted', 5000, 'the deletion');
   assert.equal(await first.archives.keepDeleted(chatId), null);
@@ -766,6 +766,27 @@ test('a chat deleted while its old answers could not be read is archived with th
   await waitFor(async () => (await again.listArchives()).length === 1, 5000, 'the archive');
   const [a] = await again.listArchives();
   assert.deepEqual((await again.archiveMessages(a.id, {})).filter((m) => m.shown).map((m) => m.text), ['plan', 'fine']);
+});
+
+test('the app starts when the device has no space: what waits to be sent waits on', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  const storage = copyStorage(Alice.storage);
+  Alice.close();
+  const c = await newClient(srv.WebSocket, { storage, fileStore: Alice.files_ });
+  await c.send(chatId, 'first');
+  await settled(c, Bob, chatId);
+  const later = copyStorage(c.storage);
+  c.close();
+  const item = { id: id16(), order: 1, chatId, state: 'waiting', json: stringify(buildMessage(id16(), 9, c.chats.get(chatId).rec.me, 'text', { text: 'second' })), created: 9, preview: { type: 'text', text: 'second' } };
+  await later.outboxPut(item);
+  const put_ = later.outboxPut.bind(later);
+  later.outboxPut = async () => { throw new Error('QuotaExceededError'); };
+  const again = await newClient(srv.WebSocket, { storage: later, fileStore: Alice.files_ });
+  assert.equal((await byText(again, chatId, 'second')).waiting, true);
+  assert.equal(await again.chats.resume(), undefined);
+  later.outboxPut = put_;
+  await again.chats.resume();
+  assert.equal((await all(again, chatId)).some((m) => m.waiting), false);
 });
 
 test('a text that looks like the hash of a long one does not take its answers', async () => {

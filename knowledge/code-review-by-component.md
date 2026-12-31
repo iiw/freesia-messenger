@@ -248,6 +248,10 @@ Version 2 of the PWA, the same day: again four fresh agents with different angle
 - **A warning that names people: read it as the victim.** "Forged: this message claims to come from Bob" named the forger as the one who did not write it, since version 1, and a test asserted the sentence. Compare each warning's sentence with what the core puts into it.
 - **A limit in the chat, none in its copy.** 50 reactions of one sender in the chat, all of them in the archive made from it, with quadratic work.
 - **A smooth scroll is cancelled by whatever sets the scroll position,** here the older messages read on the way. A jump to a message goes there at once.
+- **Second and third round, readers of the fixes:** the fix of the blocker moved the fault to a neighbour (`resume()`, called by the connection, ran in the same half-made state), and making `init()` wait for `resume()` let one refused write (a full disk) keep the app from starting. A call that moves from "in the background" to "awaited" brings its failures along.
+- **`busy(button, fn)` answers at once while the button is busy.** A loop `while (…) await showOlder()` around it spun on microtasks and froze the page. A loop that waits for progress ends when a pass made none.
+- **Speed has no failing test.** Two hidden icon buttons in each bubble and one `:has()` on the chat screen made scrolling up through a long chat three to five times slower, and nothing failed. After any change to what a bubble is made of, scroll up through a few thousand messages in the old and the new version (Playwright, `Performance.getMetrics`, `RecalcStyleDuration`).
+- **The feed is a live region:** an element made anew with the same content is read out again. Change only what changed.
 - **Shared test server:** hundreds of accounts of one reviewer used up the invite code's boxes for the others. Raise `max_boxes` of the dev server's code first (`PATCH /admin/v1/invites/1`).
 
 Two fresh readers of the eighteenth round's fixes (8 and 12 minutes) found each fix right and each one short of its whole fault:

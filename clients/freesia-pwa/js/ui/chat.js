@@ -173,6 +173,7 @@ export function chatScreen(app, { chatId, focus }) {
     titleEl.textContent = chatTitle(chat);
     feed.showNote();
     writer.update(chat);
+    screen.classList.toggle('read-only', isReadOnly(chat));
     if (noticeState() === state) return;
     state = noticeState();
     above.forEach((el) => el.remove());
@@ -194,7 +195,7 @@ export function chatScreen(app, { chatId, focus }) {
   const bottom = writer.el;
   bottom.append(...over);
   scroller.append(...above, h('div', { class: 'feed-wrap' }, olderBtn, startNote, list));
-  const screen = h('section', { class: 'screen chat' }, header, scroller, bottom);
+  const screen = h('section', { class: isReadOnly(chat) ? 'screen chat read-only' : 'screen chat' }, header, scroller, bottom);
   // The feed scrolls under the header and the composer: its padding is
   // their heights. Any change of them or of the scroller keeps the feed's
   // bottom edge in place.

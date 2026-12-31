@@ -98,7 +98,20 @@ test('the chips of a message change in place: counts, the user\'s own, a warning
   assert.match(chips[1].getAttribute('aria-label'), /A third participant/);
   update({ ...first, reactions: undefined });
   assert.equal(has(el, 'reaction').length, 0);
-  assert.equal(has(el, 'reactions')[0].hidden, true);
+  assert.equal(has(el, 'reactions').length, 0, 'no element without reactions');
+});
+
+test('a chip that says the same as before is not made anew: the feed would read it out again', () => {
+  const m = message({ type: 'text', text: 'hi', reactions: [put('👍'), put('🎉')] });
+  const item = messageItem(feed, m);
+  const bar = has(item.el, 'reactions')[0];
+  const was = [...bar.childNodes];
+  const inside = was.map((x) => x.childNodes[0]);
+  item.update({ ...m, reactions: [put('👍'), put('🎉')] });
+  assert.ok(bar.childNodes.every((x, i) => x === was[i] && x.childNodes[0] === inside[i]));
+  item.update({ ...m, reactions: [put('🎉'), mine('🎉'), put('❤️')] });
+  assert.equal(bar.childNodes[0], was[1]);
+  assert.match(textOf(bar), /^🎉2❤️$/);
 });
 
 test('many kinds of reactions show as a few chips and a number', () => {
@@ -241,8 +254,11 @@ test('the user\'s own reaction is among the chips however many there are', () =>
 
 test('the buttons beside a bubble are there while the message takes what they do', () => {
   const tools = (m, writable = true) => {
-    const f = { ...feed, writable: () => writable, tools: (li) => messageTools(f, li) };
+    let buttons;
+    const f = { ...feed, writable: () => writable, tools: (li) => (buttons = messageTools(f, li)) };
     const item = messageItem(f, m);
+    assert.equal(all(buttons.el).length, 1, 'one light element for each message until the mouse or the focus is there');
+    buttons.fill();
     const look = () => all(has(item.el, 'msg-tools')[0]).filter((x) => x.tag === 'button' || x.tagName === 'BUTTON').map((b) => !b.hidden);
     return { ...item, look };
   };

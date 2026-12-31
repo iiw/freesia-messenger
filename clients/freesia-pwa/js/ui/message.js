@@ -566,7 +566,6 @@ export function messageItem(feed, m) {
     }
     li.append(meta.el);
   }
-  if (bar) li.append(bar.el);
   const tools = status || m.type === 'reaction' ? null : feed.tools?.(li);
   if (tools) li.append(tools.el);
   const update = (next) => {
@@ -580,6 +579,9 @@ export function messageItem(feed, m) {
     placeMeta();
     card?.update(next);
     bar?.update(next);
+    // most messages have no reactions: an element for each would slow down a long feed
+    if (bar && !bar.el.hidden && !bar.el.parentNode) li.insertBefore(bar.el, tools?.el ?? null);
+    else if (bar?.el.hidden) bar.el.remove();
     tools?.update(next);
     if (failed && was && was !== 'failed') shake(li);
   };

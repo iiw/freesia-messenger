@@ -3,7 +3,7 @@
 // bubble, a right click, a tap or a long press on a touch screen), and the
 // button that quotes the selected part of a message.
 
-import { copyText, h, icon, iconButton, keepFocus } from './dom.js';
+import { copyText, h, icon, iconButton, isolate, keepFocus } from './dom.js';
 import { t } from '../i18n.js';
 import { announce, toast } from './feedback.js';
 import { modal } from './dialogs.js';
@@ -22,17 +22,88 @@ const PRESSABLE = 'button, a, input, audio, [role=button], [data-view]';
 /** Whether a message has an action to offer. */
 const hasMenu = (feed, m) => !!m && (typeof m.text === 'string' && m.type !== 'reaction' && m.type !== 'invite' ? true : !!feed.writable() && takesReaction(m));
 
-/** Reply and menu buttons beside a bubble, {el, update(m)}, each while the message takes it: seen under a mouse; the menu button is there for a keyboard and a screen reader everywhere. */
+const tools = new WeakMap(); // the element of a message -> its buttons: {more, fill()}
+
+/**
+ * The menu button beside a bubble, and Reply under a mouse, {el, update(m), fill()},
+ * each while the message takes it. A long chat has thousands of them: until
+ * the mouse or the focus reaches a message (fill()) it has only the menu
+ * button, without its icon, for a screen reader.
+ */
 export function messageTools(feed, li) {
-  const reply = iconButton(t('Reply'), icon('arrow-bend-up-left', { flip: true }), { class: 'icon ghost', tabindex: -1, 'aria-hidden': 'true', 'data-reply': '', onclick: () => feed.answer(viewOf(li)) });
-  const more = iconButton(t('Message actions'), icon('dots-three'), { class: 'icon ghost', onclick: () => messageMenu(feed, viewOf(li)) });
-  return {
-    el: h('div', { class: 'msg-tools', 'aria-live': 'off' }, reply, more),
-    update(m) {
-      reply.hidden = !takesAnswer(m);
-      more.hidden = !hasMenu(feed, m);
-    },
+  const more = h('button', { type: 'button', class: 'icon ghost', tabindex: -1, 'aria-label': t('Message actions'), onclick: () => messageMenu(feed, viewOf(li)) });
+  const el = h('div', { class: 'msg-tools', 'aria-live': 'off' }, more);
+  let reply = null;
+  const update = (m) => {
+    if (reply) reply.hidden = !takesAnswer(m);
+    more.hidden = !hasMenu(feed, m);
   };
+  const fill = () => {
+    if (reply) return;
+    reply = iconButton(t('Reply'), icon('arrow-bend-up-left', { flip: true }), { class: 'icon ghost', tabindex: -1, 'aria-hidden': 'true', 'data-reply': '', onclick: () => feed.answer(viewOf(li)) });
+    more.append(icon('dots-three'));
+    more.title = t('Message actions');
+    el.prepend(reply);
+    update(viewOf(li));
+  };
+  tools.set(li, { more, fill });
+  return { el, update, fill };
+}
+
+/**
+ * The menu buttons of a feed are one stop of the Tab key: the last
+ * message's, or the one's that has the focus, and from there the arrow keys, Home and End go to the others.
+ * look() is called when messages came or went.
+ */
+export function messageKeys(list) {
+  let stop = null; // the button that Tab reaches
+  const usable = (li) => {
+    const more = tools.get(li)?.more;
+    // in a chat that is read only css/app.css hides those of files
+    return more && !more.hidden && getComputedStyle(more.parentNode).display !== 'none' ? more : null;
+  };
+  /** The nearest message with a button from `li` on, `step` the name of the way there. */
+  const from = (li, step) => {
+    while (li && !usable(li)) li = li[step];
+    return li ?? null;
+  };
+  const move = (li) => {
+    const more = li ? tools.get(li).more : null;
+    if (more === stop) return;
+    if (stop) stop.tabIndex = -1;
+    stop = more;
+    if (!more) return;
+    more.tabIndex = 0;
+    // which message it is of
+    const m = viewOf(li);
+    const what = m.type !== 'reaction' && typeof m.text === 'string' ? m.text : m.file?.name;
+    if (what) more.setAttribute('aria-label', `${t('Message actions')}: ${isolate(shorten(what, 80))}`);
+  };
+  const look = () => {
+    if (!stop?.isConnected || !list.contains(document.activeElement)) move(from(list.lastElementChild, 'previousElementSibling'));
+  };
+  const itemOf = (e) => e.target.closest?.('.msg');
+  list.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') tools.get(itemOf(e))?.fill(); }, { passive: true });
+  list.addEventListener('focusin', (e) => {
+    const li = itemOf(e);
+    if (!tools.has(li)) return;
+    tools.get(li).fill();
+    if (usable(li)) move(li);
+  });
+  list.addEventListener('focusout', (e) => { if (!list.contains(e.relatedTarget)) queueMicrotask(look); });
+  list.addEventListener('keydown', (e) => {
+    const li = itemOf(e);
+    if (!li || tools.get(li)?.more !== e.target || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const to = { ArrowUp: () => from(li.previousElementSibling, 'previousElementSibling'), ArrowDown: () => from(li.nextElementSibling, 'nextElementSibling'),
+      Home: () => from(list.firstElementChild, 'nextElementSibling'), End: () => from(list.lastElementChild, 'previousElementSibling') }[e.key];
+    if (!to) return;
+    e.preventDefault();
+    const next = to();
+    if (!next) return;
+    move(next);
+    stop.focus();
+  });
+  return { look };
 }
 
 let opening = false; // a menu that is not on the screen yet: a second press opens no other

@@ -292,6 +292,7 @@ func TestPrintMsg(t *testing.T) {
 [G] #6 2025-12-03 08:20 Bob: [invitation to the group "Family"] (group accept ` + engine.ChatKey(secret)[:8] + `)
 [G] #7 2025-12-03 08:20 Bob: [this message is from a newer version of Freesia]
 [G] #8 2025-12-03 08:20 Bob: [meta]
+[G] #9 2025-12-03 08:20 [a message that is not shown]
     ! FORGERY: someone wrote this in your name
 [G] #10 2025-12-03 08:20 Carol (not confirmed): x
     ! names look alike
@@ -861,7 +862,7 @@ func TestVersion(t *testing.T) {
 	os.Stdout = old
 	w.Close()
 	out, _ := io.ReadAll(r)
-	if !slices.Equal(codes, []int{0, 0}) || strings.Count(string(out), "freesia-cli 1, protocol 1\n") != 2 {
+	if !slices.Equal(codes, []int{0, 0}) || strings.Count(string(out), "freesia-cli 2, protocol 2\n") != 2 {
 		t.Errorf("exit %v, printed %q", codes, out)
 	}
 }

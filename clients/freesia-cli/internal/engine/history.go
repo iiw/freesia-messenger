@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/proto"
+	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/wire"
 )
 
 // Export files hold the history of one chat as plaintext (section
@@ -63,11 +64,27 @@ type HistoryItem struct {
 	Own       bool
 	Confirmed bool // groups: own, or a confirmed contact
 	Type      string
-	Text      string       // text
+	Text      string       // text, reply, quote; reaction: the emoji
 	File      *HistoryFile // file; the file itself is not exported
 	Title     string       // invite: the group's title; meta: the new title
 	Name      string       // hello: the name announced
 	Warning   string       // one of the Warn codes; a reader may meet others
+
+	Original *HistoryOriginal // reply, quote, reaction: the message it refers to
+	Fragment string           // quote: the part of the original's text it answers
+	On       bool             // reaction: put, not taken back
+}
+
+// HistoryOriginal is the message a reply, a quote or a reaction refers
+// to: the copy it carries, with the author by name as in a HistoryItem.
+type HistoryOriginal struct {
+	Seq    uint64  `json:"seq,omitempty"` // the original in this history; 0 if it is not there
+	TS     uint64  `json:"ts"`
+	Author string  `json:"author"`
+	Own    bool    `json:"own,omitempty"`
+	Text   *string `json:"text,omitempty"` // or, of a file, Name and Size
+	Name   *string `json:"name,omitempty"`
+	Size   *uint64 `json:"size,omitempty"`
 }
 
 // HistoryFile describes a file message.
@@ -110,7 +127,10 @@ func (it HistoryItem) MarshalJSON() ([]byte, error) {
 		{"own", true, it.Own},
 		{"confirmed", true, it.Confirmed},
 		{"type", it.Type, true},
-		{"text", it.Text, it.Type == proto.TypeText},
+		{"text", it.Text, it.Type == proto.TypeText || it.Original != nil},
+		{"original", it.Original, it.Original != nil},
+		{"fragment", it.Fragment, it.Type == proto.TypeQuote},
+		{"on", it.On, it.Type == proto.TypeReaction},
 		{"file", it.File, it.Type == proto.TypeFile && it.File != nil},
 		{"title", it.Title, it.Type == proto.TypeInvite || it.Type == proto.TypeMeta},
 		{"name", it.Name, it.Type == proto.TypeHello},
@@ -172,6 +192,9 @@ func (e *Engine) chatHistory(key string, files bool) (*History, []exportFile, er
 		switch m.Msg.Type {
 		case proto.TypeText:
 			it.Text = m.Msg.Body
+		case proto.TypeReply, proto.TypeQuote, proto.TypeReaction:
+			it.Text, it.Fragment, it.On = m.Msg.Body, m.Msg.Fragment, m.Msg.On
+			it.Original = historyOriginal(m.Original)
 		case proto.TypeFile:
 			if m.Msg.File == nil {
 				continue
@@ -219,6 +242,44 @@ func (e *Engine) chatHistory(key string, files bool) (*History, []exportFile, er
 		out = append(out, exportFile{item: i, local: local})
 	}
 	return h, out, nil
+}
+
+// historyOriginal is an original as a history file tells it.
+func historyOriginal(o *OriginalView) *HistoryOriginal {
+	h := &HistoryOriginal{Seq: o.Seq, TS: min(o.TS, maxHistoryTime), Author: o.Name, Own: o.Own}
+	if o.File {
+		h.Name, h.Size = &o.Original.Name, &o.Size
+	} else {
+		h.Text = &o.Text
+	}
+	return h
+}
+
+// parseHistoryOriginal reads the original of a message of a history file;
+// nil if it is none.
+func parseHistoryOriginal(raw json.RawMessage) *HistoryOriginal {
+	var m map[string]json.RawMessage
+	if t := bytes.TrimSpace(raw); len(t) == 0 || t[0] != '{' || json.Unmarshal(t, &m) != nil {
+		return nil
+	}
+	o := &HistoryOriginal{Own: jsonTrue(m["own"])}
+	var ok bool
+	if o.TS, ok = jsonTime(m["ts"]); !ok {
+		return nil
+	}
+	o.Seq, _ = jsonUint(m["seq"])
+	o.Author, _ = jsonString(m["author"])
+	if text, ok := jsonString(m["text"]); ok {
+		o.Text = &text
+		return o
+	}
+	name, okName := jsonString(m["name"])
+	size, okSize := jsonUint(m["size"])
+	if !okName || !okSize {
+		return nil
+	}
+	o.Name, o.Size = &name, &size
+	return o
 }
 
 // zipHistory is the name of the history's entry in a history ZIP.
@@ -283,10 +344,12 @@ var errNotHistory = Advise("not a Freesia history file", "Import a file written 
 // ParseHistory reads a history file. It refuses a file of another
 // format or version, a file over 256 MiB and one whose messages are not
 // a list; a message whose seq, ts or server_ts is not a non-negative
-// integer (the times at most 8.64e15, JavaScript's last date), whose type is not a string, a text without a string text or
-// a file without a file object with a string name and an integer size,
-// is skipped, as the PWA's reader does; unknown members are ignored. Every string in it is untrusted and shown as
-// plain text.
+// integer (the times at most 8.64e15, JavaScript's last date), whose type
+// is not a string, a text without a string text, a file without a file
+// object with a string name and an integer size, or a reply, a quote or a
+// reaction without a string text and an original with a ts and either a
+// text or a name and a size, is skipped; unknown members are ignored.
+// Every string in it is untrusted and shown as plain text.
 func ParseHistory(data []byte) (*History, error) {
 	if len(data) > maxHistoryFile {
 		return nil, errors.New("the file is too large: a history file is at most 256 MiB")
@@ -493,6 +556,16 @@ func parseHistoryItem(raw json.RawMessage) (HistoryItem, bool) {
 	case proto.TypeText:
 		var ok bool
 		if it.Text, ok = jsonString(m["text"]); !ok {
+			return HistoryItem{}, false
+		}
+	case proto.TypeReply, proto.TypeQuote, proto.TypeReaction:
+		var okText bool
+		it.Text, okText = jsonString(m["text"])
+		it.Original = parseHistoryOriginal(m["original"])
+		var okFragment bool
+		it.Fragment, okFragment = jsonString(m["fragment"])
+		it.On = jsonTrue(m["on"])
+		if !okText || it.Original == nil || it.Type == proto.TypeQuote && !okFragment {
 			return HistoryItem{}, false
 		}
 	case proto.TypeFile:
@@ -1023,6 +1096,7 @@ func (e *Engine) keepDeleted(key string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	cs.ArchivedBy = wire.Version
 	if n == 0 {
 		cs.Archived = -1
 		e.st.MarkChat(key)
@@ -1131,10 +1205,71 @@ func (e *Engine) keepDeletedNote(key string) string {
 	return "it had no messages to keep"
 }
 
+// renewArchive makes the kept history of a deleted chat again if a client
+// of an older protocol version made it without the replies, quotes and
+// reactions it did not know: they are among the chat's records. The new
+// one gets a number of its own, and the old one goes.
+func (e *Engine) renewArchive(key string) error {
+	cs := e.st.Chats[key]
+	old := cs.Archived
+	missing := slices.ContainsFunc(cs.Records, func(r StoredRecord) bool {
+		m := storedMessage(r)
+		return m != nil && m.Original != nil
+	})
+	if _, err := os.Stat(e.importPath(old)); err != nil || !missing {
+		cs.ArchivedBy = wire.Version
+		e.st.MarkChat(key)
+		return nil
+	}
+	if len(e.st.Damaged) > 0 {
+		return nil // one may name the old number, see DeleteImported: later
+	}
+	n, _, err := e.importChat(key, true)
+	if err != nil {
+		return err
+	}
+	named := []string{key} // the chats whose files name the old one
+	cs.Archived, cs.ArchivedBy = n, wire.Version
+	e.st.MarkChat(key)
+	for _, k := range e.chatKeys() {
+		if other := e.st.Chats[k]; other.Archive == old {
+			named = append(named, k)
+			other.Archive = n
+			e.st.MarkChat(k)
+		}
+	}
+	if err := e.Save(); err != nil {
+		// Both stay as long as a saved file may name either; an old one
+		// too many is only listed.
+		if !slices.ContainsFunc(named, func(k string) bool { return !e.st.Unsaved(k) }) {
+			cs.Archived, cs.ArchivedBy = old, 0
+			for _, k := range named {
+				if other := e.st.Chats[k]; other.Archive == n {
+					other.Archive = old
+				}
+			}
+			os.Remove(e.importPath(n))
+			os.RemoveAll(e.importFilesDir(n))
+		}
+		return fmt.Errorf("the state could not be saved: %w", err)
+	}
+	delete(e.kept, key)
+	os.Remove(e.importPath(old))
+	os.RemoveAll(e.importFilesDir(old))
+	e.warnf("chat %q was deleted on the server and its history kept by an older freesia-cli, without the replies and reactions: it is made anew as imported history %d, in place of %d",
+		e.chatTitle(key), n, old)
+	return nil
+}
+
 // keepAllDeleted keeps the history of every chat deleted before this
 // was done on deletion, or whose keeping failed.
 func (e *Engine) keepAllDeleted() {
 	for _, k := range e.chatKeys() {
+		if cs := e.st.Chats[k]; cs.Archived > 0 && cs.ArchivedBy < wire.Version {
+			if err := e.renewArchive(k); err != nil {
+				e.warnf("making the history of the deleted chat %q anew failed (%v); it is tried again on the next sync", e.chatTitle(k), err)
+			}
+		}
 		if cs := e.st.Chats[k]; cs.Deleted != "" && cs.Archived == 0 && !cs.Creating {
 			e.warnf("chat %q was deleted on the server (%s): %s", e.chatTitle(k), cs.Deleted, e.keepDeletedNote(k))
 		}
@@ -1149,8 +1284,8 @@ type SearchHit struct {
 	Msg  *ViewMsg
 }
 
-// Search finds the messages on this device whose text, or file name,
-// holds query, case folded, in the chat key or in every chat when key is
+// Search finds the messages on this device whose text (a reply's or a
+// quote's own, not the copy it carries), or file name, holds query, case folded, in the chat key or in every chat when key is
 // "": as the PWA's search (js/chats.js) does. Only messages the client
 // shows are searched, oldest first: by the server's time, then by chat and
 // number, the PWA's order reversed.
@@ -1179,7 +1314,7 @@ func (e *Engine) Search(query, key string) ([]SearchHit, error) {
 			}
 			var hay string
 			switch {
-			case m.Msg.Type == proto.TypeText:
+			case m.Msg.Type == proto.TypeText || m.Msg.Type == proto.TypeReply || m.Msg.Type == proto.TypeQuote:
 				hay = m.Msg.Body
 			case m.Msg.Type == proto.TypeFile && m.Msg.File != nil:
 				hay = m.Msg.File.Name

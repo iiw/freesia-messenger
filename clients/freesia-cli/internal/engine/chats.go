@@ -177,6 +177,7 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 	names := map[string]string{}
 	var others []string
 	var msgs []*ViewMsg
+	origs := newOriginals()
 	for _, r := range bySeq(cs.Records) {
 		m, err := proto.ParseMessage([]byte(r.Text))
 		if err != nil || seen[string(m.ID)] {
@@ -199,6 +200,9 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 			}
 			names[f] = m.Name
 		}
+		if valid {
+			origs.add(vm, true)
+		}
 		if vm.Shown {
 			msgs = append(msgs, vm)
 		}
@@ -220,6 +224,18 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 			vm.WarnCode = WarnThirdParticipant
 		}
 	}
+	origs.finish(func(from []byte) (name, author string, own bool) {
+		f := ijson.B64(from)
+		switch {
+		case me != nil && bytes.Equal(from, me):
+			return myName, myName + " (you)", true
+		case names[f] != "":
+			return names[f], names[f], false
+		case slices.Contains(others, f):
+			return "", "the other participant", false
+		}
+		return "", "an unknown participant " + shortFrom(from), false
+	})
 	var warnings []string
 	if len(others) > 1 {
 		warnings = append(warnings, fmt.Sprintf("WARNING: %d different participants besides you wrote in this direct chat: someone else knows its key", len(others)))
@@ -236,7 +252,8 @@ func (e *Engine) unread(key string) int {
 	msgs, _ := e.Messages(key)
 	n := 0
 	for _, m := range msgs {
-		if m.Own || !m.Shown || m.Event != "" || m.Seq <= cs.ReadUpTo {
+		// one not shown is among them for its warning: that is unread too
+		if m.Own || m.Event != "" || m.Seq <= cs.ReadUpTo {
 			continue
 		}
 		if m.Msg.Type == proto.TypeHello || m.Msg.Type == proto.TypeLeave {
@@ -256,14 +273,22 @@ func (e *Engine) MarkRead(key string) {
 	}
 }
 
-// SendText writes a text message. It returns nil once the message is
-// stored or queued (see Queued), and an error if it will not be sent.
-func (e *Engine) SendText(key, text string) error {
+// checkMessage refuses a text that no message can carry.
+func checkMessage(text string) error {
 	if err := checkText(text); err != nil {
 		return err
 	}
 	if utf8.RuneCountInString(text) > proto.MaxText {
 		return fmt.Errorf("the message is too long: at most %d characters", proto.MaxText)
+	}
+	return nil
+}
+
+// SendText writes a text message. It returns nil once the message is
+// stored or queued (see Queued), and an error if it will not be sent.
+func (e *Engine) SendText(key, text string) error {
+	if err := checkMessage(text); err != nil {
+		return err
 	}
 	if e.isGroup(key) {
 		// Catch up first: the tags go to the contacts confirmed as
@@ -272,12 +297,20 @@ func (e *Engine) SendText(key, text string) error {
 			e.warnErr(err)
 		}
 	}
+	return e.post(key, proto.TypeText, func(id []byte, ts uint64, me []byte) []byte {
+		return proto.TextJSON(id, ts, me, text)
+	})
+}
+
+// post writes a message to a chat, which is caught up with if it is a
+// group: build makes its JSON text. It returns nil once the message is
+// stored or queued, and an error if it will not be sent.
+func (e *Engine) post(key, typ string, build func(id []byte, ts uint64, me []byte) []byte) error {
 	if err := e.writable(key); err != nil {
 		return err
 	}
-	me := e.myMe(key)
 	id := e.newID()
-	if err := e.queueMessageAs(id, key, proto.TextJSON(randomID(), e.nowMS(), me, text), proto.TypeText, PurposeMsg); err != nil {
+	if err := e.queueMessageAs(id, key, build(randomID(), e.nowMS(), e.myMe(key)), typ, PurposeMsg); err != nil {
 		return err
 	}
 	e.st.Chats[key].LastUsed = e.now().UnixMilli()
@@ -374,15 +407,9 @@ func (e *Engine) RenameGroup(key, title string) error {
 	if err := e.Sync(); err != nil {
 		e.warnErr(err)
 	}
-	if err := e.writable(key); err != nil {
-		return err
-	}
-	id := e.newID()
-	if err := e.queueMessageAs(id, key, proto.MetaJSON(randomID(), e.nowMS(), en.Me, title), proto.TypeMeta, PurposeMsg); err != nil {
-		return err
-	}
-	e.st.Chats[key].LastUsed = e.now().UnixMilli()
-	return e.sentOrQueued(id, e.Sync())
+	return e.post(key, proto.TypeMeta, func(id []byte, ts uint64, me []byte) []byte {
+		return proto.MetaJSON(id, ts, me, title)
+	})
 }
 
 // Delete deletes a chat's boxes on the server: the files box, then the

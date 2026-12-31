@@ -16,7 +16,7 @@ import (
 )
 
 // Version is the highest protocol version this client implements.
-const Version = 1
+const Version = 2
 
 // Errors of a connection.
 var (

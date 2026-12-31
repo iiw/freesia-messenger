@@ -277,21 +277,14 @@ func (e *Engine) flushOutbox(server string) bool {
 // queuedText returns what a queued record says, for a warning about its
 // loss.
 func (e *Engine) queuedText(it *OutItem) string {
-	text, err := openText(fcrypto.BoxKeys(e.st.Chats[it.Chat].Secret), it.Record)
-	if err != nil {
-		return ""
-	}
-	var m *proto.Message
-	if e.isGroup(it.Chat) {
-		if g, err := proto.ParseGroupRecord(text); err == nil {
-			m = g.Msg
-		}
-	} else if d, err := proto.ParseMessage(text); err == nil {
-		m = d
-	}
+	m := e.queuedMessage(it)
 	switch {
-	case m == nil:
-	case m.Type == proto.TypeText:
+	case m == nil || !m.Valid:
+	case m.Type == proto.TypeReaction && m.On:
+		return ": the reaction " + m.Body
+	case m.Type == proto.TypeReaction:
+		return ": taking back the reaction " + m.Body
+	case m.Body != "":
 		return ": " + quote(m.Body)
 	case m.File != nil:
 		return ": the file " + quote(m.File.Name)
@@ -341,7 +334,7 @@ func (e *Engine) sealMessage(key string, msg []byte, typ string) ([]byte, error)
 		if rec, ok := sealPadded(k, msg); ok {
 			return rec, nil
 		}
-		return nil, errors.New("the message is longer than the largest record")
+		return nil, errRecordSize
 	}
 	// A message too long with every tag leaves out those of contacts that
 	// are not confirmed members (section "Whom to Tag").
@@ -358,7 +351,7 @@ func (e *Engine) sealMessage(key string, msg []byte, typ string) ([]byte, error)
 			return rec, nil
 		}
 	}
-	return nil, errors.New("the message is longer than the largest record")
+	return nil, errRecordSize
 }
 
 // queueMessage seals a message and adds it to the send queue.

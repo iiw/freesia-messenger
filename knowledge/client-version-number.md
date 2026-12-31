@@ -15,7 +15,7 @@ The author's decisions (2026-12-12):
   - PWA: `CLIENT_VERSION` in `clients/freesia-pwa/js/ui/settings.js`, shown under "App version" as two rows, "App 1" and "Protocol 1", with the number at the row's end (`.versions` in `css/app.css`). The first try, one grey line "Version 1 · protocol 1", the author found ugly ("looks ugly");
   - console client: `clientVersion` in `clients/freesia-cli/main.go`, `freesia-cli version` prints "freesia-cli 1, protocol 1";
   - server: `serverVersion` in `server/cmd/freesia/main.go`, `freesia version` prints "freesia 1, protocol 1" (the protocol's number is `gateway.Version`).
-  The three are raised by hand with each release of that component; all three were 1 for the squash into `main`. The PWA is 2 since the audio player (2026-12-29, the author: "`CLIENT_VERSION` must be raised too, to 2"); the server and the console client stay at 1, since each has its own number. `VERSION` in `sw.js` says nothing about a release: a pull request with a feature raises both.
+  The three are raised by hand with each release of that component; all three were 1 for the squash into `main`. The PWA is 2 since the audio player (2026-12-29, the author: "`CLIENT_VERSION` must be raised too, to 2"); each component has its own number: the server stays at 1, the console client is 2 since replies, quotes and reactions (2026-12-31). `VERSION` in `sw.js` says nothing about a release: a pull request with a feature raises both.
 - Until then `VERSION` in `sw.js` was only a cache name raised on every change (it reached '87' on the branch by 2026-12-14); it must not be shown as the client's version.
 
 ## Source

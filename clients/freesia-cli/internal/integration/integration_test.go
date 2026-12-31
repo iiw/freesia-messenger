@@ -202,3 +202,57 @@ func TestGroupOfThree(t *testing.T) {
 		t.Error("Carol did not see the group deleted")
 	}
 }
+
+// Answers through a real server: a reply, a quote and reactions, taken
+// back too, in a direct chat and a group, live and on a second device.
+func TestAnswers(t *testing.T) {
+	alice := newAccount(t, "Alice")
+	bob := newAccount(t, "Bob")
+	ka, kb := connect(t, alice, bob, "Bob")
+	g, err := alice.CreateGroup("Friends")
+	must(t, err)
+	must(t, alice.InviteToGroup(g, ka))
+	must(t, bob.Sync())
+	_, err = bob.AcceptInvitation(bob.Invitations()[0].ID, "")
+	must(t, err)
+	last := func(e *engine.Engine, key string) *engine.ViewMsg {
+		msgs, _ := e.Messages(key)
+		return msgs[len(msgs)-1]
+	}
+	for _, chat := range [][2]string{{ka, kb}, {g, g}} {
+		at, bt := chat[0], chat[1]
+		must(t, alice.SendText(at, "Dinner at 7. Shall I buy bread?"))
+		must(t, bob.Sync())
+		seq := last(bob, bt).Seq
+		ref := fmt.Sprint(seq)
+		_, err := bob.SendReply(bt, ref, "see you")
+		must(t, err)
+		_, err = bob.SendQuote(bt, ref, "Shall I buy bread?", "yes")
+		must(t, err)
+		for _, r := range []struct {
+			emoji string
+			on    bool
+		}{{"👍", true}, {"❤️", true}, {"👍", false}} {
+			_, _, sent, err := bob.SendReaction(bt, ref, r.emoji, r.on)
+			must(t, err)
+			if !sent {
+				t.Errorf("%v was not sent", r)
+			}
+		}
+		must(t, alice.Sync())
+		alice2 := open(t, t.TempDir())
+		must(t, alice2.SignIn(alice.AccountKey()))
+		for _, e := range []*engine.Engine{alice, alice2} {
+			vm, err := e.FindMessage(at, ref)
+			must(t, err)
+			if len(vm.Reactions) != 1 || vm.Reactions[0].Emoji != "❤️" || vm.Reactions[0].Author != "Bob" {
+				t.Errorf("reactions: %+v", vm.Reactions)
+			}
+			quote, err := e.FindMessage(at, fmt.Sprint(seq+2))
+			must(t, err)
+			if quote.Original.Seq != seq || quote.Msg.Fragment != "Shall I buy bread?" || quote.Original.Author != "Alice (you)" || quote.Warning != "" {
+				t.Errorf("the quote: %+v", quote)
+			}
+		}
+	}
+}

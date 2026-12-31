@@ -153,6 +153,9 @@ type ViewMsg struct {
 	WarnCode  string // the kind of Warning: one of the Warn constants, or ""
 	Shown     bool   // false for messages not shown (the warning may still be)
 	Event     string // hello, leave, meta: a short description
+
+	Original  *OriginalView // reply, quote, reaction: the message it refers to
+	Reactions []Reaction    // those that stand on the message
 }
 
 // Kinds of warnings on a message (ViewMsg.WarnCode); they are also the
@@ -343,6 +346,7 @@ func (e *Engine) groupView(key string) *GroupView {
 	if self != nil {
 		selfKey = fcrypto.AuthKey(self, g)
 	}
+	origs := newOriginals()
 	seenID := map[string]bool{}
 	seenFrom := map[string]bool{}
 	member := func(f string, from []byte) *Member {
@@ -462,11 +466,30 @@ func (e *Engine) groupView(key string) *GroupView {
 				vm.Author = "unknown member " + f[:6] + " (not confirmed)"
 			}
 		}
-		vm.Shown = shown
+		if valid {
+			origs.add(vm, changes)
+		}
+		// of a reaction with a warning only the warning is shown (section
+		// "Checking Tags")
+		vm.Shown = shown && (m.Type != proto.TypeReaction || vm.Warning == "")
 		if vm.Shown || vm.Warning != "" {
 			v.Messages = append(v.Messages, vm)
 		}
 	}
+	origs.finish(func(from []byte) (name, author string, own bool) {
+		f := ijson.B64(from)
+		if me != nil && bytes.Equal(from, me) {
+			return myName, myName + " (you)", true
+		}
+		if bd := tc.bind[f]; bd != nil && len(bd.contacts) > 0 && !bd.contested {
+			name = tc.names(keysOf(bd.contacts))
+			return name, name, false
+		}
+		if mem := v.Members[f]; mem != nil && mem.HasHello {
+			return mem.Name, mem.Name, false
+		}
+		return "", "unknown member " + f[:6], false
+	})
 	v.Warnings = append(v.Warnings, lookAlikes(v, tc.titles)...)
 	return v
 }

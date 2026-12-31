@@ -112,7 +112,10 @@ func N(n uint64) *Value { return &Value{Kind: Number, S: strconv.FormatUint(n, 1
 func Bin(b []byte) *Value { return S(B64(b)) }
 
 // True makes the boolean value true.
-func True() *Value { return &Value{Kind: Bool, B: true} }
+func True() *Value { return Flag(true) }
+
+// Flag makes a boolean value.
+func Flag(b bool) *Value { return &Value{Kind: Bool, B: b} }
 
 // Arr makes an array value.
 func Arr(items ...*Value) *Value {

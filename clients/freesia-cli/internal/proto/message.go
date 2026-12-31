@@ -17,6 +17,11 @@ const (
 	TypeInvite = "invite"
 	TypeMeta   = "meta"
 	TypeLeave  = "leave"
+
+	// since version 2 of the protocol
+	TypeReply    = "reply"
+	TypeQuote    = "quote"
+	TypeReaction = "reaction"
 )
 
 // MaxThumb is the largest thumb, in bytes.
@@ -62,7 +67,7 @@ func CutTitle(s string, limit int) string {
 // KnownType reports whether this version knows a message type.
 func KnownType(t string) bool {
 	switch t {
-	case TypeHello, TypeText, TypeFile, TypeInvite, TypeMeta, TypeLeave:
+	case TypeHello, TypeText, TypeFile, TypeReply, TypeQuote, TypeReaction, TypeInvite, TypeMeta, TypeLeave:
 		return true
 	}
 	return false
@@ -71,7 +76,7 @@ func KnownType(t string) bool {
 // AllowedIn reports whether a known type is allowed in a kind of chat.
 func AllowedIn(t string, group bool) bool {
 	switch t {
-	case TypeHello, TypeText, TypeFile:
+	case TypeHello, TypeText, TypeFile, TypeReply, TypeQuote, TypeReaction:
 		return true
 	case TypeInvite:
 		return !group
@@ -93,10 +98,18 @@ type Message struct {
 	Valid bool
 
 	Name   string     // hello
-	Body   string     // text
+	Body   string     // text, reply, quote; reaction: the emoji
 	Title  string     // meta
 	File   *FileMeta  // file
 	Invite *InviteMsg // invite
+
+	Original *Original // reply, quote, reaction: the message it refers to
+	Fragment string    // quote: the part of the original's text it answers
+	On       bool      // reaction: put, not taken back
+
+	// Sum is that of the copy a reply to this message carries, if the
+	// message is Answerable.
+	Sum Sum
 }
 
 // FileMeta holds the members of a file message.
@@ -162,9 +175,12 @@ func (m *Message) parseType(v *ijson.Value) bool {
 		m.Name = CutTitle(m.Name, MaxTitle)
 		return ok
 	case TypeText:
-		m.Body, ok = v.Get("text").AsString()
-		m.Body = CutChars(m.Body, MaxText)
+		text, ok := v.Get("text").AsString()
+		m.setSum(text)
+		m.Body = CutChars(text, MaxText)
 		return ok
+	case TypeReply, TypeQuote, TypeReaction:
+		return m.parseReply(v)
 	case TypeMeta:
 		m.Title, ok = v.Get("title").AsString()
 		m.Title = CutTitle(m.Title, MaxGroupTitle)
@@ -221,6 +237,9 @@ func (m *Message) parseType(v *ijson.Value) bool {
 			return false
 		}
 		m.File = f
+		c := Original{From: m.From, TS: m.TS, File: true, Name: f.Name, Size: f.Size}
+		c.setSum()
+		m.Sum = c.Sum
 		return true
 	case TypeInvite:
 		inv := &InviteMsg{}

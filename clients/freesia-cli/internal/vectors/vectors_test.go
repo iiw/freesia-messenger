@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/fcrypto"
@@ -35,6 +36,19 @@ type vectorFile struct {
 		Part      uint32 `json:"part"`
 		Data      string `json:"data"`
 	} `json:"records"`
+	Replies struct {
+		Reply    string `json:"reply"`
+		Quote    string `json:"quote"`
+		Reaction string `json:"reaction"`
+		Valid    []struct {
+			JSON   string `json:"json"`
+			Reason string `json:"reason"`
+		} `json:"valid"`
+		Invalid []struct {
+			JSON   string `json:"json"`
+			Reason string `json:"reason"`
+		} `json:"invalid"`
+	} `json:"replies"`
 	FileMessage struct {
 		JSON string `json:"json"`
 		Data string `json:"data"`
@@ -326,13 +340,14 @@ func TestFrame(t *testing.T) {
 	for _, f := range v.Frames {
 		k := fcrypto.BoxKeys(unhex(t, "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"))
 		h := wire.RequestHeader("put", true, 1, wire.BoxMembers(k.ID, k.Token))
-		if string(h) != f.Header {
-			t.Errorf("header:\n got %s\nwant %s", h, f.Header)
+		// the vector is the frame of a client of version 1
+		if !strings.Contains(f.Header, `"v":1,`) || len(f.Header) != f.HeaderLength {
+			t.Fatalf("header of the vector: %s", f.Header)
 		}
-		if len(h) != f.HeaderLength {
-			t.Errorf("header length %d", len(h))
+		if want := strings.Replace(f.Header, `"v":1,`, `"v":2,`, 1); string(h) != want {
+			t.Errorf("header:\n got %s\nwant %s", h, want)
 		}
-		frame := wire.EncodeBinary(h, unhex(t, f.Record))
+		frame := wire.EncodeBinary([]byte(f.Header), unhex(t, f.Record))
 		eqHex(t, "frame", frame, f.Frame)
 		hv, rec, err := wire.DecodeBinary(frame)
 		if err != nil || hv.String() != f.Header || hex.EncodeToString(rec) != f.Record {
@@ -384,6 +399,52 @@ func TestBase64Invalid(t *testing.T) {
 	for _, extra := range []string{"ICEiIyQlJicoKSorLC0uLw\n", "\nICEiIyQlJicoKSorLC0uLw", "ICEiIyQlJicoKSorLC0uLw\r"} {
 		if _, err := ijson.DecodeB64(extra, 16); err == nil {
 			t.Errorf("accepted %q", extra)
+		}
+	}
+}
+
+// Each message of the conversation in the draft's appendix is written
+// from the one before it, byte for byte.
+func TestReplies(t *testing.T) {
+	v := load(t)
+	parse := func(text string) *proto.Message {
+		m, err := proto.ParseMessage([]byte(text))
+		if err != nil {
+			t.Fatalf("%s: %v", text, err)
+		}
+		return m
+	}
+	hello := parse(v.Records[0].JSON)
+	reply, quote, reaction := parse(v.Replies.Reply), parse(v.Replies.Quote), parse(v.Replies.Reaction)
+	for _, c := range []struct {
+		got  []byte
+		want string
+	}{
+		{proto.ReplyJSON(reply.ID, reply.TS, reply.From, reply.Body, hello.Copy()), v.Replies.Reply},
+		{proto.QuoteJSON(quote.ID, quote.TS, quote.From, quote.Body, reply.Copy(), quote.Fragment), v.Replies.Quote},
+		{proto.ReactionJSON(reaction.ID, reaction.TS, reaction.From, reaction.Body, reaction.On, quote.Copy()), v.Replies.Reaction},
+	} {
+		if string(c.got) != c.want {
+			t.Errorf("wrote:\n got %s\nwant %s", c.got, c.want)
+		}
+	}
+	if reply.Original.Sum != hello.Sum || quote.Original.Sum != reply.Sum || reaction.Original.Sum != quote.Sum {
+		t.Error("a copy does not lead to its original")
+	}
+	if quote.Fragment != "Shall I buy bread?" || reaction.Body != "👍" || !reaction.On {
+		t.Errorf("read %q, %q, %v", quote.Fragment, reaction.Body, reaction.On)
+	}
+	if len(v.Replies.Valid) < 8 || len(v.Replies.Invalid) < 20 {
+		t.Fatalf("%d valid and %d invalid messages", len(v.Replies.Valid), len(v.Replies.Invalid))
+	}
+	for _, x := range v.Replies.Valid {
+		if m := parse(x.JSON); !m.Valid || m.Original == nil {
+			t.Errorf("refused: %s", x.Reason)
+		}
+	}
+	for _, x := range v.Replies.Invalid {
+		if m := parse(x.JSON); m.Valid || m.Original != nil {
+			t.Errorf("taken: %s", x.Reason)
 		}
 	}
 }

@@ -88,13 +88,22 @@ func printMsg(key string, m *engine.ViewMsg, prefix string) {
 // message of an imported history, which offers no command to run; file
 // is then where the history keeps the message's file, "" if it does not.
 func printMsgFile(key string, m *engine.ViewMsg, prefix, file string) {
-	head := fmt.Sprintf("%s#%d %s %s", prefix, m.Seq, fmtTime(m.Msg.TS), engine.SafeText(m.Author))
-	if m.Shown {
+	line := fmt.Sprintf("%s#%d %s", prefix, m.Seq, fmtTime(m.Msg.TS))
+	head := line + " " + engine.SafeText(m.Author)
+	if !m.Shown { // only its warning, which must not seem to be about the message before
+		what := "message"
+		if m.Msg.Type == proto.TypeReaction {
+			what = "reaction"
+		}
+		fmt.Fprintf(stdout, "%s [a %s that is not shown]\n", line, what)
+	} else {
 		switch {
 		case m.Event != "":
 			fmt.Fprintf(stdout, "%s %s\n", head, engine.SafeText(m.Event))
 		case m.Msg.Type == proto.TypeText:
 			fmt.Fprintf(stdout, "%s: %s\n", head, engine.SafeText(m.Msg.Body))
+		case m.Original != nil:
+			fmt.Fprintln(stdout, answerLine(head, m))
 		case m.Msg.File != nil:
 			f := m.Msg.File
 			hint := "(not in the archive)"
@@ -139,6 +148,34 @@ type importedMsg struct {
 	file string
 }
 
+// importedAuthor is an author of an imported history as read shows one.
+func importedAuthor(name string, own, group bool) string {
+	switch {
+	case own && name != "":
+		return name + " (you)"
+	case own:
+		return "you"
+	case name == "" && group:
+		return "unknown member"
+	case name == "":
+		return "the other participant"
+	}
+	return name
+}
+
+// importedOriginal is the original of a reply, a quote or a reaction of
+// an imported history.
+func importedOriginal(o *engine.HistoryOriginal, group bool) *engine.OriginalView {
+	v := &engine.OriginalView{Seq: o.Seq, Own: o.Own, Name: o.Author, Author: importedAuthor(o.Author, o.Own, group),
+		Original: &proto.Original{TS: o.TS}}
+	if o.Text != nil {
+		v.Text = *o.Text
+	} else {
+		v.File, v.Original.Name, v.Size = true, *o.Name, *o.Size
+	}
+	return v
+}
+
 // importedMsgs makes the messages of imported history n printable as
 // messages of a chat. The author gets the decorations read gives it.
 func importedMsgs(e *engine.Engine, n int, h *engine.History) []importedMsg {
@@ -153,18 +190,11 @@ func importedMsgs(e *engine.Engine, n int, h *engine.History) []importedMsg {
 		if m.Type == proto.TypeInvite {
 			msg.Invite = &proto.InviteMsg{Title: m.Title}
 		}
+		msg.Fragment, msg.On = m.Fragment, m.On
 		vm := &engine.ViewMsg{Seq: m.Seq, ServerTS: m.ServerTS, Msg: msg, Own: m.Own, Name: m.Author, Confirmed: m.Confirmed, Shown: true, WarnCode: m.Warning}
-		switch {
-		case m.Own && m.Author != "":
-			vm.Author = m.Author + " (you)"
-		case m.Own:
-			vm.Author = "you"
-		case m.Author == "" && group:
-			vm.Author = "unknown member"
-		case m.Author == "":
-			vm.Author = "the other participant"
-		default:
-			vm.Author = m.Author
+		vm.Author = importedAuthor(m.Author, m.Own, group)
+		if m.Original != nil {
+			vm.Original = importedOriginal(m.Original, group)
 		}
 		if group && !m.Own && !m.Confirmed {
 			vm.Author += " (not confirmed)"
@@ -265,6 +295,9 @@ func printChat(e *engine.Engine, key string, all bool) {
 			continue
 		}
 		printMsg(key, m, "")
+		if all {
+			printReactions(m)
+		}
 		n++
 	}
 	if n == 0 && !all {

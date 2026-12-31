@@ -1,0 +1,584 @@
+package engine
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/fakeserver"
+	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/fcrypto"
+	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/ijson"
+	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/proto"
+	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/wire"
+)
+
+// pair makes two clients with a direct chat.
+func pair(t testing.TB) (srv *fakeserver.Server, alice, bob *client, ka, kb string) {
+	srv = fakeserver.New(testInvite)
+	alice, bob = newClient(t, srv, "Alice"), newClient(t, srv, "Bob")
+	ka, kb = connect(t, alice, bob, "Bob", "Alice")
+	return
+}
+
+// inject stores a message in a chat as its other side's client would, in
+// a group with the tags of the secrets given.
+func inject(srv *fakeserver.Server, chat, msg []byte, group bool, secrets ...[]byte) {
+	k := fcrypto.BoxKeys(chat)
+	text := msg
+	if group {
+		m, _ := proto.ParseMessage(msg)
+		var tags []proto.TagEntry
+		for _, s := range secrets {
+			ak := fcrypto.AuthKey(s, k.ID)
+			id, tag := fcrypto.TagID(ak, m.From), fcrypto.Tag(ak, msg)
+			tags = append(tags, proto.TagEntry{ID: id[:], Tag: tag[:]})
+		}
+		text = proto.GroupRecordJSON(msg, tags)
+	}
+	srv.Inject(k.ID, fcrypto.Seal(k, fcrypto.Pad(text)))
+}
+
+// numberOf returns the #number of the message with a text.
+func numberOf(t testing.TB, c *client, key, text string) string {
+	t.Helper()
+	msgs, _ := c.Messages(key)
+	for _, m := range msgs {
+		if m.Msg.Body == text || m.Msg.File != nil && m.Msg.File.Name == text {
+			return fmt.Sprint(m.Seq)
+		}
+	}
+	t.Fatalf("no message %q", text)
+	return ""
+}
+
+// standing lists the reactions on the message with a number, as
+// "emoji author".
+func standing(t testing.TB, c *client, key, ref string) []string {
+	t.Helper()
+	m, err := c.FindMessage(key, ref)
+	must(t, err)
+	out := []string{}
+	for _, r := range m.Reactions {
+		out = append(out, r.Emoji+" "+r.Author)
+	}
+	return out
+}
+
+// The history of the test vectors, and the reactions that stand after it.
+func TestStandingVectors(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "spec", "test-vectors.json"))
+	must(t, err)
+	var v struct {
+		Replies struct {
+			History  []string
+			Standing []struct {
+				Seq        *uint64
+				From, Text string
+			}
+		}
+	}
+	must(t, json.Unmarshal(data, &v))
+	_, alice, _, ka, _ := pair(t)
+	cs := alice.st.Chats[ka]
+	cs.Records = nil
+	for i, text := range v.Replies.History {
+		cs.Records = append(cs.Records, StoredRecord{Seq: uint64(i + 1), Text: text})
+	}
+	msgs, _ := alice.Messages(ka)
+	if len(msgs) != len(v.Replies.History) || len(msgs) < 9 {
+		t.Fatalf("%d messages", len(msgs))
+	}
+	var got, want []string
+	line := func(seq uint64, from, text string) string { return fmt.Sprint(seq, " ", from, " ", text) }
+	last := map[string]*ViewMsg{}
+	for _, m := range msgs {
+		for _, r := range m.Reactions {
+			// the vectors name the sender, a Reaction its author as shown
+			got = append(got, line(m.Seq, r.Author, r.Emoji))
+		}
+		if m.Msg.Type == proto.TypeReaction && m.Original.Seq == 0 {
+			last[line(0, m.Author, m.Msg.Body)] = m
+		}
+	}
+	for k, m := range last {
+		if m.Msg.On {
+			got = append(got, k)
+		}
+	}
+	authors := map[string]string{}
+	for _, m := range msgs {
+		authors[ijson.B64(m.Msg.From)] = m.Author
+	}
+	// neither sender is the user's: two others wrote, and are told apart
+	// only by who is the third participant
+	for _, s := range v.Replies.Standing {
+		seq := uint64(0)
+		if s.Seq != nil {
+			seq = *s.Seq
+		}
+		a := authors[s.From]
+		if s.Seq != nil && s.From != ijson.B64(msgs[0].Msg.From) {
+			a += " (a third participant)"
+		}
+		want = append(want, line(seq, a, s.Text))
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if len(want) < 4 || !slices.Equal(got, want) {
+		t.Errorf("standing:\n got %q\nwant %q", got, want)
+	}
+}
+
+func TestRepliesInDirectChat(t *testing.T) {
+	_, alice, bob, ka, kb := pair(t)
+	must(t, alice.SendText(ka, "Hi! Dinner at 7. Shall I buy bread?"))
+	must(t, bob.Sync())
+	n := numberOf(t, bob, kb, "Hi! Dinner at 7. Shall I buy bread?")
+	_, err := bob.SendReply(kb, "#"+n, "See you at 7")
+	must(t, err)
+	_, err = bob.SendQuote(kb, n, "Shall I buy bread?", "Yes, please")
+	must(t, err)
+	bob.MarkRead(kb)
+	must(t, alice.Sync())
+	if got := alice.unread(ka); got != 2 {
+		t.Errorf("%d unread", got)
+	}
+	msgs, _ := alice.Messages(ka)
+	r, q := msgs[len(msgs)-2], msgs[len(msgs)-1]
+	for _, m := range []*ViewMsg{r, q} {
+		if o := m.Original; o == nil || fmt.Sprint(o.Seq) != n || o.Author != "Alice (you)" || !o.Own || o.Text != "Hi! Dinner at 7. Shall I buy bread?" {
+			t.Errorf("the original of %q: %+v", m.Msg.Body, o)
+		}
+	}
+	if r.Msg.Type != proto.TypeReply || r.Msg.Body != "See you at 7" || q.Msg.Fragment != "Shall I buy bread?" {
+		t.Errorf("%s %q, %q", r.Msg.Type, r.Msg.Body, q.Msg.Fragment)
+	}
+	// an answer to an answer copies its text only, and a reaction to it
+	// stands until it is taken back
+	quoted := fmt.Sprint(q.Seq)
+	_, err = alice.SendReply(ka, quoted, "Done")
+	must(t, err)
+	if o := lastMsg(alice, ka).Original; o.Text != "Yes, please" || o.Seq != q.Seq || o.Author != "Bob" {
+		t.Errorf("the original of an answer to an answer: %+v", o)
+	}
+	put := func(emoji string, on, want bool) {
+		t.Helper()
+		_, _, sent, err := alice.SendReaction(ka, quoted, emoji, on)
+		must(t, err)
+		if sent != want {
+			t.Errorf("%s %v: sent %v", emoji, on, sent)
+		}
+	}
+	put("👍", true, true)
+	put("\u2764", true, true) // sent in its full form
+	put("👍", true, false)     // there already
+	must(t, bob.Sync())
+	if got := standing(t, bob, kb, quoted); !slices.Equal(got, []string{"👍 Alice", "\u2764\uFE0F Alice"}) {
+		t.Errorf("Bob sees %q", got)
+	}
+	if m := lastMsg(bob, kb); !m.Msg.Quiet || m.Original.Author != "Bob (you)" {
+		t.Errorf("the reaction: quiet %v, on a message of %q", m.Msg.Quiet, m.Original.Author)
+	}
+	put("👍", false, true)
+	if _, _, _, err := alice.SendReaction(ka, quoted, "👍", false); err == nil || Advice(err) != "Your reactions on it: \u2764\uFE0F" {
+		t.Errorf("taken back twice: %v, %q", err, Advice(err))
+	}
+	must(t, bob.Sync())
+	if got := standing(t, bob, kb, quoted); !slices.Equal(got, []string{"\u2764\uFE0F Alice"}) {
+		t.Errorf("Bob sees %q", got)
+	}
+	if got := bob.unread(kb); got != 4 { // the answer and three reactions
+		t.Errorf("%d unread at Bob", got)
+	}
+}
+
+func TestReplyRefusals(t *testing.T) {
+	srv, alice, _, ka, _ := pair(t)
+	must(t, alice.SendText(ka, "Hello, world"))
+	n := numberOf(t, alice, ka, "Hello, world")
+	path, _ := patternFile(t, "a.bin", 10, 1)
+	must(t, alice.SendFile(ka, path))
+	f := numberOf(t, alice, ka, "a.bin")
+	_, _, _, err := alice.SendReaction(ka, n, "👍", true)
+	must(t, err)
+	reaction := fmt.Sprint(lastMsg(alice, ka).Seq)
+	// JSON writes each of these characters with six bytes
+	huge := strings.Repeat("\u0001", 174_700)
+	inject(srv, alice.st.Chats[ka].Secret, proto.TextJSON(randomID(), 1, randomID(), huge), false)
+	must(t, alice.Sync())
+	long := fmt.Sprint(lastMsg(alice, ka).Seq)
+	puts := srv.Puts
+	reply := func(ref, text string) error { _, err := alice.SendReply(ka, ref, text); return err }
+	quoted := func(ref, fragment string) error { _, err := alice.SendQuote(ka, ref, fragment, "x"); return err }
+	react := func(ref, emoji string) error { _, _, _, err := alice.SendReaction(ka, ref, emoji, true); return err }
+	for _, c := range []struct {
+		err  error
+		want string
+	}{
+		{reply("1", "x"), "#1 cannot be answered"}, // a hello
+		{reply(reaction, "x"), "cannot be answered"},
+		{reply("999", "x"), "no message #999"},
+		{reply("abc", "x"), "not the number of a message"},
+		{reply("-1", "x"), "not the number of a message"},
+		{reply("", "x"), "not the number of a message"},
+		{reply(n, strings.Repeat("x", proto.MaxText+1)), "too long"},
+		{reply(n, "\xff"), "not valid UTF-8"},
+		{reply(long, "x"), "#" + long + " is too long to be answered"},
+		{react(long, "👍"), "#" + long + " is too long to be answered"},
+		{quoted(n, ""), "the fragment is empty"},
+		{quoted(n, "hello"), "does not hold the fragment"},
+		{quoted(f, "a.bin"), "is a file"},
+		{react(n, "ok"), "not one emoji"},
+		{react(n, "👍👍"), "not one emoji"},
+		{react(n, ""), "not one emoji"},
+	} {
+		if c.err == nil || !strings.Contains(c.err.Error(), c.want) {
+			t.Errorf("got %v, want %q", c.err, c.want)
+		}
+	}
+	if srv.Puts != puts || len(alice.acct().Outbox) != 0 {
+		t.Errorf("%d records sent, %d wait", srv.Puts-puts, len(alice.acct().Outbox))
+	}
+	must(t, reply(f, "thanks"))
+	if o := lastMsg(alice, ka).Original; !o.File || o.Original.Name != "a.bin" || o.Size != 10 || fmt.Sprint(o.Seq) != f {
+		t.Errorf("the original of an answer to a file: %+v", o)
+	}
+	must(t, alice.Hide(ka))
+	if err := reply(n, "x"); err == nil || !strings.Contains(err.Error(), "hid") {
+		t.Errorf("an answer in a hidden chat: %v", err)
+	}
+}
+
+// An original sent twice with the same text at the same time is the
+// first one, and only an earlier message is one.
+func TestOriginalIsTheEarliest(t *testing.T) {
+	srv, alice, bob, ka, kb := pair(t)
+	secret, me := alice.st.Chats[ka].Secret, bob.entry(kb).Me
+	first := proto.TextJSON(randomID(), 7, me, "same")
+	m, err := proto.ParseMessage(first)
+	must(t, err)
+	inject(srv, secret, proto.ReplyJSON(randomID(), 8, me, "too early", m.Copy()), false)
+	inject(srv, secret, first, false)
+	inject(srv, secret, proto.TextJSON(randomID(), 7, me, "same"), false)
+	inject(srv, secret, proto.ReplyJSON(randomID(), 8, me, "in time", m.Copy()), false)
+	inject(srv, secret, proto.ReactionJSON(randomID(), 8, me, "👍", true, m.Copy()), false)
+	must(t, alice.Sync())
+	msgs, _ := alice.Messages(ka)
+	msgs = msgs[len(msgs)-5:]
+	if msgs[0].Original.Seq != 0 || msgs[3].Original.Seq != msgs[1].Seq || len(msgs[1].Reactions) != 1 || len(msgs[2].Reactions) != 0 {
+		t.Errorf("originals %d and %d of %d, reactions %v and %v", msgs[0].Original.Seq, msgs[3].Original.Seq, msgs[1].Seq, msgs[1].Reactions, msgs[2].Reactions)
+	}
+	// the user's reaction counts for both: they have one copy
+	for i, want := range []bool{true, false} {
+		if _, _, sent, err := alice.SendReaction(ka, fmt.Sprint(msgs[1+i].Seq), "🎉", true); err != nil || sent != want {
+			t.Errorf("reaction %d: sent %v, %v", i, sent, err)
+		}
+	}
+}
+
+// Reactions that wait in the queue count: one already waiting is not sent
+// again, and one can be taken back before it is stored. They are stored in
+// order.
+func TestQueuedReactions(t *testing.T) {
+	srv, alice, bob, ka, kb := pair(t)
+	must(t, alice.SendText(ka, "Hello"))
+	n := numberOf(t, alice, ka, "Hello")
+	box := fcrypto.BoxKeys(alice.st.Chats[ka].Secret).ID
+	refuse := true
+	srv.RefusePut = func(b [32]byte) string {
+		if refuse && b == box {
+			return "limit"
+		}
+		return ""
+	}
+	react := func(emoji string, on bool) bool {
+		t.Helper()
+		_, _, sent, err := alice.SendReaction(ka, n, emoji, on)
+		must(t, err)
+		return sent
+	}
+	if !react("👍", true) || react("👍", true) || !react("👍", false) || !react("🎉", true) || !react("❤️", true) || react("🎉", true) {
+		t.Error("what waits in the queue does not count")
+	}
+	if got := len(alice.acct().Outbox); got != 4 {
+		t.Fatalf("%d records wait", got)
+	}
+	// also once the program starts again
+	home := alice.st.Home
+	must(t, alice.Close())
+	alice = open(t, srv, home)
+	if react("🎉", true) {
+		t.Error("a waiting reaction was sent again")
+	}
+	if _, _, _, err := alice.SendReaction(ka, n, "👍", false); err == nil {
+		t.Error("a reaction was taken back twice")
+	}
+	refuse = false
+	alice.retryHeld(func(*OutItem) bool { return true })
+	must(t, alice.Sync())
+	must(t, bob.Sync())
+	if got := standing(t, bob, kb, n); !slices.Equal(got, []string{"🎉 Alice", "❤️ Alice"}) {
+		t.Errorf("Bob sees %q", got)
+	}
+}
+
+// In a group, a forged reaction, or one of a contested sender, changes
+// nothing, and only its warning is shown; one that is not confirmed
+// stands and is marked.
+func TestReactionsInGroup(t *testing.T) {
+	tr := makeTrio(t)
+	g, secret := tr.group, tr.alice.st.Chats[tr.group].Secret
+	must(t, tr.alice.SendText(g, "Hello"))
+	must(t, tr.bob.Sync())
+	n := numberOf(t, tr.bob, g, "Hello")
+	_, _, _, err := tr.bob.SendReaction(g, n, "👍", true)
+	must(t, err)
+	m, err := tr.bob.FindMessage(g, n)
+	must(t, err)
+	copied := m.Msg.Copy()
+	bobMe := tr.bob.entry(g).Me
+	must(t, tr.carol.Sync())
+	if got := standing(t, tr.carol, g, n); !slices.Equal(got, []string{"👍 Bob"}) {
+		t.Fatalf("Carol sees %q", got)
+	}
+	// Alice, a contact of Carol's, takes it back in Bob's name: a forgery
+	before := tr.carol.unread(g)
+	inject(tr.srv, secret, proto.ReactionJSON(randomID(), 2, bobMe, "👍", false, copied), true, tr.alice.st.Chats[tr.ac].Secret)
+	must(t, tr.carol.Sync())
+	if got := standing(t, tr.carol, g, n); !slices.Equal(got, []string{"👍 Bob"}) {
+		t.Errorf("after a forgery Carol sees %q", got)
+	}
+	f := lastMsg(tr.carol, g)
+	if f.Shown || !strings.Contains(f.Warning, "FORGERY: Alice") {
+		t.Errorf("the forgery: shown %v, warning %q", f.Shown, f.Warning)
+	}
+	if _, err := tr.carol.SendReply(g, fmt.Sprint(f.Seq), "x"); err == nil || !strings.Contains(err.Error(), "no message #") {
+		t.Errorf("an answer to what is not shown: %v", err)
+	}
+	if got := tr.carol.unread(g) - before; got != 1 {
+		t.Errorf("the warning adds %d to the unread count", got)
+	}
+	// in Bob's own name at Bob
+	must(t, tr.bob.Sync())
+	if f := lastMsg(tr.bob, g); f.Shown || f.WarnCode != WarnForgeryOwnName {
+		t.Errorf("at Bob: shown %v, %q", f.Shown, f.Warning)
+	}
+	if got := standing(t, tr.bob, g, n); !slices.Equal(got, []string{"👍 Bob (you)"}) {
+		t.Errorf("Bob sees %q", got)
+	}
+	// without a tag nobody is confirmed: it counts, marked
+	inject(tr.srv, secret, proto.ReactionJSON(randomID(), 2, bobMe, "🎉", true, copied), true)
+	must(t, tr.carol.Sync())
+	if got := standing(t, tr.carol, g, n); !slices.Equal(got, []string{"👍 Bob", "🎉 Bob (not confirmed)"}) {
+		t.Errorf("Carol sees %q", got)
+	}
+	inject(tr.srv, secret, proto.ReactionJSON(randomID(), 2, bobMe, "👍", false, copied), true)
+	must(t, tr.carol.Sync())
+	if got := standing(t, tr.carol, g, n); !slices.Equal(got, []string{"🎉 Bob (not confirmed)"}) {
+		t.Errorf("Carol sees %q", got)
+	}
+	// the original's author goes by the contact's title, or the name in the
+	// group, without a mark
+	mallory := randomID()
+	inject(tr.srv, secret, proto.HelloJSON(randomID(), 1, mallory, "Mallory"), true)
+	for _, from := range [][]byte{bobMe, mallory, tr.carol.entry(g).Me, make([]byte, 16)} {
+		inject(tr.srv, secret, proto.ReplyJSON(randomID(), 1, mallory, "so", &proto.Original{From: from, TS: 1, Text: "never written"}), true)
+	}
+	must(t, tr.carol.RenameContact(tr.cb, "Robert"))
+	msgs, _ := tr.carol.Messages(g)
+	var authors []string
+	for _, m := range msgs[len(msgs)-4:] {
+		authors = append(authors, m.Original.Author)
+	}
+	if want := []string{"Robert", "Mallory", "Carol (you)", "unknown member AAAAAA"}; !slices.Equal(authors, want) {
+		t.Errorf("authors %q, want %q", authors, want)
+	}
+}
+
+// A reply that cannot be sent any more is named with its text, a reaction
+// with its emoji.
+func TestUnsentAnswersAreNamed(t *testing.T) {
+	srv, alice, bob, ka, kb := pair(t)
+	must(t, alice.SendText(ka, "Hello"))
+	n := numberOf(t, alice, ka, "Hello")
+	box := fcrypto.BoxKeys(alice.st.Chats[ka].Secret).ID
+	srv.RefusePut = func(b [32]byte) string {
+		if b == box {
+			return "limit"
+		}
+		return ""
+	}
+	_, err := alice.SendReply(ka, n, "a reply")
+	must(t, err)
+	_, err = alice.SendQuote(ka, n, "ell", "a quote")
+	must(t, err)
+	_, _, _, err = alice.SendReaction(ka, n, "👍", true)
+	must(t, err)
+	must(t, bob.Delete(kb))
+	alice.Sync()
+	for _, want := range []string{`"a reply"`, `"a quote"`, "the reaction 👍"} {
+		if !alice.warned(want) {
+			t.Errorf("no warning names %s", want)
+		}
+	}
+}
+
+// Search finds replies and quotes by their own text; the copies they
+// carry and reactions are left out.
+func TestSearchAnswers(t *testing.T) {
+	_, alice, _, ka, _ := pair(t)
+	must(t, alice.SendText(ka, "needle one"))
+	n := numberOf(t, alice, ka, "needle one")
+	_, err := alice.SendReply(ka, n, "a reply")
+	must(t, err)
+	_, err = alice.SendQuote(ka, n, "one", "needle two")
+	must(t, err)
+	_, _, _, err = alice.SendReaction(ka, n, "👍", true)
+	must(t, err)
+	for query, want := range map[string]int{"needle": 2, "REPLY": 1, "👍": 0} {
+		if hits, err := alice.Search(query, ""); err != nil || len(hits) != want {
+			t.Errorf("%q: %d hits, %v", query, len(hits), err)
+		}
+	}
+}
+
+func TestAnswersInHistoryFile(t *testing.T) {
+	_, alice, bob, ka, kb := pair(t)
+	must(t, alice.SendText(ka, "Hello"))
+	path, _ := patternFile(t, "a.bin", 10, 1)
+	must(t, alice.SendFile(ka, path))
+	must(t, bob.Sync())
+	n, f := numberOf(t, bob, kb, "Hello"), numberOf(t, bob, kb, "a.bin")
+	_, err := bob.SendReply(kb, f, "thanks")
+	must(t, err)
+	_, err = bob.SendQuote(kb, n, "ell", "what?")
+	must(t, err)
+	for _, on := range []bool{true, false} {
+		_, _, _, err = bob.SendReaction(kb, n, "👍", on)
+		must(t, err)
+	}
+	data, err := bob.ExportChat(kb)
+	must(t, err)
+	h, err := ParseHistory(data)
+	must(t, err)
+	if len(h.Messages) != 8 { // two hellos and the six above
+		t.Fatalf("%d messages: %s", len(h.Messages), data)
+	}
+	text, name, size := "Hello", "a.bin", uint64(10)
+	want := []HistoryItem{
+		{Type: "reply", Text: "thanks", Original: &HistoryOriginal{Author: "Alice", Name: &name, Size: &size}},
+		{Type: "quote", Text: "what?", Fragment: "ell", Original: &HistoryOriginal{Author: "Alice", Text: &text}},
+		{Type: "reaction", Text: "👍", On: true, Original: &HistoryOriginal{Author: "Alice", Text: &text}},
+		{Type: "reaction", Text: "👍", Original: &HistoryOriginal{Author: "Alice", Text: &text}},
+	}
+	for i, w := range want {
+		got := h.Messages[4+i]
+		w.Seq, w.TS, w.ServerTS, w.Author, w.Own = got.Seq, got.TS, got.ServerTS, "Bob", true
+		w.Original.TS = got.Original.TS
+		if ref := fmt.Sprint(got.Original.Seq); i == 0 && ref != f || i > 0 && ref != n {
+			t.Errorf("message %d: its original is #%s", i, ref)
+		}
+		w.Original.Seq = got.Original.Seq
+		a, _ := json.Marshal(got)
+		b, _ := json.Marshal(w)
+		if string(a) != string(b) || got.Original.TS == 0 {
+			t.Errorf("message %d:\n got %s\nwant %s", i, a, b)
+		}
+	}
+	// what a reader skips
+	item := func(rest string) string { return `{"seq":1,"ts":1,"server_ts":1,` + rest + `}` }
+	for text, want := range map[string]int{
+		item(`"type":"reply","text":"a","original":{"ts":1,"text":"b"}`):                               1,
+		item(`"type":"reply","text":"a","original":{"ts":1,"name":"b","size":2,"seq":"x"}`):            1,
+		item(`"type":"reply","text":"a","original":{"ts":1,"name":"b"}`):                               0,
+		item(`"type":"reply","text":"a","original":{"text":"b"}`):                                      0,
+		item(`"type":"reply","text":"a","original":null`):                                              0,
+		item(`"type":"reply","text":"a"`):                                                              0,
+		item(`"type":"reply","original":{"ts":1,"text":"b"}`):                                          0,
+		item(`"type":"reaction","text":"👍","original":{"ts":1,"text":"b"},"on":"yes"`):                 1,
+		item(`"type":"quote","text":"a","fragment":"b","original":{"ts":9000000000000000,"text":"b"}`): 0,
+		item(`"type":"quote","text":"a","fragment":"b","original":{"ts":1,"text":"b"}`):                1,
+		item(`"type":"quote","text":"a","original":{"ts":1,"text":"b"}`):                               0,
+		item(`"type":"later","text":"a","original":7`):                                                 1,
+	} {
+		h, err := ParseHistory([]byte(`{"format":"freesia-history","version":1,"messages":[` + text + `]}`))
+		if err != nil || len(h.Messages) != want {
+			t.Errorf("%s: %v, %v", text, h, err)
+		}
+	}
+}
+
+// The history of a deleted chat that an older version kept lacks the
+// answers it did not know: it is made again, once, with its files, and an
+// attachment follows.
+func TestOldArchiveIsMadeAnew(t *testing.T) {
+	srv, alice, bob, ka, kb := pair(t)
+	carol := newClient(t, srv, "Carol")
+	kac, _ := connect(t, alice, carol, "Carol", "Alice")
+	path, content := patternFile(t, "a.bin", 10, 1)
+	must(t, bob.SendFile(kb, path))
+	must(t, bob.SendText(kb, "Hello"))
+	_, err := bob.SendReply(kb, numberOf(t, bob, kb, "Hello"), "a reply")
+	must(t, err)
+	must(t, alice.Sync())
+	f, err := alice.FindFile(ka, numberOf(t, alice, ka, "a.bin"))
+	must(t, err)
+	_, err = alice.GetFile(ka, f)
+	must(t, err)
+	must(t, alice.Delete(ka))
+	cs := alice.st.Chats[ka]
+	old := cs.Archived
+	_, err = alice.AttachArchive(kac, old)
+	must(t, err)
+	// what version 1 kept: no reply
+	h, err := alice.ImportedHistory(old)
+	must(t, err)
+	h.Messages = slices.DeleteFunc(h.Messages, func(it HistoryItem) bool { return it.Type == proto.TypeReply })
+	data, err := json.Marshal(h)
+	must(t, err)
+	must(t, os.WriteFile(alice.importPath(old), data, 0o600))
+	cs.ArchivedBy = 0
+	alice.st.MarkChat(ka)
+	home := alice.st.Home
+	must(t, alice.Close())
+
+	alice = open(t, srv, home)
+	must(t, alice.Sync())
+	n := alice.st.Chats[ka].Archived
+	if n == old || alice.st.Chats[kac].Archive != n || !alice.warned("made anew") {
+		t.Fatalf("imported history %d, attached %d, was %d", n, alice.st.Chats[kac].Archive, old)
+	}
+	h, err = alice.ImportedHistory(n)
+	must(t, err)
+	reply, file := false, ""
+	for i, it := range h.Messages {
+		reply = reply || it.Type == proto.TypeReply && it.Text == "a reply"
+		if it.File != nil {
+			file = alice.ImportedFile(n, i, it.File.Size)
+		}
+	}
+	if !reply || !h.Deleted || file == "" {
+		t.Errorf("reply %v, deleted %v, file %q", reply, h.Deleted, file)
+	}
+	kept, err := os.ReadFile(file)
+	must(t, err)
+	if !slices.Equal(kept, content) {
+		t.Errorf("the file holds %q", kept)
+	}
+	if list := alice.Imported(); len(list) != 1 {
+		t.Errorf("imported histories: %+v", list)
+	}
+	if _, err := os.Stat(alice.importFilesDir(old)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the old files: %v", err)
+	}
+	alice.warnings = nil
+	must(t, alice.Sync())
+	if alice.st.Chats[ka].Archived != n || alice.warned("made anew") || alice.st.Chats[ka].ArchivedBy != wire.Version {
+		t.Error("made anew twice")
+	}
+}

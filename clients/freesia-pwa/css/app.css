@@ -685,7 +685,8 @@
   .original-who > strong { font-weight: var(--font-semibold); }
   .original-who .member-pic { inline-size: 1rem; block-size: 1rem; vertical-align: -0.1875rem; margin-inline-end: 0.25rem; }
   .original-who > strong[style] { color: light-dark(oklch(0.45 0.12 var(--hue)), oklch(0.82 0.1 var(--hue))); }
-  .original-text { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  /* As wide as its text, so that a text of the other direction stays at the name's side. */
+  .original-text { align-self: flex-start; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
   .original-text.fragment { -webkit-line-clamp: 4; line-clamp: 4; }
   .original-text.fragment::before { content: "\201C"; }
   .original-text.fragment::after { content: "\201D"; }

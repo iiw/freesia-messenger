@@ -10,6 +10,7 @@ afterEach(closeAllClients);
 import { sealText, seal, random, H } from '../js/crypto.js';
 import { b64u, unb64u, stringify, obj } from '../js/json.js';
 import { filePart, PART_SIZE } from '../js/files.js';
+import { PROTOCOL_VERSION } from '../js/wire.js';
 
 test('direct chat: key exchange, messages both ways, names, and the key is hidden after the hello', async () => {
   const { people: { Alice, Bob }, close } = await world(['Alice', 'Bob']);
@@ -108,7 +109,7 @@ test('rename a contact: the title changes on every device of the user, never for
 test('a server of a newer protocol version is reported once; this version is still used', async () => {
   const invite = randomInvite();
   const srv = new FakeServer({ invites: [invite] });
-  srv.version = 2;
+  srv.version = PROTOCOL_VERSION + 1;
   const Alice = await newClient(srv.WebSocket);
   await Alice.createAccount({ server: srv.url, invite, name: 'Alice' });
   await waitFor(() => Alice.events.some((e) => e.code === 'newer-version'), 3000, 'the warning');

@@ -11,7 +11,10 @@
 //   msgToFetch(chatId?)       file messages without a download status, of a chat or of all
 //   msgKeysByFile(fileId)     [chatId, seq] of the messages that name a file
 //   msgSearch(chatId?, match) messages whose text or file name `match` takes
-//   recordPut(chat, m)  a received message and its chat, both or neither
+//   msgSame(chatId, member, value, fn)  fn(m) for the messages whose `text` or `file.name` is `value`, by seq
+//   msgPatch(chatId, seq, fields)  sets fields of a stored message, the others as they are by then
+//   recordPut(chat, m, patch?)  a received message and its chat, and fields {seq, fields} of an
+//                       earlier message of that chat: all or nothing
 //   outboxPut(item) outboxGet(id) outboxDel(id) outboxAll()
 //   outboxFile(item, fileId)  queue the message of an uploaded file and drop its transfer, both or neither
 //   transferPut(t) transferGet(fileId) transferDel(fileId) transferAll()
@@ -25,7 +28,7 @@
 // archive's messages (js/archives.js) are keyed by [archive id, n], n
 // counting from 0 in the order of its file.
 //
-// The msgOfType, msgToFetch, msgKeysByFile and msgSearch read what they
+// The msgOfType, msgToFetch, msgKeysByFile, msgSearch and msgSame read what they
 // name through indexes, not whole histories: a picture's message holds its
 // thumbnail twice, about 80 KB, and a chat of 2 000 pictures took 250 ms
 // and 160 MB of memory to read, each time the chat list was shown
@@ -124,7 +127,15 @@ export class MemoryStorage {
     per.delete(seq);
     if (this.byId.get(chatId + ' ' + m.id) === seq) this.byId.delete(chatId + ' ' + m.id);
   }
-  async recordPut(c, m) { await this.msgPut(m); await this.chatPut(c); }
+  async msgPatch(chatId, seq, fields) {
+    const m = this.messages.get(chatId)?.get(seq);
+    if (m) this.messages.get(chatId).set(seq, { ...m, ...clone(fields) });
+  }
+  async recordPut(c, m, patch) {
+    await this.msgPut(m);
+    await this.chatPut(c);
+    if (patch) await this.msgPatch(m.chatId, patch.seq, patch.fields);
+  }
   async msgGet(chatId, seq) { return clone(this.messages.get(chatId)?.get(seq)); }
   async msgById(chatId, id) {
     const seq = this.byId.get(chatId + ' ' + id);
@@ -160,6 +171,9 @@ export class MemoryStorage {
     const out = [];
     for (const per of this.messages.values()) for (const m of per.values()) if (m.file?.file === fileId) out.push([m.chatId, m.seq]);
     return out;
+  }
+  async msgSame(chatId, member, value, fn) {
+    for (const m of this._pick(chatId, (x) => (member === 'text' ? x.text : x.file?.name) === value)) fn(m);
   }
   async msgSearch(chatId, match) {
     return this._pick(chatId, (m) => (typeof m.text === 'string' && match(m.text)) || (typeof m.file?.name === 'string' && match(m.file.name)));
@@ -305,11 +319,23 @@ export class IDBStorage {
   chatDel(id) { return this._del('chats', id); }
 
   msgPut(m) { return this._put('messages', stored(m)); }
-  async recordPut(c, m) {
+  /** In transaction `tx`: reads the message and writes it back with `fields`, so no other write in between is lost. */
+  _patch(tx, chatId, seq, fields) {
+    const store = tx.objectStore('messages');
+    const get = store.get([chatId, seq]);
+    get.onsuccess = () => { if (get.result) store.put(stored({ ...get.result, ...fields })); };
+  }
+  msgPatch(chatId, seq, fields) {
+    const tx = this.db.transaction('messages', 'readwrite');
+    this._patch(tx, chatId, seq, fields);
+    return done(tx);
+  }
+  async recordPut(c, m, patch) {
     const tx = this.db.transaction(['messages', 'chats'], 'readwrite');
     try {
       tx.objectStore('messages').put(stored(m));
       tx.objectStore('chats').put(c);
+      if (patch) this._patch(tx, m.chatId, patch.seq, patch.fields);
     } catch (e) {
       tx.abort(); // a value that cannot be stored
       throw e;
@@ -372,6 +398,20 @@ export class IDBStorage {
   async msgKeysByFile(fileId) {
     const tx = this.db.transaction('messages', 'readonly');
     return req(tx.objectStore('messages').index('byFile').getAllKeys(IDBKeyRange.only(fileId)));
+  }
+  async msgSame(chatId, member, value, fn) {
+    const tx = this.db.transaction('messages', 'readonly');
+    const index = tx.objectStore('messages').index(member === 'text' ? 'byText' : 'byFileName');
+    await new Promise((resolve, reject) => {
+      const c = index.openCursor(IDBKeyRange.only([chatId, value]));
+      c.onsuccess = () => {
+        const cur = c.result;
+        if (!cur) return resolve();
+        fn(cur.value);
+        cur.continue();
+      };
+      c.onerror = () => reject(c.error);
+    });
   }
   /**
    * Reads the texts and file names from their indexes only (a key cursor

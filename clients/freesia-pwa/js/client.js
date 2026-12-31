@@ -43,9 +43,10 @@ import { MemoryStorage, Access } from './db.js';
 import { isValidAddress, parseKey } from './keys.js';
 import { normaliseInvite } from './crypto.js';
 import { unb64u, bytesEqual } from './json.js';
+import { qualify, emojiGroups } from './emoji.js';
 
 // for the user interface, which imports the core only through this module
-export { safeFileName, sniffMedia, normaliseInvite, isValidAddress, unb64u, PART_SIZE, MAX_TITLE, MAX_GROUP_TITLE };
+export { safeFileName, sniffMedia, normaliseInvite, isValidAddress, unb64u, PART_SIZE, MAX_TITLE, MAX_GROUP_TITLE, qualify, emojiGroups };
 
 export class Client {
   /**
@@ -547,6 +548,9 @@ export class Client {
     return out;
   }
 
+  /** One stored message of a chat, as messages() gives it, or null. */
+  message(chatId, seq) { this._require(); return this.chats.message(chatId, seq); }
+
   markRead(chatId) { this._require(); return this.chats.markRead(chatId); }
 
   /**
@@ -581,6 +585,12 @@ export class Client {
   keyGivenAsText(chatId) { this._require(); return this.chats.keyGivenAsText(chatId); }
 
   send(chatId, text) { this._require(); return this.chats.send(chatId, text); }
+
+  /** Answers message `id` with a text: a reply, or with `fragment`, a part of the message's text, a quote. */
+  answer(chatId, id, text, opts) { this._require(); return this.chats.answer(chatId, id, text, opts); }
+
+  /** Puts an emoji on message `id`, or takes the user's own back with `on` false; null when nothing changes. */
+  react(chatId, id, emoji, on = true) { this._require(); return this.chats.react(chatId, id, emoji, on); }
 
   /** Sends a file: {data: Uint8Array|Blob|File, name, mime, thumb?: Uint8Array JPEG}. */
   sendFile(chatId, file) { this._require(); return this.files.send(chatId, file); }

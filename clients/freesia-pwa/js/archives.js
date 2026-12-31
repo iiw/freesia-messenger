@@ -13,9 +13,10 @@
 //
 // with messages in `seq` order, each {seq, ts, server_ts, author, own?,
 // confirmed? (groups), type, then by type: text | file {name, mime, size,
-// path?} | title (invite, meta) | name (hello), warning?}. A reader ignores
-// members it does not know; every string in the file is untrusted and
-// shown as text.
+// path?} | title (invite, meta) | name (hello) | text with original {seq?,
+// ts, author, own?, text | name, size} and fragment (quote) or on?
+// (reaction) for answers, warning?}. A reader ignores members it does not
+// know; every string in the file is untrusted and shown as text.
 //
 // With the files downloaded to this device the export is a ZIP (js/zip.js):
 // `history.json` at its root and each file stored under the entry name in
@@ -28,20 +29,24 @@
 // count, attachedTo, chat?} and `archiveMsgs` the messages, keyed by
 // [archive, n] in the file's order; a file in the archive is in the file
 // store under `archive/<id>/<n>`, its key in the message's `file.key`.
-// `chat` names the deleted chat an archive was made from.
+// `chat` names the deleted chat an archive was made from, and `answers` says
+// that it was made by a version that knows replies, quotes and reactions
+// (see _addAnswers).
 
 import { b64u, isObject, isString } from './json.js';
 import { random } from './crypto.js';
 import { haveFile, safeFileName } from './files.js';
 import { writeZip, readZip, entryBlob, crcOf, isZip } from './zip.js';
 import { messagesOf } from './db.js';
+import { ANSWER_TYPES } from './messages.js';
 
 export const HISTORY_FORMAT = 'freesia-history';
 /** The largest export file that is imported (bytes), as the console client. */
 export const MAX_HISTORY = 256 * 1024 * 1024;
 
 const EVENT_TYPES = new Set(['hello', 'leave', 'meta']);
-const SHOWN = new Set(['text', 'file', 'invite']);
+const SHOWN = new Set(['text', 'file', 'invite', 'reply', 'quote']);
+const ANSWERS = new Set(ANSWER_TYPES);
 const WARNINGS = new Set(['third-participant', 'forgery', 'forgery-own-name', 'contested']);
 
 export class ArchiveError extends Error {
@@ -53,6 +58,50 @@ const isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 export const MAX_TIME = 8.64e15;
 const isTime = (v) => isCount(v) && v <= MAX_TIME;
 const str = (v) => (isString(v) ? v : '');
+
+/** The `original` of an answer in an export file: {seq (null: not in the chat), ts, author, own, text | name, size}; null if it is none. */
+function readOriginal(o) {
+  if (!isObject(o) || !isTime(o.ts)) return null;
+  const out = { seq: isCount(o.seq) ? o.seq : null, ts: o.ts, author: str(o.author), own: o.own === true };
+  if (isString(o.text)) return { ...out, text: o.text };
+  return isString(o.name) && isCount(o.size) ? { ...out, name: o.name, size: o.size } : null;
+}
+
+/**
+ * Links the answers of a history, whose messages are in the order of
+ * `seq`: `original.n` is the index of the message an answer refers to,
+ * null if it is not in the file, and `reactions` on a message are those
+ * that stand there, [{emoji, author, own, confirmed}]. A reaction on a message that is not
+ * there is held by the first one, as in a chat (js/answers.js). The file
+ * tells senders apart by name only, so two members of one name share
+ * their reactions here.
+ */
+function linkAnswers(messages) {
+  const bySeq = new Map();
+  const hosts = new Map();
+  messages.forEach((m, n) => {
+    delete m.reactions;
+    const o = m.original;
+    if (o) {
+      const to = o.seq === null ? undefined : bySeq.get(o.seq);
+      o.n = to ?? null;
+      // a warning says that the reaction changed nothing, but for a third participant's
+      if (m.type === 'reaction' && (!m.warning || m.warning === 'third-participant')) {
+        const copy = JSON.stringify([o.ts, o.author, o.own, o.text, o.name, o.size]);
+        let at = o.n ?? hosts.get(copy);
+        if (at === undefined && m.on) hosts.set(copy, at = n);
+        if (at !== undefined) {
+          const host = messages[at];
+          const list = (host.reactions || []).filter((e) => e.emoji !== m.text || e.author !== m.author || e.own !== m.own);
+          if (m.on) list.push({ emoji: m.text, author: m.author, own: m.own, confirmed: m.confirmed });
+          if (list.length) host.reactions = list;
+          else delete host.reactions;
+        }
+      }
+    }
+    if (SHOWN.has(m.type) && m.type !== 'invite' && !bySeq.has(m.seq)) bySeq.set(m.seq, n);
+  });
+}
 
 /**
  * Reads an export file (text). Throws ArchiveError 'format' for a file that
@@ -98,6 +147,18 @@ export function parseHistory(text, { limit = true } = {}) {
       case 'hello':
         m.name = str(x.name);
         break;
+      case 'reply':
+      case 'quote':
+      case 'reaction':
+        m.original = readOriginal(x.original);
+        if (!isString(x.text) || !m.original) continue;
+        m.text = x.text;
+        if (x.type === 'reaction') m.on = x.on === true;
+        if (x.type === 'quote') {
+          if (!isString(x.fragment)) continue;
+          m.fragment = x.fragment;
+        }
+        break;
       default:
         break;
     }
@@ -105,6 +166,7 @@ export function parseHistory(text, { limit = true } = {}) {
     messages.push(m);
   }
   messages.sort((a, b) => a.seq - b.seq);
+  linkAnswers(messages);
   return {
     title: str(o.title), kind: o.kind === 'group' ? 'group' : 'direct',
     exported: isTime(o.exported) ? o.exported : 0, deleted: o.deleted === true, messages,
@@ -125,6 +187,7 @@ export class Archives {
   constructor(ctx) {
     this.ctx = ctx;
     this.list = null; // archive records, read once
+    this.removing = new Set(); // the records whose archives are being deleted
   }
 
   get db() { return this.ctx.db; }
@@ -182,15 +245,16 @@ export class Archives {
     const view = chats.chatView(rt);
     const group = rt.rec.kind === 'group';
     const myName = this.ctx.account?.name || '';
+    const peer = rt.rec.peerName || view.title || '';
     const messages = [];
     const files = new Map();
     for await (const m of messagesOf(this.db, chatId)) {
-      if (!m.known || !m.valid || !(SHOWN.has(m.type) || EVENT_TYPES.has(m.type))) continue;
+      if (!m.known || !m.valid || !(SHOWN.has(m.type) || EVENT_TYPES.has(m.type) || m.type === 'reaction')) continue;
       const v = chats.view(rt, m);
       const x = { seq: m.seq, ts: v.ts, server_ts: v.serverTs || 0 }; // the view's times: a later one would not be read back
       if (m.own) x.author = myName;
       else if (group) x.author = v.author?.name || '';
-      else x.author = rt.rec.peerName || view.title || '';
+      else x.author = peer;
       if (m.own) x.own = true;
       if (group && (m.own || v.author?.confirmed)) x.confirmed = true;
       x.type = m.type;
@@ -211,6 +275,20 @@ export class Archives {
         case 'invite': x.title = m.invite?.title || ''; break;
         case 'meta': x.title = m.title || ''; break;
         case 'hello': x.name = m.name || ''; break;
+        case 'reply':
+        case 'quote':
+        case 'reaction': {
+          const o = v.original;
+          x.text = v.text;
+          x.original = {};
+          if (o.seq !== null) x.original.seq = o.seq;
+          Object.assign(x.original, { ts: o.ts, author: o.own ? myName : (group ? o.name : o.name && peer) || '' });
+          if (o.own) x.original.own = true;
+          Object.assign(x.original, o.file ?? { text: o.text });
+          if (m.type === 'quote') x.fragment = m.fragment;
+          if (m.type === 'reaction' && m.on) x.on = true;
+          break;
+        }
         default: break;
       }
       if (v.warning) x.warning = v.warning;
@@ -282,7 +360,7 @@ export class Archives {
       }
       const a = {
         id, title: h.title, kind: h.kind, exported: h.exported, imported: this.ctx.clock.now(),
-        deleted: h.deleted, count: h.messages.length, attachedTo: null, ...extra,
+        deleted: h.deleted, count: h.messages.length, attachedTo: null, answers: true, ...extra,
       };
       const list = await this._all();
       if (this.closed) throw new ArchiveError('closed', 'signed out');
@@ -401,13 +479,48 @@ export class Archives {
     return a;
   }
 
-  /** Archives the chats deleted before this version kept them (or before a failure); one failing does not stop the others. */
+  /**
+   * Adds to the archive `a` of a deleted chat the replies, quotes and
+   * reactions that an older version, which did not know them, left out of
+   * it: they are among the chat's messages. What the archive holds stays as
+   * it is, with the names and warnings of its day, and so do its files.
+   * One write changes it whole, or not at all.
+   */
+  async _addAnswers(a) {
+    const { out } = await this._history(a.chat);
+    const now = parseHistory(JSON.stringify(out), { limit: false }).messages;
+    const old = await this.db.archiveMsgs(a.id, 0, a.count);
+    const held = new Set(old.map((m) => m.seq));
+    const msgs = [...old, ...now.filter((m) => ANSWERS.has(m.type) && !held.has(m.seq))].sort((x, y) => x.seq - y.seq);
+    linkAnswers(msgs);
+    // deleted by the user meanwhile, or signed out
+    if (this.closed || this.removing.has(a) || !this.list.includes(a)) return;
+    const { count } = a;
+    Object.assign(a, { answers: true, count: msgs.length });
+    try {
+      await (msgs.length > count ? this.db.archivePut(a, msgs) : this.db.archiveSet(a));
+    } catch (e) {
+      delete a.answers;
+      a.count = count;
+      throw e;
+    }
+    if (msgs.length > count) this.ctx.emit('archives-changed', { id: a.id });
+    if (a.attachedTo) this.ctx.emit('messages-changed', { chatId: a.attachedTo });
+  }
+
+  /**
+   * Archives the chats deleted before this version kept them (or before a
+   * failure), and brings the archives an older version made up to date; one
+   * failing does not stop the others.
+   */
   async keepAllDeleted() {
     for (const rt of [...(this.chats?.rt.values() || [])]) {
       if (this.closed) return;
-      if (rt.rec.state !== 'deleted' || rt.rec.archived !== undefined || rt.rec.pending) continue;
+      if (rt.rec.state !== 'deleted' || rt.rec.pending || rt.behind) continue;
       try {
-        await this.keepDeleted(rt.rec.id);
+        const a = rt.rec.archived && (await this._all()).find((x) => x.id === rt.rec.archived);
+        if (a && !a.answers) await this._addAnswers(a);
+        if (rt.rec.archived === undefined) await this.keepDeleted(rt.rec.id);
       } catch (e) {
         if (e?.code !== 'closed') this.ctx.emit('error', { code: 'archive', chatId: rt.rec.id, message: String(e?.message || e) });
       }
@@ -475,6 +588,16 @@ export class Archives {
    */
   async remove(id) {
     const a = await this.get(id);
+    this.removing.add(a); // _addAnswers does not write it again
+    try {
+      await this._remove(a);
+    } finally {
+      this.removing.delete(a);
+    }
+  }
+
+  async _remove(a) {
+    const { id } = a;
     const kept = a.chat ? this.chats?.rt.get(a.chat) : null;
     if (kept && kept.rec.archived === id) await this.chats.eraseMessages(kept);
     await this.db.archiveDel(id);
@@ -505,6 +628,22 @@ export function archiveView(a, m, n) {
     archived: true, archive: a.id, n, seq: null, id: null, from: null, ts: m.ts, serverTs: m.serverTs,
     type: m.type, own: m.own, pending: false, shown: SHOWN.has(m.type), chatTitle: a.title,
   };
+  if (ANSWERS.has(m.type)) {
+    // a version that did not know answers imported them without what they say
+    const o = m.original;
+    out.shown = !!o && (m.type !== 'reaction' || !!m.reactions || (!!m.warning && m.warning !== 'third-participant'));
+    if (o) {
+      out.original = { seq: null, n: o.n, from: null, own: o.own, name: o.author || null, ts: o.ts };
+      if (o.text !== undefined) out.original.text = o.text;
+      else out.original.file = { name: o.name, size: o.size };
+    }
+    if (m.fragment !== undefined) out.fragment = m.fragment;
+    if (m.type === 'reaction') out.on = m.on;
+  }
+  if (m.reactions) {
+    out.reactions = m.reactions.map((e) => ({ emoji: e.emoji, from: null, own: e.own, third: false, author: e.own ? { status: 'own' }
+      : { status: a.kind === 'group' ? 'member' : 'peer', name: e.author || null, confirmed: e.confirmed } }));
+  }
   if (m.text !== undefined) out.text = m.text;
   if (m.file) out.file = { ...m.file };
   if (m.type === 'invite') out.invite = { title: m.title };

@@ -397,6 +397,8 @@
   .chat-top, .chat-bottom { display: flex; gap: var(--space-2); justify-content: space-between; align-items: baseline; }
   .chat-title, .chat-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chat-title { font-weight: var(--font-medium); }
+  /* a reaction is the last message: its emoji, crossed out when taken back */
+  .chat-preview > .emoji { position: relative; color: var(--foreground); }
   .chat-name { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; }
   .chat-mute { flex: none; display: inline-flex; color: var(--muted-foreground); }
   .chat-mute svg { inline-size: 1rem; block-size: 1rem; }
@@ -652,6 +654,111 @@
   /* the time at the end of the last line of a text, or under it if the line is full */
   .msg .text > .meta { float: inline-end; position: relative; inset-block-start: 0.3125rem; margin-inline-start: var(--space-2); }
   .msg [role="alert"] { margin-block: var(--space-1); font-size: var(--text-7); }
+  /* The message a reply or a quote refers to (originalCard() in
+     js/ui/answers.js): whose it is and what it says, with the edge of a
+     quotation; in the composer the message being answered. */
+  .original {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    max-inline-size: 100%;
+    margin-block: 0.125rem 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border-inline-start: 0.1875rem solid var(--primary);
+    border-radius: 0.375rem;
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    font-size: var(--text-7);
+    line-height: 1.35;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  button.original { cursor: pointer; }
+  button.original:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  @media (hover: hover) { button.original:hover { background: color-mix(in srgb, var(--foreground) 10%, transparent); } }
+  .original-main { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
+  .original-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .original-who > strong { font-weight: var(--font-semibold); }
+  .original-who .member-pic { inline-size: 1rem; block-size: 1rem; vertical-align: -0.1875rem; margin-inline-end: 0.25rem; }
+  .original-who > strong[style] { color: light-dark(oklch(0.45 0.12 var(--hue)), oklch(0.82 0.1 var(--hue))); }
+  .original-text { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .original-text.fragment { -webkit-line-clamp: 4; line-clamp: 4; }
+  .original-text.fragment::before { content: "\201C"; }
+  .original-text.fragment::after { content: "\201D"; }
+  .original-thumb { flex: none; inline-size: 2.25rem; block-size: 2.25rem; border-radius: 0.25rem; overflow: hidden; }
+  .original-thumb > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .original-missing { flex-basis: 100%; color: var(--_meta, var(--muted-foreground)); font-size: var(--text-8); }
+  .whole-copy { margin: 0; max-block-size: 50vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+
+  /* The reactions on a message (reactionBar() in js/ui/answers.js). */
+  .reactions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-block-start: 0.375rem; -webkit-user-select: none; user-select: none; clear: both; }
+  .reaction {
+    all: unset;
+    box-sizing: border-box;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-inline-size: 100%;
+    block-size: 1.75rem;
+    padding-inline: 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-radius: var(--radius-full);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: var(--text-8);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  button.reaction { cursor: pointer; }
+  /* a touch area taller than the chip */
+  button.reaction::after { content: ""; position: absolute; inset: -0.375rem -0.125rem; }
+  button.reaction:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  .reaction.own { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, var(--background)); }
+  .reaction > .emoji { font-size: 1rem; line-height: 1.75rem; overflow: hidden; text-overflow: ellipsis; }
+  .reaction > .ph { color: light-dark(#8a5a00, #e5c55c); }
+  /* taken back since the user last looked */
+  .emoji.gone, .reaction.gone { opacity: 0.6; }
+  .reaction.gone { border-style: dashed; }
+  .emoji.gone::before, .reaction.gone::before { content: ""; position: absolute; inset-inline: 0.375rem; inset-block-start: 50%; border-block-start: 2px solid currentColor; rotate: -12deg; }
+  .reaction-groups { overflow-y: auto; max-block-size: 60dvh; padding-inline: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+  .reaction-head { display: flex; align-items: center; gap: var(--space-2); }
+  .reaction-head > .emoji { font-size: 1.5rem; }
+  .menu .reaction-head > button { inline-size: auto; margin-inline-start: auto; }
+  .reaction-groups ul { list-style: none; margin: 0; padding: 0; }
+  .reaction-groups li { margin: 0; padding-block: var(--space-1); overflow-wrap: anywhere; }
+
+  /* Reply and the menu of a message, beside its bubble, while the mouse is
+     over it or a key reached them. A touch screen opens the menu with a tap
+     (js/ui/messagemenu.js); there the buttons show only with the focus. */
+  .msg-tools {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(100% + 0.25rem);
+    display: flex;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .msg.own > .msg-tools { inset-inline: auto calc(100% + 0.25rem); }
+  .msg-tools > button.icon { inline-size: 2rem; min-inline-size: 2rem; block-size: 2rem; min-block-size: 2rem; padding: 0; color: var(--muted-foreground); }
+  .msg-tools:focus-within { opacity: 1; pointer-events: auto; }
+  @media (hover: hover) and (pointer: fine) {
+    .msg { max-inline-size: min(85%, 32rem, 100% - 5rem); }
+    /* the gap between the bubble and its buttons does not lose them */
+    .msg-tools::before { content: ""; position: absolute; inset: 0; inset-inline-start: -0.25rem; z-index: -1; }
+    .msg.own > .msg-tools::before { inset-inline: 0 -0.25rem; }
+    .msg:hover > .msg-tools { opacity: 1; pointer-events: auto; }
+  }
+  .msg.has-media > .msg-tools { margin: 0; }
+  /* nobody can write here: nothing to do with a file, only a text to copy */
+  .screen.chat:has(> .composer.closed) :is([data-reply], .msg[data-kind=file] > .msg-tools) { display: none; }
+  /* a picture held with the finger opens its menu, not the browser's */
+  .media-frame { -webkit-touch-callout: none; }
+
   .note { align-self: center; color: var(--muted-foreground); font-size: var(--text-7); text-align: center; }
   .older { align-self: center; }
   /* An archive attached to a chat (plan 3.8) ends at a line across the
@@ -864,6 +971,12 @@
   .composer > button { position: relative; block-size: 2.5rem; flex: none; border-radius: var(--radius-full); }
   /* A touch area of at least 44px around the 40px buttons. */
   .composer > button::after { content: ""; position: absolute; inset: -0.125rem; }
+  /* The message being answered, over the row. */
+  .composer:has(> .answering:not([hidden])) { flex-wrap: wrap; }
+  .composer > .answering { flex: 1 0 100%; min-inline-size: 0; display: flex; align-items: center; gap: var(--space-2); }
+  .answering > .original { flex: 1; min-inline-size: 0; margin: 0; flex-wrap: nowrap; }
+  .answering .original-text { -webkit-line-clamp: 1; line-clamp: 1; }
+  .answering > button { flex: none; }
   .composer > .attach { color: var(--muted-foreground); font-size: 1.25rem; }
   .composer > .send { font-size: 1.125rem; }
   /* Send is never disabled (iOS needs its mousedown): dimmed while the field is empty. */
@@ -893,6 +1006,19 @@
     min-inline-size: 1.375rem;
     padding-inline: 0.375rem;
     justify-content: center;
+  }
+  /* the one that leads to new reactions stands over "↓" */
+  .composer > .jump.news { inset-block-end: calc(100% + var(--space-3)); }
+  .composer > .jump:not([hidden]) ~ .jump.news { inset-block-end: calc(100% + 2 * var(--space-3) + 2.75rem); }
+  /* Quote, while a part of a message is selected. */
+  .composer > .quote-pick {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-3));
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: fit-content;
+    gap: var(--space-2);
+    box-shadow: var(--shadow-medium);
   }
   /* Nobody can write here: a note, and under it the text that was not sent. */
   .composer.closed { flex-direction: column; align-items: center; text-align: center; color: var(--muted-foreground); font-size: var(--text-7); }
@@ -933,6 +1059,17 @@
   .menu-rows > button:not([data-variant]) + button[data-variant=danger] { margin-block-start: var(--space-2); }
   /* a little darker than Oat's red in the light theme: 4.5:1 also on the hover tint */
   .menu-rows > button[data-variant=danger] { color: var(--danger-text); }
+  /* The menu of a message (js/ui/messagemenu.js) and all emoji (js/ui/emoji.js). */
+  .menu > .menu-message { font-weight: var(--font-normal); color: var(--muted-foreground); }
+  button.emoji { font-size: 1.625rem; line-height: 1; padding: 0; min-block-size: 2.75rem; justify-content: center; }
+  .quick-emoji { display: flex; justify-content: space-between; gap: var(--space-1); }
+  .menu .quick-emoji > button { flex: 1; min-inline-size: 0; block-size: 2.75rem; }
+  .quick-emoji > button.icon { font-size: 1.5rem; color: var(--muted-foreground); }
+  button.emoji[aria-pressed=true] { background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  .emoji-tabs, .emoji-tones { display: flex; justify-content: space-between; }
+  .menu :is(.emoji-tabs, .emoji-tones) > button { flex: 1; min-inline-size: 0; font-size: 1.25rem; }
+  .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); grid-auto-rows: 2.75rem; block-size: min(22rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
+  .quote-text { margin: 0; max-block-size: 40dvh; }
   @media (max-width: 40rem) {
     dialog.sheet {
       inline-size: 100%;

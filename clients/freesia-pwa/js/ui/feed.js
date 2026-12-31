@@ -2,13 +2,16 @@
 // end in view as messages and pictures come, read marks while the user
 // can see it, and a message found by a search shown and flashed. A message
 // found far back opens a part of the feed around it, read further both
-// ways as the user scrolls.
+// ways as the user scrolls. The message an answer refers to is shown the
+// same way; reactions change the bubble they are on, wherever it is.
 
-import { h, clear, icon, later, keepFocus, finePointer, isolate } from './dom.js';
-import { t, formatDay } from '../i18n.js';
+import { h, clear, icon, later, keepFocus, finePointer, isolate, chatTitle } from './dom.js';
+import { t, tn, formatDay } from '../i18n.js';
 import { busy } from './feedback.js';
 import { enter, prefersLessMotion } from './motion.js';
 import { arrange, contentSig, messageItem, planFeed } from './message.js';
+import { messageGestures, messageMenu, messageTools, quoteButton } from './messagemenu.js';
+import { usedEmoji } from './emoji.js';
 import { FOUND_NAME } from './search.js';
 
 const PAGE = 50;
@@ -196,7 +199,7 @@ function endKeeper(app, list, sc, cover, markRead, complete, toLatest) {
  * new ones are added (and come in with a short animation), and queued ones
  * that were dropped are removed.
  */
-export function feedView(app, chatId, { group, focus, startText, cover }) {
+export function feedView(app, chatId, { group, focus, startText, cover, writable, onAnswer, reacted, toReaction }) {
   const client = app.client;
   const list = h('ol', { class: 'feed', 'aria-live': 'polite' });
   // A copied part of the feed is the messages' text, one message a line,
@@ -205,7 +208,7 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
     const sel = window.getSelection();
     if (!sel?.rangeCount || sel.isCollapsed) return;
     const part = sel.getRangeAt(0).cloneContents();
-    for (const el of part.querySelectorAll('.meta, .day, .tile-box, .file-size')) el.remove();
+    for (const el of part.querySelectorAll('.meta, .day, .tile-box, .file-size, .original, .reactions, .msg-tools')) el.remove();
     // a group's author line is "Name:" before the text
     for (const el of part.querySelectorAll('.author')) el.replaceWith(`${el.querySelector('strong')?.textContent ?? el.textContent}: `);
     const rows = part.querySelectorAll('li');
@@ -229,7 +232,23 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
   const seen = new Set();
   const transfers = new Map(); // file id -> Map of element -> function(transfer event)
   const feed = {
-    app, chatId, group,
+    app, chatId, group, writable,
+    /** The buttons beside the bubble `li`. */
+    tools: (li) => messageTools(feed, li),
+    menu: (m, opts) => messageMenu(feed, m, opts),
+    /** The user answers message `m`, or its part `fragment`: the message field takes it from here. */
+    answer(m, fragment) {
+      const { own, from, text, file } = m;
+      let name = m.author?.name ?? null;
+      if (!group) try { name = chatTitle(client.getChat(chatId)); } catch { /* the chat is gone */ }
+      onAnswer({ id: m.id, fragment, thumb: file?.thumb, original: { own, from, name, ...(file ? { file } : { text }) } });
+    },
+    /** Puts the user's reaction on message `m`, or takes it back. */
+    async react(m, emoji, on) {
+      const done = await app.run(async () => { await client.react(chatId, m.id, emoji, on); return true; });
+      if (done && on) usedEmoji(client, emoji).catch((e) => console.warn('recent emoji', e));
+    },
+    takenBack: (m) => gone.get(m.seq),
     /** Calls fn with the 'transfer' events of a file while `el` is in the feed. */
     onTransfer(fileId, el, fn) {
       if (!fileId) return;
@@ -244,6 +263,13 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
       return u;
     },
   };
+  // Reactions taken back that the user has not seen: seq -> [{emoji, from}].
+  const gone = new Map();
+  const noteGone = ({ seq, emoji, from, on }) => {
+    const left = (gone.get(seq) || []).filter((x) => x.emoji !== emoji || x.from !== from);
+    gone.set(seq, on ? left : [...left, { emoji, from }]);
+  };
+  reacted.forEach(noteGone);
   let oldest = Infinity;
   let more = true;
   // The feed holds the chat's latest messages; when it is a part around a
@@ -291,6 +317,10 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
   });
   const keeper = endKeeper(app, list, scroller, cover, markRead, () => newest, () => feed.reload());
 
+  messageGestures(app, list, feed);
+  const quote = quoteButton(app, list, feed);
+  const news = reactionJump(app, scroller, cover, reacted, (seq) => elementOf(seq), (seq) => feed.goTo({ seq }));
+
   const build = (m, key) => {
     const it = messageItem(feed, m);
     it.sig = contentSig(m);
@@ -316,8 +346,8 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
     return msgs;
   };
 
-  const loadArchive = async () => {
-    const msgs = await client.archiveMessages(archive.id, { before: archBefore, limit: PAGE });
+  const loadArchive = async (limit = PAGE) => {
+    const msgs = await client.archiveMessages(archive.id, { before: archBefore, limit });
     if (msgs.length) archBefore = msgs[0].n;
     if (!msgs.length || archBefore === 0) archMore = false;
     return msgs;
@@ -361,10 +391,10 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
     check();
   });
 
-  const showOlder = () => busy(olderBtn, () => queue(async () => {
+  const showOlder = (limit) => busy(olderBtn, () => queue(async () => {
     const fromArchive = !more;
     if (fromArchive && !archMore) return false;
-    const msgs = fromArchive ? await loadArchive() : await loadOlder();
+    const msgs = fromArchive ? await loadArchive(limit) : await loadOlder();
     const frag = document.createDocumentFragment();
     for (const { m, key } of planFeed(fromArchive ? msgs : msgs.filter((x) => x.seq !== null))) {
       if (items.has(key)) continue;
@@ -381,7 +411,7 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
     scroller.scrollTop = scroller.scrollHeight - fromEnd;
     return true;
   })).then((done) => { if (done) nearTop(); }); // not again after a failure
-  const olderBtn = h('button', { type: 'button', 'data-variant': 'secondary', class: 'older', onclick: showOlder }, t('Earlier messages'));
+  const olderBtn = h('button', { type: 'button', 'data-variant': 'secondary', class: 'older', onclick: () => showOlder() }, t('Earlier messages'));
   // only once the feed is in place: before that it is at its top
   let following = false;
   placed.then(() => { following = true; nearTop(); });
@@ -429,6 +459,8 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
     archMore = !!archive?.count;
     archLine = null;
     let msgs = await loadOlder();
+    // reactions take places in a page without a line of their own
+    while (more && msgs.filter((m) => m.shown).length < PAGE / 2) msgs = [...await loadOlder(), ...msgs];
     const found = focus === undefined ? null : Number(focus);
     if (found !== null && more && found < oldest) {
       // A message found far back (a search): a page after it and a page up
@@ -475,7 +507,9 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
       if (el) {
         el.scrollIntoView({ block: 'center' });
         keeper.reset(true);
+        if (toReaction) { markRead(); toReaction = false; }
         markPlaced();
+        news.look();
         if (Number(el.dataset.seq) === found) {
           // the search result the user tapped flies to it as the screen
           // comes in (css/app.css), then it flashes
@@ -489,10 +523,42 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
       }
       keeper.reset(!newest);
       markPlaced();
+      news.look();
     };
     placeNow = place;
     await attached;
     place();
+  };
+
+  /** Shows the later view `m` of a message that the feed has. */
+  const patch = (it, key, m) => {
+    if (it.sig === contentSig(m)) {
+      it.update(m);
+      return it;
+    }
+    // something other than the state changed: a new bubble in its place
+    const next = build(m, key);
+    if (it.el && next.el) it.el.replaceWith(next.el);
+    else it.el?.remove();
+    return next;
+  };
+
+  const keyOf = (seq) => [...items].find(([, it]) => it.seq === seq)?.[0];
+  const elementOf = (seq) => items.get(keyOf(seq))?.el ?? null;
+
+  /** A reaction was put on message `seq` or taken back: its bubble shows it, wherever in the feed it is. */
+  const doTouch = async (seq) => {
+    const key = keyOf(seq);
+    if (key === undefined || left) return;
+    const m = await client.message(chatId, seq);
+    const it = items.get(key);
+    if (!m || !it) return;
+    const next = patch(it, key, m);
+    next.seq = seq;
+    // the first reaction after all were taken back from a message that is not here
+    if (next.el && !next.el.isConnected) await doRefresh();
+    else arrange(list);
+    news.look();
   };
 
   // `quiet`: the feed has just been read down to the latest messages, and
@@ -526,15 +592,7 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
         const isNew = !seen.has(key);
         it = build(m, key);
         if (isNew && it.el) fresh.push({ el: it.el, own: !!m.own });
-      } else if (it.sig !== contentSig(m)) {
-        // something other than the state changed: a new bubble in its place
-        const old = it.el;
-        it = build(m, key);
-        if (old && it.el) old.replaceWith(it.el);
-        else old?.remove();
-      } else {
-        it.update(m);
-      }
+      } else it = patch(it, key, m);
       it.seq = m.seq;
       if (it.el) nodes.push(it.el);
     }
@@ -575,10 +633,51 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
     return queue(() => { refreshQueued = false; return doRefresh(); });
   };
 
-  app.listen('message', (e) => { if (e.chatId === chatId) feed.refresh(); });
+  /**
+   * Shows the message an answer refers to ({seq}, {id} while it waits in
+   * the queue, {n} in an archive): moves to it and flashes it, reading the
+   * part of the feed around it first when it is not there.
+   */
+  feed.goTo = async ({ seq = null, id, n, archive: from }) => {
+    const key = () => (n !== undefined ? `a:${from ?? archive?.id}:${n}` : seq !== null ? keyOf(seq) : `m:${id}`);
+    let el = items.get(key())?.el;
+    if (!el && n !== undefined) {
+      // an archive is read from its end: down to the message at once
+      while (!el && archMore && archBefore > n && !left) {
+        await showOlder(archBefore - n + PAGE);
+        el = items.get(key())?.el;
+      }
+    } else if (!el && seq !== null) {
+      focus = seq;
+      return feed.reload();
+    }
+    if (!el || left) return undefined;
+    el.scrollIntoView({ block: 'center', behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+    flash(el);
+    return undefined;
+  };
+
+  app.listen('message', (e) => {
+    if (e.chatId !== chatId) return;
+    const m = e.message;
+    if (m.type === 'reaction') {
+      if (e.touched != null) {
+        if (!m.own) {
+          noteGone({ seq: e.touched, emoji: m.text, from: m.from, on: m.on });
+          news.add(e.touched);
+        }
+        queue(() => doTouch(e.touched));
+      } else if (m.pending && m.original?.seq != null) queue(() => doTouch(m.original.seq));
+    }
+    feed.refresh();
+  });
   app.listen('sent', (e) => { if (e.chatId === chatId) feed.refresh(); });
   // a queued message or an upload that failed or has to wait: its state changed
-  app.listen('error', (e) => { if (e.chatId === chatId) feed.refresh(); });
+  app.listen('error', (e) => {
+    if (e.chatId !== chatId) return;
+    if (e.reaction && e.seq != null) queue(() => doTouch(e.seq));
+    feed.refresh();
+  });
   app.listen('warning', (e) => { if (e.chatId === chatId) feed.refresh(); });
   // older messages may have changed too (authorship checked again, files freed)
   app.listen('messages-changed', (e) => { if (e.chatId === chatId) feed.reload(); });
@@ -594,7 +693,47 @@ export function feedView(app, chatId, { group, focus, startText, cover }) {
     if (e.finished && e.dir === 'up') feed.refresh();
   });
 
-  return { feed, startNote, olderBtn, list, scroller, keeper, built, shown: () => { attach(); placeNow?.(); return placed; } };
+  return { feed, startNote, olderBtn, list, scroller, keeper, over: [keeper.jump, news.el, quote], built, shown: () => { attach(); placeNow?.(); return placed; } };
+}
+
+/**
+ * The button that leads to messages with reactions the user has not seen,
+ * over "↓": {el, add(seq), look()}. `first`: the reactions unread when the
+ * chat was opened. A message in view counts as seen.
+ */
+function reactionJump(app, sc, cover, first, elementOf, goTo) {
+  const waiting = new Set(first.map((x) => x.seq));
+  const n = h('span', { class: 'badge' });
+  const el = h('button', { type: 'button', class: 'icon jump news', hidden: true, onpointerdown: keepFocus, onmousedown: keepFocus, onclick: () => {
+    const seq = [...waiting].at(-1);
+    waiting.delete(seq);
+    show();
+    goTo(seq);
+  } }, icon('smiley'), n);
+  const show = () => {
+    const label = tn('{n} messages with new reactions', waiting.size);
+    el.setAttribute('aria-label', label);
+    el.title = label;
+    el.hidden = !waiting.size;
+    n.textContent = String(waiting.size);
+  };
+  const look = () => {
+    if (!waiting.size || document.visibilityState !== 'visible') return;
+    const top = sc.getBoundingClientRect().top;
+    const bottom = top + sc.clientHeight - cover();
+    for (const seq of waiting) {
+      const r = elementOf(seq)?.getBoundingClientRect();
+      // the chips are at the bottom of the bubble
+      if (r?.height && r.bottom > top && r.bottom <= bottom + 1) waiting.delete(seq);
+    }
+    show();
+  };
+  sc.addEventListener('scroll', look, { passive: true });
+  app.on(document, 'visibilitychange', look);
+  return {
+    el, look,
+    add(seq) { waiting.delete(seq); waiting.add(seq); show(); },
+  };
 }
 
 // How long the highlight of a message found stays (ms): longer than its
@@ -604,7 +743,7 @@ const FLASH_MS = 2000;
 const flashTimers = new WeakMap();
 
 /** The message found by a search: a highlight that fades out (static where the user asked for less motion). */
-function flash(el) {
+export function flash(el) {
   el.classList.remove('flash');
   // a second search for the same message starts the highlight again
   void el.offsetWidth;

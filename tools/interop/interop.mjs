@@ -1,8 +1,8 @@
 // Interoperability of the two clients: the Go console client
 // (clients/freesia-cli) and the PWA's protocol core (clients/freesia-pwa/js)
 // talk through a real server: a direct chat, files both ways, a group,
-// history files, a dropped connection, a duplicate record and a second
-// device of each account in the other client.
+// history files, a dropped connection, a duplicate record, replies, quotes
+// and reactions, and a second device of each account in the other client.
 // Run by run.sh; needs FREESIA_SERVER, FREESIA_INVITE, FREESIA_CLI (the
 // built console client) and WORK (an empty directory).
 import { execFileSync } from 'node:child_process';
@@ -135,40 +135,54 @@ await until(async () => (await c.messages(chatId)).some((m) => m.text === 'store
 check(cliDup.split('stored twice').length === 2 && (await c.messages(chatId)).filter((m) => m.text === 'stored twice').length === 1,
   'duplicate record: one message on the CLI and on the PWA');
 
-// Answers of protocol version 2 (draft, "Replies, Quotes and Reactions").
-// The PWA's core does not know them yet: it must show a reply as a
-// message of a newer version and leave a reaction out; what it would
-// write itself is built here with its own JSON, record and send code.
+// Replies, quotes and reactions (draft, "Replies, Quotes and Reactions"),
+// both ways: each client finds the original and the reactions that stand.
 const line = (text, part) => text.split('\n').find((l) => l.includes(part)) || '';
 const numberOf = (part) => /^#(\d+)/.exec(line(cli('read', 'Pat', '--all'), part))?.[1];
-await c.send(chatId, 'Dinner at 7. "Bread"?\n\u{1F35E}');
-await until(async () => !(await c.messages(chatId)).some((m) => m.pending), 'the message to answer');
+const settled = () => until(async () => !(await c.db.outboxAll()).length, 'an empty send queue');
+const dinnerId = await c.send(chatId, 'Dinner at 7. "Bread"?\n\u{1F35E}');
+await settled();
 const dinner = numberOf('Dinner at 7.');
 cli('send-reply', 'Pat', dinner, 'a reply from the CLI');
 cli('send-quote', 'Pat', dinner, '--fragment', '"Bread"?', 'a quote from the CLI');
 cli('send-reaction', 'Pat', dinner, '\u{1F44D}');
 cli('send', 'Pat', 'after the answers');
 await until(async () => (await c.messages(chatId)).some((m) => m.text === 'after the answers'), 'the message after the answers');
-const seen = (await c.messages(chatId)).filter((m) => m.seq > Number(dinner));
-check(seen.filter((m) => m.shown).map((m) => m.placeholder || m.text).join() === 'newer-version,newer-version,after the answers',
-  'answers CLI -> PWA: a client of version 1 shows the reply and the quote, not the reaction');
-const mine = (await c.messages(chatId)).find((m) => m.seq === Number(dinner));
-const answer = async (type, text, more) => {
-  const original = obj({ ts: mine.ts, text: mine.text, from: rt.rec.me });
-  const r = await c.boxes.put(rt.box, sealText(rt.keys, stringify(obj({ original, ...more, text, type, id: b64u(random(16)), from: rt.rec.me, ts: Date.now() }))));
-  if (!r.ok) throw new Error('put: ' + JSON.stringify(r));
-};
-await answer('reply', 'a reply from the PWA', {});
-await answer('quote', 'a quote from the PWA', { fragment: 'at 7' });
-await answer('reaction', '\u2764\uFE0F', { on: true, quiet: true });
-await answer('reaction', '\u{1F389}', { on: true, quiet: true });
-await answer('reaction', '\u{1F389}', { on: false, quiet: true });
+const seen = await c.messages(chatId);
+const [reply, quote] = ['a reply from the CLI', 'a quote from the CLI'].map((x) => seen.find((m) => m.text === x));
+check(reply?.type === 'reply' && reply.original.seq === Number(dinner) && quote?.type === 'quote' && quote.original.seq === Number(dinner) && quote.fragment === '"Bread"?',
+  'answers CLI -> PWA: the PWA finds the original of a reply and of a quote');
+const reactions = async () => JSON.stringify((await c.message(chatId, Number(dinner))).reactions?.map((r) => [r.emoji, r.own]));
+check(await reactions() === '[["\u{1F44D}",false]]', 'answers CLI -> PWA: the reaction stands on the message');
+await c.answer(chatId, dinnerId, 'a reply from the PWA');
+await c.answer(chatId, dinnerId, 'a quote from the PWA', { fragment: 'at 7' });
+await c.answer(chatId, reply.id, 'a reply to a reply');
+await c.react(chatId, dinnerId, '\u2764'); // sent in its fully-qualified form
+await c.react(chatId, dinnerId, '\u{1F389}');
+await c.react(chatId, dinnerId, '\u{1F389}', false);
+await settled();
 const answers = cli('read', 'Pat', '--all');
 check(line(answers, 'a reply from the PWA').includes(`in reply to #${dinner} Pat`)
-  && line(answers, 'a quote from the PWA').includes(`quoting #${dinner} Pat "at 7"`),
+  && line(answers, 'a quote from the PWA').includes(`quoting #${dinner} Pat "at 7"`)
+  && line(answers, 'a reply to a reply').includes(`in reply to #${reply.seq} Sam`),
   'answers PWA -> CLI: the CLI finds the original of a reply and of a quote');
 check(answers.includes('Dinner at 7. "Bread"?\n    \u{1F35E}\n  reactions: \u{1F44D} Sam (you); \u2764\uFE0F Pat\n'),
   'answers PWA -> CLI: the reactions of both stand under the message, without the one taken back');
+cli('send-reaction', 'Pat', dinner, '\u{1F44D}', '--remove');
+await until(async () => await reactions() === '[["\u2764\uFE0F",true]]', 'the reaction the CLI took back');
+check(true, 'answers CLI -> PWA: a reaction taken back is gone');
+
+// History files with answers, both ways.
+cli('export', 'Pat', `${W}/cli-answers.json`);
+const cliArchive = await c.archiveMessages((await c.importHistory(readFileSync(`${W}/cli-answers.json`, 'utf8'))).id, { limit: 1000 });
+const inFile = (text) => cliArchive.find((m) => m.text === text);
+check(cliArchive[inFile('a quote from the CLI')?.original.n]?.text.startsWith('Dinner') && cliArchive.find((m) => m.text?.startsWith('Dinner')).reactions?.length === 1,
+  'history CLI -> PWA: a quote leads to its original, the reactions stand');
+writeFileSync(`${W}/pwa-answers.json`, (await c.exportChat(chatId)).text);
+const n3 = /\b(\d+)\b/.exec(cli('import', `${W}/pwa-answers.json`))?.[1];
+const pwaFile2 = cli('imported', n3);
+check(/in reply to #\d+ /.test(line(pwaFile2, 'a reply from the PWA')) && pwaFile2.includes(`Pat (you) put \u2764\uFE0F on #${dinner} `) && pwaFile2.includes('Sam took back \u{1F44D} from'),
+  'history PWA -> CLI: a reply leads to its original, the reactions are told');
 
 // A second device in the other client: the PWA signs in to the CLI's
 // account, the CLI to the PWA's, and each finds the direct chat and its

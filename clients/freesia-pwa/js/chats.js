@@ -1,15 +1,19 @@
 // Chats: direct chats and groups (draft sections "Chats and Messages" and
 // "Groups"): creating and joining, the send queue, receiving with
 // duplicate removal, the third-participant warning, hiding, leaving,
-// deleting, renaming a contact, authorship checks, read marks, search and
-// each chat's pictures (js/avatar.js). Invitations are in invitations.js.
+// deleting, renaming a contact, authorship checks, read marks, search,
+// answers (replies, quotes and reactions; what they refer to is found in
+// answers.js) and each chat's pictures (js/avatar.js). Invitations are in
+// invitations.js.
 //
 // Every chat has a record in the `chats` store keyed by the base64url id of
 // its messages box. Fields mirrored from the blob entry: kind, secret,
 // server, me, title, via, created, gen, left, replaces, owner, self. Local
 // fields: state, cursor, complete, peerName, peers, ownHello, lastSeq,
 // lastTs, lastOwnTs (the server time of the user's newest own record),
-// preview, unread, caughtUp (this device has read the box up to its head
+// preview, unread, reacted (the unread reactions, see _reacted), answersTo
+// (the cursor up to which the box was read by a version that knows answers,
+// see _readAnswers), caughtUp (this device has read the box up to its head
 // once), group (GroupState as JSON), taggedAll, continuedBy, pending (an
 // interrupted creation).
 
@@ -17,14 +21,16 @@ import {
   boxKeys, filesSecret, ownerToken, replacesValue, random, seal, sealText, openPadded, authKey, recordLength, MAX_RECORD,
 } from './crypto.js';
 import {
-  parseObject, stringify, isObject, isString, member, b64u, unb64u, utf8, fromUtf8,
+  parseObject, stringify, cleanText, isObject, isString, member, b64u, unb64u, utf8, fromUtf8,
 } from './json.js';
 import { parseKey, keyText, sameServer, serverId, KeyError } from './keys.js';
 import { GroupState, makeAuth, groupRecordText, whomToTag, lookAlikes } from './groups.js';
 import {
-  validMessage, validBody, isKnownType, buildMessage, messageFields, isShown, previewOf, pick, FILE_ORDER, SHOWN_TYPES,
-  cutTitle, cutChars, MAX_TITLE, MAX_GROUP_TITLE, MAX_TEXT,
+  validMessage, validBody, isKnownType, buildMessage, messageFields, isShown, isNews, previewOf, pick, FILE_ORDER, SHOWN_TYPES,
+  ANSWER_TYPES, ANSWERABLE, copyOf, shortCopy, parseOriginal, holdsFragment, counts, cutTitle, cutChars, MAX_TITLE, MAX_GROUP_TITLE, MAX_TEXT,
 } from './messages.js';
+import { Originals, Standing } from './answers.js';
+import { qualify } from './emoji.js';
 import { describePutError } from './account.js';
 import { messagesOf } from './db.js';
 import { MAX_TIME } from './archives.js';
@@ -51,7 +57,10 @@ const shownTime = (ms) => (ms > MAX_TIME ? MAX_TIME : ms);
 const STRUCTURE = new Set(['hello', 'leave', 'meta', 'invite']);
 
 /** The fields of a chat's record that a received message changes, besides `group`. */
-const RECEIVED = ['ownHello', 'peers', 'peerName', 'lastOwnTs', 'lastSeq', 'lastTs', 'preview', 'unread'];
+const RECEIVED = ['ownHello', 'peers', 'peerName', 'lastOwnTs', 'lastSeq', 'lastTs', 'preview', 'unread', 'reacted'];
+
+/** The most unread reactions a chat's record lists: the feed leads to the newest of them. */
+const MAX_REACTED = 100;
 
 /**
  * Whether the other side of a direct chat has written its hello. Its name
@@ -100,7 +109,9 @@ export class Chats {
     for (const rec of await this.db.chatAll()) {
       // records from before version 101 have no caughtUp
       rec.caughtUp ??= (rec.cursor || 0) > 0;
-      this._runtime(rec);
+      const rt = this._runtime(rec);
+      // a failure must not keep the app from starting: tried again next time
+      await this._readAnswers(rt).catch((e) => { rt.behind = true; this._err(e); });
     }
     this.loaded = true; // from here on a chat not in `rt` does not exist
     await this.reconcile();
@@ -140,6 +151,9 @@ export class Chats {
       box: null,
       state: rec.group ? new GroupState(rec.group) : (rec.kind === 'group' ? new GroupState() : null),
       authKeys: new Map(),
+      behind: false, // _readAnswers failed: it goes on from the same place next time
+      originals: new Originals(this.db, rec.id),
+      reacting: Promise.resolve(), // the user's reactions, one after the other (react)
       // pictures drawn once (avatar(), memberAvatar()): SVG strings
       avatar: null,
       memberAvatars: new Map(),
@@ -183,6 +197,7 @@ export class Chats {
       // another sender as the user than this device took for it.
       if (rec.me !== e.me && [rec.me, e.me].some((me) => rt.state?.seen.has(me) || rec.peers?.includes(me))) {
         rec.recheck = true;
+        rec.reacted = [];
         rec.unread = 0; // what the user wrote there counts among the unread; the user is on that device now
       }
       Object.assign(rec, {
@@ -341,6 +356,7 @@ export class Chats {
 
   async _onCursor(rt, box) {
     rt.rec.cursor = box.cursor;
+    if (!rt.behind) rt.rec.answersTo = box.cursor;
     rt.rec.complete = box.complete;
     if (rt.rec.gen == null && box.gen != null) rt.rec.gen = box.gen;
     await this.save(rt);
@@ -421,21 +437,69 @@ export class Chats {
   }
 
   async _recheckGroup(rt) {
+    const standing = new Standing(rt.rec.me);
     rt.state = await this._checkGroup(rt, this.contacts(), async (m, r) => {
       const own = m.from === rt.rec.me;
-      if (m.own === own && JSON.stringify(m.author) === JSON.stringify(r)) return;
-      Object.assign(m, { own, author: r });
-      await this.db.msgPut(m);
+      if (m.own !== own || JSON.stringify(m.author) !== JSON.stringify(r)) await this.db.msgPatch(m.chatId, m.seq, { own, author: r });
+      standing.add({ ...m, own, author: r });
     });
+    await this._stand(rt, standing);
     delete rt.rec.recheck;
     await this.save(rt);
     this.emit('messages-changed', { chatId: rt.rec.id });
+  }
+
+  /** Stores the reactions that stand in chat rt as `standing` worked them out. */
+  async _stand(rt, standing) {
+    for (const [seq, reactions] of standing.changes()) await this.db.msgPatch(rt.rec.id, seq, { reactions });
+    rt.originals.reset();
+  }
+
+  /**
+   * Reads the replies, quotes and reactions once more that a version which
+   * did not know them stored as messages of unknown types: those it
+   * received since `answersTo`, also after a newer version had run here.
+   * They count as read or unread as they did there.
+   */
+  async _readAnswers(rt) {
+    const { rec } = rt;
+    const to = rec.cursor || 0;
+    const since = rec.answersTo ?? 0;
+    if (since >= to) return;
+    const found = [];
+    for (const type of ANSWER_TYPES) found.push(...(await this.db.msgOfType(rec.id, type)).filter((m) => m.seq > since));
+    if (found.length) {
+      const group = rec.kind === 'group';
+      found.sort((a, b) => a.seq - b.seq); // an answer to an answer finds it
+      for (const m of found) {
+        if (m.known) continue; // read when this was interrupted
+        const o = parseObject(m.json);
+        const valid = validBody(o, group);
+        const fields = { known: true, valid, ...(valid && messageFields(o)) };
+        Object.assign(m, fields);
+        if (valid) {
+          await rt.originals.link(m);
+          fields.target = m.target;
+          if (m.copy) fields.copy = m.copy;
+        }
+        await this.db.msgPatch(rec.id, m.seq, fields);
+        rt.originals.stored(m);
+      }
+      if (rec.preview?.type === 'unknown') {
+        const last = await this.db.msgGet(rec.id, rec.lastSeq);
+        if (last?.known && last.valid) rec.preview = previewOf(last);
+      }
+      await (group ? this._recheckGroup(rt) : this._recheckDirect(rt));
+    }
+    rec.answersTo = to;
+    await this.save(rt);
   }
 
   /** The same for a direct chat whose `me` changed: whose each message is, and who else wrote here. */
   async _recheckDirect(rt) {
     const { rec } = rt;
     const peers = [];
+    const standing = new Standing(rec.me);
     rec.ownHello = false;
     for await (const m of messagesOf(this.db, rec.id)) {
       const own = m.from === rec.me;
@@ -445,10 +509,10 @@ export class Chats {
         else rec.peerName = cutTitle(m.name, MAX_TITLE);
       }
       const third = !own && peers.length > 1;
-      if (m.own === own && !!m.third === third) continue;
-      Object.assign(m, { own, third });
-      await this.db.msgPut(m);
+      if (m.own !== own || !!m.third !== third) await this.db.msgPatch(rec.id, m.seq, { own, third });
+      standing.add({ ...m, own, third });
     }
+    await this._stand(rt, standing);
     rec.peers = peers;
     delete rec.recheck;
     await this.save(rt);
@@ -559,22 +623,37 @@ export class Chats {
       }
     }
     if (valid) Object.assign(msg, messageFields(m));
+    let patch = null; // the reactions of the message that a reaction is on
+    if (msg.original) {
+      await stored(rt.originals.link(msg));
+      if (m.type === 'reaction') patch = await stored(rt.originals.react(msg, rec.me));
+    }
     if (msg.own) rt.rec.lastOwnTs = Math.max(rt.rec.lastOwnTs || 0, ts || 0);
-    if (isShown(msg)) {
+    if (isNews(msg)) {
       rt.rec.lastSeq = seq;
       rt.rec.lastTs = Math.max(rt.rec.lastTs || 0, ts || 0);
-      rt.rec.preview = previewOf(msg);
+      // a reaction that changes nothing (a forgery) is told by its warning only
+      if (m.type !== 'reaction' || counts(msg)) rt.rec.preview = previewOf(msg);
       // The history a device gets with its first read of a chat is not
       // news; everything later is, also what came while it was offline.
       // An own message from another device: the user read the chat there.
-      if (!msg.own) { if (rt.rec.caughtUp) rt.rec.unread = (rt.rec.unread || 0) + 1; }
-      else if (!queued) rt.rec.unread = 0;
+      // (one that only claims to be the user's is news)
+      if (!msg.own || msg.author?.status === 'own-forgery') {
+        if (rt.rec.caughtUp) {
+          rt.rec.unread = (rt.rec.unread || 0) + 1;
+          if (m.type === 'reaction') this._reacted(rec, msg, patch);
+        }
+      } else if (!queued) {
+        rt.rec.unread = 0;
+        rt.rec.reacted = [];
+      }
     }
     if (rt.state) rec.group = rt.state.toJSON();
     try {
-      await stored(this.db.recordPut(rec, msg));
+      await stored(this.db.recordPut(rec, msg, patch));
     } catch (e) {
       rt.unsure = seq;
+      rt.originals.reset();
       Object.assign(rec, before);
       if (rt.state) {
         rec.group = groupBefore;
@@ -583,12 +662,32 @@ export class Chats {
       throw e;
     }
     rt.unsure = null;
+    rt.originals.stored(msg);
+    if (m.type === 'reaction' && valid) rt.originals.reacted(msg, patch);
     // Not part of the transaction: if it is missed, the record read again as
     // a duplicate does it.
     await this._sent(rt, m.id, seq);
     for (const w of warnings) this.emit('warning', { ...w, chatId: rec.id, seq });
     if (valid && m.type === 'invite' && !isGroup && !msg.own) this.emit('invitation', { chatId: rec.id, seq, title: m.title });
-    this.emit('message', { chatId: rt.rec.id, message: this.view(rt, msg) });
+    // `touched`: the message whose reactions it changed
+    const touched = patch?.seq ?? (msg.reactions ? seq : null);
+    this.emit('message', { chatId: rt.rec.id, message: this.view(rt, msg), ...(m.type === 'reaction' && { touched }) });
+  }
+
+  /**
+   * Notes an unread reaction in the chat's record: {seq, emoji, on, from,
+   * n}, `seq` the message it is on, so that the chat opens there, `n` how
+   * many unread ones of this person with this emoji it stands for. Nothing
+   * for one that changes nothing, or is taken back from a message that is
+   * not in the chat.
+   */
+  _reacted(rec, m, patch) {
+    const seq = m.target ?? patch?.seq ?? (m.reactions ? m.seq : null);
+    if (seq === null || !counts(m)) return;
+    const same = (x) => x.seq === seq && x.emoji === m.emoji && x.from === m.from;
+    const list = rec.reacted || [];
+    const n = (list.find(same)?.n || 0) + 1;
+    rec.reacted = [...list.filter((x) => !same(x)), { seq, emoji: m.emoji, on: m.on, from: m.from, n }].slice(-MAX_REACTED);
   }
 
   /** Whether message `id` of the chat waits in this device's send queue. */
@@ -733,9 +832,9 @@ export class Chats {
     const out = [];
     for (const i of (await this.db.outboxAll()).filter((x) => x.chatId === chatId)) {
       const { type, text, file } = i.preview || {};
-      if (type !== 'text' && type !== 'file') continue;
+      if (!['text', 'reply', 'quote', 'file'].includes(type)) continue;
       if (await this.db.msgById(chatId, i.id)) continue; // stored after all; only the answer was lost
-      out.push(type === 'text' ? { text } : { name: file?.name ?? '' });
+      out.push(type === 'file' ? { name: file?.name ?? '' } : { text });
     }
     for (const t of await this.db.transferAll()) if (t.dir === 'up' && t.chatId === chatId) out.push({ name: t.name });
     return out;
@@ -788,7 +887,7 @@ export class Chats {
       server: r.server, via: r.via || null, created: r.created,
       left: !!r.left, deleted: r.state === 'deleted', state: r.state, pending: !!r.pending,
       archived: r.state === 'deleted' && r.archived !== undefined, archive: r.archived || null,
-      peerName: r.peerName ?? null, owner: !!r.owner, unread: r.unread || 0,
+      peerName: r.peerName ?? null, owner: !!r.owner, unread: r.unread || 0, reacted: r.reacted || [],
       lastTs: shownTime(r.lastTs || 0), preview: r.preview || null, closed: isContinued(r),
       continuedBy: r.continuedBy || [], thirdParticipant: (r.peers || []).length > 1,
       canShowKey: !r.pending && (r.kind === 'group' ? !r.left : !hasJoined(r)),
@@ -823,15 +922,16 @@ export class Chats {
     if (m.name !== undefined) out.name = m.name;
     if (m.title !== undefined) out.title = m.title;
     if (m.file) out.file = { ...m.file, download: m.download || null };
+    if (m.original) out.original = this._originalView(rt, m.original, m.target);
+    if (m.fragment !== undefined) out.fragment = m.fragment;
+    if (m.type === 'reaction') { out.text = m.emoji; out.on = m.on; }
+    if (m.reactions?.length) out.reactions = m.reactions.map((e) => this._reactionView(rt, e));
     if (m.invite) out.invite = { title: m.invite.title, server: m.invite.server, replaces: !!m.invite.replaces };
+    if (rt.rec.kind === 'direct' || m.author) out.author = this._authorView(rt, m);
     if (rt.rec.kind === 'direct') {
-      out.author = m.own ? { status: 'own' } : { status: 'peer', name: rt.rec.peerName ?? null };
       if (m.third) out.warning = 'third-participant';
     } else if (m.author) {
       const a = m.author;
-      const memberName = rt.state?.members.get(m.from)?.name ?? null;
-      out.author = { status: a.status, contacts: this.refs(a.writers || []), name: memberName,
-        confirmed: a.status === 'own' || (a.status === 'contact' && !a.contested) };
       if (a.status === 'own-forgery') out.warning = 'forgery-own-name';
       else if (a.status === 'forgery') { out.warning = 'forgery'; out.warningContacts = this.refs(a.named); }
       else if (a.status === 'contested' || a.contested) { out.warning = 'contested'; out.warningContacts = this.refs(a.named); }
@@ -839,11 +939,64 @@ export class Chats {
     return out;
   }
 
+  /** Who wrote a message or put a reaction. */
+  _authorView(rt, { from, own, author }) {
+    if (rt.rec.kind === 'direct') return own ? { status: 'own' } : { status: 'peer', name: rt.rec.peerName ?? null };
+    return { status: author.status, contacts: this.refs(author.writers || []), name: this._nameOf(rt, from),
+      confirmed: author.status === 'own' || (author.status === 'contact' && !author.contested) };
+  }
+
+  /** The user's name for the sender `from` of a chat: a member's, or the contact's title; null if none is known. */
+  _nameOf(rt, from) {
+    if (rt.rec.kind === 'group') return rt.state?.members.get(from)?.name ?? null;
+    return rt.rec.peers?.includes(from) ? rt.rec.title || rt.rec.peerName || null : null;
+  }
+
+  /**
+   * The UI form of the message an answer refers to, as its copy has it:
+   * {seq (null: not in this chat), from, own, name, ts, text | file: {name,
+   * size}}. The name says only whom the answer means: nothing confirms it.
+   */
+  _originalView(rt, o, seq) {
+    const own = o.from === rt.rec.me;
+    const out = { seq: seq ?? null, from: o.from, own, name: own ? null : this._nameOf(rt, o.from), ts: shownTime(o.ts) };
+    if (o.name === undefined) out.text = o.text;
+    else out.file = { name: o.name, size: o.size };
+    return out;
+  }
+
+  /** The UI form of a reaction that stands on a message: {emoji, from, own, author, third}. */
+  _reactionView(rt, e) {
+    const own = e.from === rt.rec.me;
+    return { emoji: e.emoji, from: e.from, own, author: this._authorView(rt, { ...e, own }), third: !!e.third };
+  }
+
   pendingView(item) {
-    return { chatId: item.chatId, seq: null, id: item.id, from: null, ts: item.created, type: item.preview.type,
+    const p = item.preview;
+    const out = { chatId: item.chatId, seq: null, id: item.id, from: null, ts: item.created, type: p.type,
       own: true, pending: true, failed: item.state === 'failed', waiting: item.state === 'waiting',
-      shown: SHOWN_TYPES.has(item.preview.type), text: item.preview.text,
-      file: item.preview.file, author: { status: 'own' } };
+      shown: SHOWN_TYPES.has(p.type), text: p.text,
+      file: p.file, author: { status: 'own' } };
+    // `id`: a message that waits in the queue as well has no `seq` yet
+    if (p.original) out.original = { ...this._originalView(this.get(item.chatId), p.original, p.target), id: p.to };
+    if (p.fragment !== undefined) out.fragment = p.fragment;
+    if (p.type === 'reaction') out.on = p.on;
+    return out;
+  }
+
+  /** The user's reactions still in the send queue `items`, on the messages of `views` they are on. */
+  _overlay(rt, views, items) {
+    const byId = new Map(views.map((v) => [v.id, v]));
+    for (const { state, preview: p } of items) {
+      const v = p?.type === 'reaction' && state !== 'failed' ? byId.get(p.to) : null;
+      if (!v) continue;
+      const list = (v.reactions || []).filter((e) => !e.own || e.emoji !== p.text);
+      if (p.on) list.push({ emoji: p.text, from: rt.rec.me, own: true, author: { status: 'own', confirmed: true }, third: false });
+      if (list.length) v.reactions = list;
+      else delete v.reactions;
+      if (v.type === 'reaction') v.shown = !!list.length || !!v.warning;
+    }
+    return views;
   }
 
   list() {
@@ -866,15 +1019,22 @@ export class Chats {
     const rt = this.get(chatId);
     const stored = await this.db.msgList(chatId, { before, after, limit });
     const out = stored.map((m) => this.view(rt, m));
-    if (before === undefined && after === undefined) {
-      for (const i of await this.db.outboxAll()) if (i.chatId === chatId) out.push(this.pendingView(i));
-    }
-    return out;
+    const queue = (await this.db.outboxAll()).filter((i) => i.chatId === chatId);
+    if (before === undefined && after === undefined) for (const i of queue) if (i.preview.type !== 'reaction') out.push(this.pendingView(i));
+    return this._overlay(rt, out, queue);
+  }
+
+  /** One stored message of a chat as messages() gives it, or null. */
+  async message(chatId, seq) {
+    const rt = this.get(chatId);
+    const m = await this.db.msgGet(chatId, seq);
+    if (!m) return null;
+    return this._overlay(rt, [this.view(rt, m)], (await this.db.outboxAll()).filter((i) => i.chatId === chatId))[0];
   }
 
   async markRead(chatId) {
     const rt = this.get(chatId);
-    if (rt.rec.unread) { rt.rec.unread = 0; await this.save(rt); this.emit('chats-changed', { chatId }); }
+    if (rt.rec.unread) { rt.rec.unread = 0; rt.rec.reacted = []; await this.save(rt); this.emit('chats-changed', { chatId }); }
   }
 
   /**
@@ -908,9 +1068,10 @@ export class Chats {
    * Builds, seals and queues a message (draft "Sending"). For groups the record carries the
    * authorship tags; for a message too large with every tag, the tags of
    * contacts that are not confirmed members are left out. `fileId`: the
-   * message of this uploaded file takes the place of its transfer.
+   * message of this uploaded file takes the place of its transfer. `needs`:
+   * the id of a message still in the queue that this one refers to.
    */
-  async enqueue(rt, type, body, preview, fileId = null) {
+  async enqueue(rt, type, body, preview, fileId = null, needs = undefined) {
     const rec = rt.rec;
     const id = b64u(random(16));
     const m = buildMessage(id, this.now(), rec.me, type, body);
@@ -926,6 +1087,7 @@ export class Chats {
       id, chatId: rec.id, order: this.order++, record, created: m.ts, state: 'queued',
       preview: preview || { type, text: body.text, name: body.name },
     };
+    if (needs) item.needs = needs;
     if (fileId) await this.db.outboxFile(item, fileId);
     else await this.db.outboxPut(item);
     this.emit('message', { chatId: rec.id, message: this.pendingView(item) });
@@ -959,11 +1121,14 @@ export class Chats {
       const stale = () => isContinued(rt.rec) && !['hello', 'leave'].includes(item.preview?.type);
       if (stale()) {
         // the group may have been made anew without someone who still reads it
-        item.state = 'failed';
-        item.error = 'continued';
-        await this.db.outboxPut(item);
-        this.emit('error', { code: 'continued', chatId: rt.rec.id, id: item.id, message: 'the group is continued by another one' });
+        await this._refused(rt, item, 'continued');
         continue;
+      }
+      if (item.needs) {
+        // An answer goes only after the message it refers to was stored. That
+        // one was before it in the queue: not stored by now, it never will be.
+        if (await this.db.msgById(rt.rec.id, item.needs)) delete item.needs;
+        else { await this._refused(rt, item, 'original'); continue; }
       }
       const target = rt.box && rt.box.state === 'active' ? rt.box : { keys: rt.keys, server: rt.rec.server };
       const res = await this.ctx.boxes.put(target, item.record, { stale });
@@ -974,6 +1139,9 @@ export class Chats {
         // it in between: a feed refreshed in that moment lost the message
         // until the next refresh. Without a followed box nothing comes back.
         if (target === rt.box) await this.ctx.boxes.settle(rt.box);
+        for (const i of await this.db.outboxAll()) {
+          if (i.needs === item.id) { delete i.needs; await this.db.outboxPut(i); }
+        }
         await this._sent(rt, item.id, res.seq);
         continue;
       }
@@ -999,13 +1167,22 @@ export class Chats {
         }
         default:
           if (TRANSIENT.has(res.err)) return; // resumed after reconnecting
-          item.state = 'failed';
-          item.error = res.err;
-          await this.db.outboxPut(item);
-          this.emit('error', { code: res.err, chatId: rt.rec.id, id: item.id, message: 'a message could not be stored' });
+          await this._refused(rt, item, res.err);
           continue;
       }
     }
+  }
+
+  /**
+   * A queued message that will never be stored: marked failed, for the user
+   * to see and discard. A reaction leaves the queue at once: the message it
+   * is on shows it no more, and the event tells the user (`reaction`).
+   */
+  async _refused(rt, item, code) {
+    const reaction = item.preview?.type === 'reaction';
+    if (reaction) await this.db.outboxDel(item.id);
+    else await this.db.outboxPut({ ...item, state: 'failed', error: code });
+    this.emit('error', { code, chatId: rt.rec.id, id: item.id, message: 'a message could not be stored', ...(reaction && { reaction: true, seq: item.preview.target }) });
   }
 
   /** After reconnecting (or an hour later): retry what waits. */
@@ -1036,9 +1213,97 @@ export class Chats {
   async send(chatId, text) {
     const rt = this.get(chatId);
     this.writable(rt);
+    this._checkText(text);
+    return this.enqueue(rt, 'text', { text });
+  }
+
+  _checkText(text) {
     if (typeof text !== 'string' || text.length === 0) throw new ChatError('empty', 'empty message');
     if (cutChars(text, MAX_TEXT).length < text.length) throw new ChatError('textlong', 'the message is too long');
-    return this.enqueue(rt, 'text', { text });
+  }
+
+  /**
+   * Answers message `id` of the chat with `text`: a reply, or with
+   * `fragment`, a part of the message's text, a quote (draft "Replies,
+   * Quotes and Reactions"). Throws `noanswer` for a message that cannot be
+   * answered, `fragment` for a part that its text does not hold and
+   * `copylong` when no record has room for the copy of it.
+   */
+  async answer(chatId, id, text, { fragment } = {}) {
+    const rt = this.get(chatId);
+    this.writable(rt);
+    this._checkText(text);
+    const to = await this._answered(rt, id);
+    if (fragment === undefined) return this._sendAnswer(rt, 'reply', { text, original: to.copy }, to);
+    // as it is sent: what I-JSON forbids is replaced there (json.js)
+    fragment = cleanText(String(fragment));
+    if (to.copy.text === undefined || !holdsFragment(to.copy.text, fragment)) throw new ChatError('fragment', 'the message does not hold this part');
+    return this._sendAnswer(rt, 'quote', { text, original: to.copy, fragment }, to);
+  }
+
+  /**
+   * Puts an emoji on message `id` of the chat, or takes the user's own back
+   * (`on` false). Resolves with null when there is nothing to change.
+   * Throws `notemoji` for a text that is not exactly one emoji; the user's
+   * own reaction from a newer client can still be taken back.
+   */
+  react(chatId, id, emoji, on = true) {
+    const rt = this.get(chatId);
+    // one after the other: a second tap looks at what the first one queued
+    const p = rt.reacting.then(() => this._react(rt, id, String(emoji), !!on));
+    rt.reacting = p.catch(() => {});
+    return p;
+  }
+
+  async _react(rt, id, emoji, on) {
+    this.writable(rt);
+    const full = qualify(emoji);
+    if (on && !full) throw new ChatError('notemoji', 'not one emoji');
+    const to = await this._answered(rt, id);
+    const queue = (await this.db.outboxAll()).filter((i) => i.chatId === rt.rec.id);
+    const [view] = this._overlay(rt, [{ id: to.id, reactions: (to.message?.reactions || []).map((e) => ({ emoji: e.emoji, own: e.from === rt.rec.me })) }], queue);
+    const mine = (view.reactions || []).filter((e) => e.own).map((e) => e.emoji);
+    // another client of the user may have put it in a form that is not the full one
+    const stands = mine.find((e) => e === emoji) ?? mine.find((e) => full && qualify(e) === full);
+    if (on === (stands !== undefined)) return null;
+    return this._sendAnswer(rt, 'reaction', { quiet: true, text: stands ?? full, on, original: to.copy }, to);
+  }
+
+  /**
+   * The message an answer to message `id` refers to: {copy, id, seq,
+   * message, needs}. It is the earliest one with the same copy, as every
+   * reader finds it; `needs` is its id while it waits in the send queue.
+   */
+  async _answered(rt, id) {
+    const chatId = rt.rec.id;
+    // the queue first: a message leaves it only after it was stored
+    const item = await this.db.outboxGet(id);
+    if (item?.chatId === chatId && !await this.db.msgById(chatId, id)) {
+      const p = item.preview;
+      // as buildMessage() and stringify() wrote it
+      const copy = { from: rt.rec.me, ts: item.created, ...(p.type === 'file' ? { name: cleanText(p.file.name), size: p.file.size } : { text: cleanText(p.text ?? '') }) };
+      if (item.state === 'failed' || !ANSWERABLE.has(p.type)) throw new ChatError('noanswer', 'this message takes no answer');
+      return { copy, id, seq: null, message: null, needs: id };
+    }
+    const m = await this.db.msgById(chatId, id);
+    // reactions on a message that is not in the chat are held by one of them
+    if (m?.type === 'reaction' && m.reactions?.length) return { copy: parseOriginal(parseObject(m.json)), id, seq: m.seq, message: m };
+    const copy = m && copyOf(m);
+    if (!copy) throw new ChatError('noanswer', 'this message takes no answer');
+    const seq = await rt.originals.find(copy, m.seq);
+    const first = seq === null ? m : await this.db.msgGet(chatId, seq) ?? m;
+    return { copy, id: first.id, seq: first.seq, message: first };
+  }
+
+  async _sendAnswer(rt, type, body, to) {
+    const preview = { type, text: body.text, on: body.on, fragment: body.fragment, original: shortCopy(to.copy), to: to.id, target: to.seq };
+    try {
+      return await this.enqueue(rt, type, body, preview, null, to.needs);
+    } catch (e) {
+      // the user's own text always fits: the copy does not
+      if (e?.code === 'toolarge') throw new ChatError('copylong', 'the message is too long to be answered');
+      throw e;
+    }
   }
 
   /** Queues the message of a file whose parts are all stored, and drops its transfer. */
@@ -1677,8 +1942,10 @@ export class Chats {
     for await (const m of messagesOf(this.db, rt.rec.id)) {
       if (!STRUCTURE.has(m.type)) await this.db.msgDel(rt.rec.id, m.seq);
     }
+    rt.originals.reset();
     rt.rec.preview = null;
     rt.rec.unread = 0;
+    rt.rec.reacted = [];
     await this.save(rt);
     this.emit('messages-changed', { chatId: rt.rec.id });
   }

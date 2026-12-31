@@ -98,7 +98,7 @@ test('a file that is not a history of this version is refused; bad messages are 
       { seq: 4, ts: 1, server_ts: 1, type: 'text', text: 5 },
       { seq: 5, ts: 1, server_ts: 1, type: 'file', file: { name: 'a.txt', size: 'big' } },
       { seq: 6, ts: 1, server_ts: 1, type: 'file', file: { name: 'b.txt', mime: 'text/plain', size: 3 } },
-      { seq: 7, ts: 1, server_ts: 1, type: 'reaction' },
+      { seq: 7, ts: 1, server_ts: 1, type: 'later' },
       { seq: 8, ts: 8.64e15 + 1, server_ts: 1, type: 'text', text: 'past the last date' },
       'junk',
     ],

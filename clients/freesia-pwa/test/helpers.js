@@ -91,7 +91,7 @@ export function gatedWebSocket(servers, name = null) {
 }
 
 const STORES = ['kv', 'chats', 'messages', 'byId', 'outbox', 'transfers', 'archives', 'archived'];
-const WRITES = ['kvSet', 'kvDel', 'chatPut', 'chatDel', 'msgPut', 'msgDel', 'recordPut', 'outboxPut', 'outboxDel', 'outboxFile', 'transferPut', 'transferDel',
+const WRITES = ['kvSet', 'kvDel', 'chatPut', 'chatDel', 'msgPut', 'msgPatch', 'msgDel', 'recordPut', 'outboxPut', 'outboxDel', 'outboxFile', 'transferPut', 'transferDel',
   'archivePut', 'archiveSet', 'archiveDel'];
 
 /** A copy of a MemoryStorage, as a restarted app finds it. */

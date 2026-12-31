@@ -8,6 +8,7 @@ import { contactMenu } from './chatmenu.js';
 import { busy } from './feedback.js';
 import { animate, enter, fadeIn, MOTION, pop } from './motion.js';
 import { avatar } from './pictures.js';
+import { reactionText } from './answers.js';
 import { searchInput, onSearch, searchHit, showPages } from './search.js';
 
 function badges(c) {
@@ -16,6 +17,16 @@ function badges(c) {
   if (state) out.push(state);
   if (c.unread) out.push(h('span', { class: 'badge count' }, String(c.unread)));
   return out;
+}
+
+/** The last message of a chat in its row; of a reaction the emoji alone, crossed out when it was taken back. */
+function preview(c) {
+  const p = c.preview;
+  const attrs = { class: 'chat-preview text-light' };
+  if (p?.type !== 'reaction') return userText('span', previewText(c), attrs);
+  const emoji = reactionText(p.text);
+  const words = p.on === false ? t('Reaction taken back: {emoji}', { emoji }) : t('Reaction: {emoji}', { emoji });
+  return h('span', attrs, h('span', { class: p.on === false ? 'emoji gone' : 'emoji', role: 'img', 'aria-label': words, title: words }, emoji));
 }
 
 function previewText(c) {
@@ -55,7 +66,7 @@ export function chatsScreen(app) {
           off.has(c.id) ? h('span', { class: 'chat-mute', title: t('Notifications are off'), 'aria-label': t('Notifications are off'), role: 'img' }, icon('bell-slash')) : null),
         c.lastTs ? h('time', { class: 'text-light', dir: 'auto', title: formatFullTime(c.lastTs), datetime: new Date(c.lastTs).toISOString() }, formatListTime(c.lastTs)) : null),
       h('span', { class: 'chat-bottom' },
-        userText('span', previewText(c), { class: 'chat-preview text-light' }),
+        preview(c),
         h('span', { class: 'hstack gap-1' }, badges(c)))),
   ];
   const renderList = () => {

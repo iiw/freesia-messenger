@@ -1,0 +1,207 @@
+// Replies, quotes and reactions on the screen, under the fake DOM: what a
+// bubble shows of them (js/ui/answers.js, js/ui/message.js), the message
+// being answered over the field (js/ui/composer.js), the choice of emoji
+// (js/ui/emoji.js) and the part to quote (js/ui/messagemenu.js).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { installFakeDom, FakeElement, FakeText } from './fake-dom.js';
+
+installFakeDom();
+globalThis.matchMedia = () => ({ matches: false });
+Object.assign(FakeElement.prototype, { blur() {}, focus() { document.activeElement = this; }, isConnected: true });
+
+const { shorten, reactionText, groupReactions, takesAnswer, takesReaction } = await import('../js/ui/answers.js');
+const { messageItem, contentSig, viewOf } = await import('../js/ui/message.js');
+const { composer } = await import('../js/ui/composer.js');
+const { formsFor, quickEmoji, usedEmoji } = await import('../js/ui/emoji.js');
+const { rawOffset } = await import('../js/ui/messagemenu.js');
+const { emojiGroups } = await import('../js/emoji.js');
+
+const all = (el) => el.childNodes.flatMap((n) => (n instanceof FakeElement ? [n, ...all(n)] : []));
+const has = (el, cls) => all(el).filter((n) => (n.getAttribute('class') || '').split(' ').includes(cls));
+const textOf = (el) => (el instanceof FakeText ? el.data : el.childNodes.map(textOf).join(''));
+const shown = (el) => (el instanceof FakeText ? el.data : el.hidden ? '' : el.childNodes.map(shown).join(''));
+const click = (el) => { for (const [k, f] of el.listeners) if (k === 'click') f({}); };
+
+const feed = { app: { client: { getChat: () => ({ title: 'Bob', kind: 'direct' }), message: async () => null } }, chatId: 'c', group: false, writable: () => true, refresh() {}, onTransfer() {} };
+const bob = { status: 'peer', name: 'Robert' };
+const message = (more) => ({ chatId: 'c', seq: 5, id: 'm5', from: 'B', ts: 1000, own: false, pending: false, shown: true, author: bob, ...more });
+const put = (emoji, more) => ({ emoji, from: 'B', own: false, third: false, author: bob, ...more });
+const mine = (emoji) => put(emoji, { from: 'A', own: true, author: { status: 'own' } });
+
+test('a text is shortened by characters as they are read, and a reaction that is no emoji stands in quotation marks', () => {
+  assert.equal(shorten('abc', 3), 'abc');
+  assert.equal(shorten('abcd', 3), 'abc…');
+  assert.equal(shorten('👨‍👩‍👧👨‍👩‍👧', 1), '👨‍👩‍👧…');
+  assert.ok(shorten('x'.repeat(1e6), 300).length <= 301);
+  assert.equal(reactionText('❤'), '❤️', 'in its full form');
+  assert.equal(reactionText('ok'), '“⁨ok⁩”');
+  assert.equal(reactionText('sent by You to all'), '“⁨sent by You …⁩”');
+});
+
+test('reactions are grouped by emoji, two forms of one emoji together, the user\'s own form kept to take it back', () => {
+  const g = groupReactions([put('👍'), put('❤️'), mine('❤'), put('👍', { from: 'C' })]);
+  assert.deepEqual(g.map((x) => [x.key, x.emoji, x.own, x.list.length]), [['👍', '👍', false, 2], ['❤️', '❤', true, 2]]);
+  assert.deepEqual(groupReactions(undefined), []);
+});
+
+test('what takes an answer and a reaction', () => {
+  for (const type of ['text', 'file', 'reply', 'quote']) assert.ok(takesAnswer(message({ type })) && takesReaction(message({ type })), type);
+  for (const m of [{ type: 'invite' }, { type: 'text', failed: true }, { type: 'text', archived: true }, { type: 'file', upload: {} }, { type: 'reaction' }]) {
+    assert.ok(!takesAnswer(message(m)) && !takesReaction(message(m)), JSON.stringify(m));
+  }
+  // a reaction that stands for a message that is not in the chat
+  assert.ok(takesReaction(message({ type: 'reaction', reactions: [put('👍')] })));
+});
+
+test('a reply shows whose message it answers and what it says; the name is the reader\'s own for them', () => {
+  const m = message({ type: 'reply', text: 'yes', original: { seq: 2, from: 'A', own: true, name: null, ts: 1, text: 'really?' } });
+  const went = [];
+  const { el } = messageItem({ ...feed, goTo: (o) => went.push(o) }, m);
+  const [card] = has(el, 'original');
+  assert.equal(shown(card), 'ReplyYoureally?');
+  click(card);
+  assert.deepEqual(went, [m.original]);
+  const quote = messageItem(feed, message({ type: 'quote', text: 'yes', fragment: 'part', original: { seq: 2, from: 'B', own: false, name: 'Bob', ts: 1, text: 'the part of it' } }));
+  assert.equal(shown(has(quote.el, 'original')[0]), 'QuoteBobpart');
+  const file = messageItem(feed, message({ type: 'reply', text: 'nice', original: { seq: 2, from: 'Z', own: false, name: null, ts: 1, file: { name: 'a.jpg', size: 3 } } }));
+  assert.equal(shown(has(file.el, 'original')[0]), 'ReplyUnknown a.jpg');
+});
+
+test('an answer to a message that is not in the chat says so; one that waited in the queue is patched in place', () => {
+  const original = { seq: null, from: 'B', own: false, name: 'Bob', ts: 1, text: 'gone' };
+  const { el } = messageItem(feed, message({ type: 'reply', text: 'yes', original }));
+  assert.match(shown(el), /This message is not in the chat\./);
+  const queued = message({ type: 'reply', own: true, pending: true, seq: null, text: 'yes', author: { status: 'own' }, original: { ...original, id: 'm4' } });
+  const stored = { ...queued, pending: false, seq: 9, original: { ...original, seq: 8 } };
+  assert.equal(contentSig({ ...queued, from: null }), contentSig(stored));
+  const item = messageItem(feed, queued);
+  item.update(stored);
+  assert.doesNotMatch(shown(item.el), /not in the chat/);
+  assert.equal(viewOf(item.el), stored);
+});
+
+test('the chips of a message change in place: counts, the user\'s own, a warning for an author who is not confirmed', () => {
+  const first = message({ type: 'text', text: 'hi', reactions: [put('👍')] });
+  const { el, update } = messageItem(feed, first);
+  const [chip] = has(el, 'reaction');
+  assert.equal(chip.getAttribute('aria-label'), '👍 ⁨Bob⁩', 'the user\'s own name for the contact');
+  const next = { ...first, reactions: [put('👍'), mine('👍'), put('🎉', { from: 'C', third: true })] };
+  assert.equal(contentSig(first), contentSig(next), 'the bubble is not built anew');
+  update(next);
+  const chips = has(el, 'reaction');
+  assert.equal(chips[0], chip, 'the same button: it keeps the focus');
+  assert.equal(shown(chip), '👍2');
+  assert.ok(chip.classList.contains('own'));
+  assert.equal(has(chips[1], 'ph').length, 1);
+  assert.match(chips[1].getAttribute('aria-label'), /A third participant/);
+  update({ ...first, reactions: undefined });
+  assert.equal(has(el, 'reaction').length, 0);
+  assert.equal(has(el, 'reactions')[0].hidden, true);
+});
+
+test('many kinds of reactions show as a few chips and a number', () => {
+  const { el } = messageItem(feed, message({ type: 'text', text: 'hi', reactions: emojiGroups()[0].slice(0, 40).map(([e]) => put(e)) }));
+  const chips = has(el, 'reaction');
+  assert.equal(chips.length, 13);
+  assert.equal(chips.at(-1).textContent, '+28');
+});
+
+test('a reaction taken back since the user last looked is crossed out; put again, it is an ordinary one', () => {
+  const m = message({ type: 'text', text: 'hi', reactions: [put('👍')] });
+  const f = { ...feed, takenBack: () => [{ emoji: '🎉', from: 'B' }, { emoji: '👍', from: 'B' }] };
+  const { el } = messageItem(f, m);
+  assert.deepEqual(has(el, 'gone').map((x) => x.getAttribute('aria-label')), ['Reaction taken back: 🎉']);
+});
+
+test('a reaction of nobody\'s own: with the copy of its message when it stands, the warning and its text when it changes nothing', () => {
+  const original = { seq: null, from: 'B', own: false, name: 'Bob', ts: 1, text: 'gone' };
+  const group = { ...feed, group: true };
+  const holder = messageItem(group, message({ type: 'reaction', text: '👍', on: true, original, reactions: [put('👍')] }));
+  assert.equal(has(holder.el, 'original').length, 1);
+  assert.equal(has(holder.el, 'author').length, 0, 'several people may have put reactions on it');
+  const forged = messageItem(feed, message({ type: 'reaction', text: '👍', on: false, original, warning: 'forgery', warningContacts: [{ title: 'Eve' }], author: { status: 'forgery', name: 'Eve' } }));
+  assert.match(textOf(forged.el), /Forged: this message claims to come from ⁨Eve⁩/);
+  assert.match(textOf(forged.el), /Reaction taken back: 👍/);
+  assert.equal(messageItem(feed, message({ type: 'reaction', shown: false, text: '👍', on: true, original })).el, null);
+});
+
+test('the skin tone of the picker: none, one for everybody in the picture, or all forms', () => {
+  const people = emojiGroups()[1];
+  const wave = people.find((f) => f[0] === '👋');
+  assert.deepEqual(formsFor(wave, 0), ['👋']);
+  assert.deepEqual(formsFor(wave, 3), ['👋🏽']);
+  assert.deepEqual(formsFor(wave, 6), wave);
+  for (const forms of people.filter((f) => f.length > 1)) {
+    for (let tone = 1; tone <= 5; tone++) {
+      const [e, ...rest] = formsFor(forms, tone);
+      assert.equal(rest.length, 0);
+      const tones = new Set(e.match(/[\u{1F3FB}-\u{1F3FF}]/gu));
+      assert.deepEqual([...tones], [String.fromCodePoint(0x1F3FA + tone)], forms[0]);
+    }
+  }
+  const smile = emojiGroups()[0][0];
+  assert.deepEqual(formsFor(smile, 4), [smile[0]]);
+});
+
+test('the emoji offered first are the ones used last', async () => {
+  const kept = new Map([['emojiRecent', ['nonsense', 7, '🎉']]]);
+  const client = { getLocal: async (k) => kept.get(k), setLocal: async (k, v) => { kept.set(k, v); } };
+  assert.deepEqual(await quickEmoji(client), ['🎉', '👍', '❤️', '😂', '😮', '😢']);
+  await usedEmoji(client, '👍');
+  await usedEmoji(client, '🥾');
+  assert.deepEqual(kept.get('emojiRecent'), ['🥾', '👍', '🎉']);
+  for (const [e] of emojiGroups()[0].slice(0, 50)) await usedEmoji(client, e);
+  assert.equal(kept.get('emojiRecent').length, 32);
+});
+
+test('a part selected in a field is found in the text, whatever its line breaks', () => {
+  const text = 'a\r\nb\rc\nd';
+  const value = text.replace(/\r\n?/g, '\n'); // as the browser gives it back
+  for (let i = 0; i <= value.length; i++) assert.equal(text.slice(0, rawOffset(text, i)).replace(/\r\n?/g, '\n'), value.slice(0, i));
+  assert.equal(rawOffset(text, 99), text.length);
+});
+
+test('the message being answered: sent with the text, back after a failure, closed by Escape, and kept with the draft', async () => {
+  const sent = [];
+  let ok = true;
+  const keys = [];
+  const app = {
+    drafts: new Map(), answers: new Map(),
+    client: {
+      send: async (...a) => { sent.push(['send', ...a]); return 'id'; },
+      answer: async (...a) => { sent.push(['answer', ...a]); return ok ? 'id' : undefined; },
+    },
+    run: (fn) => fn(), on: (_, type, fn) => { if (type === 'keydown') keys.push(fn); }, shown() {},
+  };
+  document.querySelector = () => null;
+  const chat = { id: 'c1', kind: 'direct' };
+  const answer = { id: 'm1', fragment: 'part', original: { own: true, from: 'A', name: null, text: 'a part of it' } };
+  const make = () => composer(app, chat, () => {}, feed);
+  const bar = (c) => has(c.el, 'answering')[0];
+  const submit = async (c, text) => {
+    c.field.value = text;
+    for (const [k, f] of c.el.listeners) if (k === 'submit') await f({ preventDefault() {} });
+    await new Promise(setImmediate);
+  };
+  const c = make();
+  assert.equal(bar(c).hidden, true);
+  c.answer(answer);
+  assert.equal(shown(bar(c)), 'Youpart');
+  assert.equal(bar(make()).hidden, false, 'the chat opened again');
+  ok = false;
+  await submit(c, 'yes');
+  assert.equal(c.field.value, 'yes');
+  assert.equal(bar(c).hidden, false);
+  ok = true;
+  await submit(c, 'yes');
+  assert.equal(bar(c).hidden, true);
+  await submit(c, 'later');
+  assert.deepEqual(sent, [['answer', 'c1', 'm1', 'yes', { fragment: 'part' }], ['answer', 'c1', 'm1', 'yes', { fragment: 'part' }], ['send', 'c1', 'later']]);
+  c.answer(answer);
+  const e = { key: 'Escape', preventDefault() { this.defaultPrevented = true; } };
+  for (const f of keys) f(e);
+  assert.ok(e.defaultPrevented, 'the chat stays open');
+  assert.equal(app.answers.size, 0);
+});

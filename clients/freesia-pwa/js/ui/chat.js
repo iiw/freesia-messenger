@@ -145,7 +145,14 @@ export function chatScreen(app, { chatId, focus }) {
     return null;
   }
   let writer = null; // the composer
-  const { feed, startNote, olderBtn, list, scroller, keeper, built, shown } = feedView(app, chatId, { group: chat.kind === 'group', focus, startText: () => keyNote(chat), cover: () => writer?.el.offsetHeight || 0 });
+  // nothing but reactions is new: the chat opens at the message they are on
+  const { reacted } = chat;
+  const toReaction = focus === undefined && chat.unread > 0 && reacted.reduce((n, x) => n + x.n, 0) === chat.unread;
+  if (toReaction) focus = reacted.at(-1).seq;
+  const { feed, startNote, olderBtn, list, scroller, keeper, over, built, shown } = feedView(app, chatId, {
+    group: chat.kind === 'group', focus, startText: () => keyNote(chat), cover: () => writer?.el.offsetHeight || 0,
+    writable: () => !isReadOnly(chat), onAnswer: (a) => writer.answer(a), reacted, toReaction,
+  });
   const { header, titleEl } = chatHeader(app, () => chat, () => feed.reload());
 
   // What the chat's record says around the feed: the title, the notices
@@ -182,10 +189,10 @@ export function chatScreen(app, { chatId, focus }) {
   // the screen comes in with its messages, at its end or at the message to show
   app.ready(built);
   app.shown(shown);
-  // the "↓" button floats over the composer, which moves the feed when it grows
-  writer = composer(app, chat, () => feed.sent());
+  // the "↓" button and the like float over the composer, which moves the feed when it grows
+  writer = composer(app, chat, () => feed.sent(), feed);
   const bottom = writer.el;
-  bottom.append(keeper.jump);
+  bottom.append(...over);
   scroller.append(...above, h('div', { class: 'feed-wrap' }, olderBtn, startNote, list));
   const screen = h('section', { class: 'screen chat' }, header, scroller, bottom);
   // The feed scrolls under the header and the composer: its padding is

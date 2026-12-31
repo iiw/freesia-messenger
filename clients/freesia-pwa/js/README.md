@@ -23,7 +23,9 @@ the page with `textContent`, never with `innerHTML`.
 | `blob.js` | The blob's format: checking it and its entries, applying changes, comparing two blobs |
 | `master.js` | Changing the master secret: a new account box, closing and deleting the old one; `FollowUp`: switching to the new account, chats to add back or to replace |
 | `messages.js` | Message format: types, bodies, file and invite members, what a message shows and previews |
-| `chats.js` | Direct chats and groups: receiving, outbox, joining, leaving, deleting |
+| `chats.js` | Direct chats and groups: receiving, outbox, joining, leaving, deleting, sending replies, quotes and reactions |
+| `answers.js` | Replies, quotes and reactions: the message each refers to, the reactions that stand on a message |
+| `emoji.js` | The emoji of the Unicode standard by group, and the fully-qualified form of a text that is exactly one emoji |
 | `avatar.js` | Avatars: a person, or three for a group, drawn as an SVG string from a 32-byte seed; `avatarSeed()` derives the seed from a chat's secret, `chatPicture()` and `memberPicture()` draw a chat's and a member's picture |
 | `invitations.js` | Group invitations: sending, pending, accepting, forwarding; recreating a group |
 | `groups.js` | Group authorship: tags, bindings, members, look-alike names |
@@ -73,7 +75,7 @@ background reports through the `warning` and `error` events.
 `client.js` also re-exports the few helpers the interface needs, so that
 the interface imports the core only through it: `safeFileName`,
 `sniffMedia`, `normaliseInvite`, `isValidAddress`, `unb64u`, `PART_SIZE`,
-`MAX_TITLE`, `MAX_GROUP_TITLE`.
+`MAX_TITLE`, `MAX_GROUP_TITLE`, `qualify`, `emojiGroups`.
 
 ## Facade
 
@@ -146,13 +148,16 @@ Chats:
 |---|---|
 | `listChats()` | chat views, most recent first |
 | `getChat(chatId)` | a chat view |
-| `messages(chatId, {before, limit})` | message views, oldest first; without `before`, queued messages and files being uploaded last |
+| `messages(chatId, {before, after, limit})` | message views, oldest first; without `before` and `after`, queued messages and files being uploaded last |
+| `message(chatId, seq)` | one message view, or null |
 | `markRead(chatId)` | |
 | `newContact({title, via, replaces, archive})` | `{chatId, keyText}`: give `keyText` to the other person; `replaces`: the direct chat this one replaces (refused with `replacing` while another chat that replaces it waits on this device; until then the old chat's view has `replaced`); `archive`: an archive to attach to the new chat (the history of the replaced one). Offline, after `timing.answerWait` (10 s), it answers `queued` and the work goes on by itself, done once the account's server can be reached; what fails then is the warning `not-done` (thrown; the error's `chatId` is the new chat, already in `listChats()` with `pending`, its archive attached; `chatKeyText` gives its key once it is made) |
 | `inspectKey(keyText)` | `{kind, server, title, existing, replaces, refused}` before adding |
 | `addContact({keyText, title, via, acceptReplace})` | `{chatId}`; also joins a group from a group key. Offline, after `timing.answerWait` (10 s), it answers `queued` and the work goes on by itself, done once the server can be reached; what fails then for good is the warning `not-done`. The key is kept with the chat's record (`joinArgs`) until the account lists the chat, so it is added at the next start if the app is closed meanwhile; not after `refused`, `notfound` or `unreachable`, which are thrown |
 | `chatKeyText(chatId)` | the key while the other side has not written yet, else null; throws `pending` for a chat not made yet and `deleted` for one the server refused or deleted |
 | `send(chatId, text)` | the message id (string) |
+| `answer(chatId, id, text, {fragment})` | the id of a reply to message `id`, or with `fragment`, a part of that message's text, of a quote. The message may still wait in the send queue: the answer goes after it. Throws `noanswer` (a message of another type, or one that failed), `fragment` (not in the text), `copylong` (no record has room for the copy of the message) |
+| `react(chatId, id, emoji, on)` | puts an emoji on message `id`, or takes the user's own back with `on` false; the id of the queued reaction, or null when nothing changes. Throws `noanswer`, and `notemoji` for a text that is not exactly one emoji |
 | `sendFile(chatId, {data, name, mime, thumb})` | `{fileId}` |
 | `downloadFile(chatId, seq)` | `{status: 'complete' or 'missing' or 'damaged', key}`; joins a download of the same file already running; throws a transient code (`lost`, `unreachable`, ...) when the server cannot be reached: the message gets no status, and the parts already downloaded stay, so the next call goes on from them |
 | `setAutoDownload(on)` | turns automatic downloads on or off on this device (see below); off by default in the core |
@@ -220,7 +225,7 @@ Push notifications:
 
 | Event | Data |
 |---|---|
-| `message` | `{chatId, message}`: a new message view |
+| `message` | `{chatId, message}`: a new message view; of a stored reaction also `touched`: the `seq` of the message whose reactions it changed, or null |
 | `sent` | `{chatId, id, seq}`: a queued message was stored |
 | `messages-changed` | `{chatId}`: reload the messages |
 | `chats-changed` | `{chatId?}`: reload the chat list |
@@ -231,13 +236,16 @@ Push notifications:
 | `account` | `{state}`: `signed-out`, `changed` (another account box is in use), or why the account stopped: `moved`, `gone`, `recreated`, `refused` |
 | `master-change` | the view of a change of the master secret, after each step |
 | `warning` | `{code, message, ...}`, for example `master-leaked`, `files-remain`, `push-limit`, `account-invite` (a write to the account box was refused with `invite`), `storage-full` (a file did not fit: only smaller ones, or none, are downloaded automatically for now), `not-stored` (received records cannot be stored on this device; they are read again until they can, and the warning comes once per such time), `not-done` (work that answered `queued` failed later for good; `cause` is its error code; a transient failure, sign-out included, is not told, unless the work was given up for it (a key on a server that cannot be reached); a key kept for a later start and given up then is told the same way; `limit` and `invite`, after which the work stays pending and is tried again, have `retried: true`) |
-| `error` | `{code, message, ...}` |
+| `error` | `{code, message, ...}`; with `chatId` and `id` for a queued message that will never be stored; `code` `original`: the message it answers never was; with `reaction: true` and `seq` for a reaction, which leaves the queue at once |
 
 ## Views
 
 A chat view: `id, kind ('direct' or 'group'), title, server, unread, lastTs,
 preview, pending, left, deleted, peerName, owner, closed, continuedBy,
-thirdParticipant, canShowKey, replaced, archived, archive`. A deleted chat is
+thirdParticipant, canShowKey, replaced, archived, archive, reacted`. `reacted`
+lists the unread reactions, oldest first (the last 100): `{seq, emoji, on,
+from, n}`, `seq` the message each is on, `n` how many unread ones it stands
+for. The `preview` of a reaction has its emoji as `text`, and `on`. A deleted chat is
 `archived` once its history is an archive (`archive` is its id, null when
 there was nothing to keep); the chat list leaves it out. While `pending` (the
 chat is not created yet) messages and files wait on the device, there is no key
@@ -245,8 +253,19 @@ to show, and `deleteChat` cancels the creation. Times are at most 8.64e15, the
 last date of JavaScript: the protocol allows later ones.
 
 A message view: `chatId, seq, id, from, ts, serverTs, type ('text' or 'file' or 
-'invite' or ...), own, pending, shown, text?, name?, title?, file?, invite?,
-author, warning?, warningContacts?, placeholder?`.
+'invite' or 'reply' or 'quote' or 'reaction' or ...), own, pending, shown, text?,
+name?, title?, file?, invite?, original?, fragment?, on?, reactions?, author,
+warning?, warningContacts?, placeholder?`.
+
+`original` of a reply, a quote and a reaction is the copy of the message it
+refers to: `{seq, id?, from, own, name, ts, text or file: {name, size}}`.
+`seq` is null when that message is not in the chat; a queued view has its `id`
+too. `name` is the user's own name for `from` and says only whom the answer
+means: nothing confirms it. `reactions` are those that stand on the message:
+`[{emoji, from, own, author, third}]`, the user's queued ones included; `emoji`
+may be any text of up to 64 bytes. A reaction itself (`text` its emoji, `on`)
+is `shown` only when it holds the `reactions` on a message that is not in the
+chat, or when it changes nothing and has a `warning`.
 
 `author` in a direct chat: `{status: 'own'}` or `{status: 'peer', name}`. In a
 group: `{status, name, contacts, confirmed}`, where `status` is `own`,
@@ -259,7 +278,8 @@ An archived message view (`archiveMessages()`) has `archived: true`,
 `archive` (its archive's id), `n` (its index in the archive), `chatTitle`,
 `seq: null`, `id: null` and no `from`; `author` is `{status: 'own'}` or
 `{status: 'peer' or 'member', name, confirmed}`, as the file has it, and
-`warning` is one of the codes above or `other`. Its `file` has `name`, `mime`
+`warning` is one of the codes above or `other`. Its `original` has `n`, the
+index of the message in the archive, if it is there. Its `file` has `name`, `mime`
 and `size`, and `key` when the file is in the archive (`readFile(key)`).
 
 `file.download` of a file message view is null until a download ends, then

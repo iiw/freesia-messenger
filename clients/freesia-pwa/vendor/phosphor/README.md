@@ -11,7 +11,7 @@ Only the icons the client uses are copied, all in the regular weight, into one s
 | `address-book` | Contacts |
 | `bell-slash` | A chat with notifications off on this device, in the chat list |
 | `magnifying-glass` | Search in a chat |
-| `dots-three` | Chat menu |
+| `dots-three` | Chat menu; the menu of a message; all skin tones |
 | `paperclip` | Attach a file |
 | `paper-plane-right` | Send (mirrored for right-to-left languages) |
 | `file` | A file in the feed, once it is on this device |
@@ -20,13 +20,15 @@ Only the icons the client uses are copied, all in the regular weight, into one s
 | `download-simple` | Save a file |
 | `export` | Share a file on iOS and iPadOS |
 | `share-network` | Share a file elsewhere |
-| `clock` | The user's own message while it is being sent |
+| `clock` | The user's own message while it is being sent; the emoji used last |
 | `check` | The user's own message, stored on the server |
 | `warning-circle` | The user's own message that could not be sent |
 | `user` | A direct chat in the chat list |
 | `users-three` | A group in the chat list |
 | `x` | Close the media viewer |
 | `play` | A video in the feed |
+| `arrow-bend-up-left` | Reply; quote the selected part (mirrored for right-to-left languages) |
+| `smiley` | All emoji; go to messages with new reactions |
 | `caret-left` | The previous picture or video in the viewer (mirrored for right-to-left languages) |
 | `caret-right` | The next picture or video in the viewer (mirrored for right-to-left languages) |
 

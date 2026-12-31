@@ -16,7 +16,7 @@
 
 // Bump VERSION with every change to the client: a changed sw.js is what
 // tells the browser that there is an update.
-const VERSION = '149';
+const VERSION = '150';
 const CACHE = `freesia-${VERSION}`;
 const STRINGS = 'freesia-strings';
 // Holds the number of the version the user approved, under 'version'.
@@ -44,6 +44,7 @@ const SHELL = [
   'icons/maskable-512.png',
   'icons/mark.svg',
   'js/account.js',
+  'js/answers.js',
   'js/archives.js',
   'js/zip.js',
   'js/autodownload.js',
@@ -54,6 +55,7 @@ const SHELL = [
   'js/client.js',
   'js/crypto.js',
   'js/db.js',
+  'js/emoji.js',
   'js/files.js',
   'js/groups.js',
   'js/i18n.js',
@@ -70,6 +72,7 @@ const SHELL = [
   'js/qr/decode.js',
   'js/qr/encode.js',
   'js/ui/account.js',
+  'js/ui/answers.js',
   'js/ui/app.js',
   'js/ui/archives.js',
   'js/ui/chat.js',
@@ -79,6 +82,7 @@ const SHELL = [
   'js/ui/contacts.js',
   'js/ui/dialogs.js',
   'js/ui/dom.js',
+  'js/ui/emoji.js',
   'js/ui/feed.js',
   'js/ui/feedback.js',
   'js/ui/groups.js',
@@ -87,6 +91,7 @@ const SHELL = [
   'js/ui/master.js',
   'js/ui/media.js',
   'js/ui/message.js',
+  'js/ui/messagemenu.js',
   'js/ui/motion.js',
   'js/ui/onetab.js',
   'js/ui/pictures.js',
@@ -158,6 +163,7 @@ const SHELL = [
   'vendor/oat/js/tooltip.js',
   'vendor/oat/js/upload.js',
   'vendor/oat/oat.css',
+  'vendor/unicode-emoji/emoji.js',
 ];
 
 self.addEventListener('install', (event) => {

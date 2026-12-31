@@ -51,12 +51,16 @@ export function memberPicture(client, chatId, from) {
   }
 }
 
-const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+
+/** The characters of a text as a reader counts them: a letter with its marks, a whole emoji. */
+export function graphemes(text) {
+  return segmenter ? [...segmenter.segment(text)].map((s) => s.segment) : Array.from(text);
+}
 
 /** The first letter, digit or emoji of a name, upper case, for an avatar; '' if there is none. */
 export function initial(name) {
-  const parts = graphemes ? [...graphemes.segment(name || '')].map((s) => s.segment) : Array.from(name || '');
-  const first = parts.find((g) => /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(g));
+  const first = graphemes(name || '').find((g) => /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(g));
   return first ? first.toLocaleUpperCase() : '';
 }
 

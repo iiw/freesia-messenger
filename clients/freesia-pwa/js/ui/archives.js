@@ -10,6 +10,8 @@ import { confirmDialog, modal } from './dialogs.js';
 import { toast, busy } from './feedback.js';
 import { arrange, messageItem, planFeed } from './message.js';
 import { menuSheet } from './chatmenu.js';
+import { flash } from './feed.js';
+import { prefersLessMotion } from './motion.js';
 
 const PAGE = 50;
 
@@ -149,31 +151,45 @@ export function archiveScreen(app, { id }) {
   app.onLeave(() => urls.forEach((u) => URL.revokeObjectURL(u)));
   const feed = { app, chatId: null, group: false, onTransfer() {},
     blobURL: (bytes, type) => { const u = URL.createObjectURL(new Blob([bytes], { type })); urls.push(u); return u; } };
+  // the message an answer refers to: read down to it if it is further up
+  const shown = new Map(); // n -> element
+  feed.goTo = async ({ n }) => {
+    while (!shown.has(n) && more && before > n) if (await older(before - n + PAGE) === undefined) return;
+    const el = shown.get(n);
+    if (!el) return;
+    atEnd = false;
+    el.scrollIntoView({ block: 'center', behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+    flash(el);
+  };
   let before;
   let more = true;
   const olderBtn = h('button', { type: 'button', 'data-variant': 'secondary', class: 'older', hidden: true }, t('Earlier messages'));
   const note = h('p', { class: 'note' });
-  const page = async () => {
-    const msgs = await app.run(() => client.archiveMessages(id, { before, limit: PAGE }));
+  const page = async (limit = PAGE) => {
+    const msgs = await app.run(() => client.archiveMessages(id, { before, limit }));
     if (!msgs) return null;
     if (msgs.length) before = msgs[0].n;
-    more = msgs.length === PAGE && before > 0;
+    more = msgs.length === limit && before > 0;
     olderBtn.hidden = !more;
     const frag = document.createDocumentFragment();
     for (const { m } of planFeed(msgs)) {
       const { el } = messageItem(feed, m);
-      if (el) frag.append(el);
+      if (!el) continue;
+      shown.set(m.n, el);
+      frag.append(el);
     }
     return frag;
   };
-  olderBtn.addEventListener('click', () => busy(olderBtn, async () => {
-    const frag = await page();
-    if (!frag) return;
+  const older = (limit) => busy(olderBtn, async () => {
+    const frag = await page(limit);
+    if (!frag) return undefined;
     const fromEnd = scroller.scrollHeight - scroller.scrollTop;
     list.prepend(frag);
     arrange(list);
     scroller.scrollTop = scroller.scrollHeight - fromEnd;
-  }));
+    return true;
+  });
+  olderBtn.addEventListener('click', () => older());
   const load = async () => {
     const all = await app.run(() => client.listArchives());
     info = all?.find((a) => a.id === id) || null;
@@ -181,6 +197,7 @@ export function archiveScreen(app, { id }) {
     titleEl.textContent = info.title || t('Archive');
     note.textContent = `${t('Archive, read only.')} ${archiveFacts(info)}`;
     before = undefined;
+    shown.clear();
     clear(list);
     const frag = await page();
     if (frag) list.append(frag);

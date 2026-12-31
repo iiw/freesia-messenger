@@ -9,7 +9,7 @@ clients/            all clients of the Freesia protocol, one folder each
   freesia-desktop/  desktop client (planned)
   freesia-cli/      console client
 server/             Freesia server and its Docker Compose deployment
-tools/              developer tools: vectors/ makes and checks the test vectors (added after the first tag); interop/ checks that the clients work with each other; spec-page/ makes the web page of the specification
+tools/              developer tools: vectors/ makes and checks the test vectors (added after the first tag); interop/ checks that the clients work with each other; spec-page/ makes the web page of the specification; emoji/ makes the PWA's list of emoji
 spec/               the protocol specification (an Internet-Draft) and its test vectors: all an independent implementation needs
 docs/               project documentation: architecture of our server, repository layout, related projects, research
 freesia-plan.md     implementation plan: protocol, server, client, admin API
@@ -29,7 +29,8 @@ LICENSE             MIT license for the whole repository
 | `docs/` | Project documentation: the architecture of our server, the repository layout, related projects; `images/` holds the project logo used by the README; `research/` holds studies made before a feature is designed, each in its own folder with a README (`research/avatars/`: avatars drawn from the chat key, with prototypes; `research/desktop/`: options for the desktop client's stack) | Markdown, PNG, JS prototypes |
 | `server/` | Everything server-side from the [Freesia plan](../freesia-plan.md): message server, admin API. A Modulith monolith; its internals are described in [architecture.md](architecture.md). Anyone can host a server from here with Docker Compose | Go, PostgreSQL, Docker Compose |
 | `tools/vectors/` | The generator of the test vectors and three independent checkers, with `check.sh` that reruns them all. Added in the commit after the tag `draft-buzanov-freesia-00`, since the first commit holds documents only | Python, Node.js, Go |
-| `tools/interop/` | A check that the console client and the PWA's protocol core work with each other through a real server: direct chat, files both ways, a group | Shell, Node.js |
+| `tools/interop/` | A check that the console client and the PWA's protocol core work with each other through a real server: direct chat, files both ways, a group, replies, quotes and reactions | Shell, Node.js |
+| `tools/emoji/` | Makes `clients/freesia-pwa/vendor/unicode-emoji/emoji.js` from Unicode's emoji-test.txt | Node.js |
 | `tools/spec-page/` | Makes the web page of the specification, <https://iiw.github.io/freesia-messenger/>, from its committed HTML rendering. The workflow `.github/workflows/spec-page.yml` publishes it to GitHub Pages | Python, CSS |
 | `knowledge/` | Knowledge base that Claude Code keeps while working on the project: one file per piece of knowledge, indexed in `INDEX.md` (rules in [CLAUDE.md](../CLAUDE.md)). Public like the rest of the repository: no secrets or personal data | Markdown |
 

@@ -9,7 +9,8 @@ import { MOTION, prefersLessMotion } from './motion.js';
 // press may end them with pointercancel while the finger is still down. A key
 // ends it too: the browser's own menu keeps the mouseup to itself.
 let down = false;
-const on = (types, fn) => types.forEach((type) => document.addEventListener(type, fn, { capture: true, passive: true }));
+// (Node reads this module without a page in tests of pure functions.)
+const on = (types, fn) => types.forEach((type) => globalThis.document?.addEventListener(type, fn, { capture: true, passive: true }));
 on(['mousedown', 'touchstart'], () => { down = true; });
 on(['mouseup', 'touchend', 'touchcancel', 'keydown'], () => { down = false; });
 

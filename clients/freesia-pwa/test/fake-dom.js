@@ -7,6 +7,7 @@ export class FakeNode {
   append(...nodes) {
     for (const n of nodes) {
       const node = n instanceof FakeNode ? n : new FakeText(String(n));
+      node.remove(); // a node has one place
       node.parentNode = this;
       this.childNodes.push(node);
     }

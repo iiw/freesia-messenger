@@ -155,9 +155,10 @@ function showCopy(feed, m) {
  * The chips of the reactions on a message: {el, update(m)}. A chip opens
  * the sheet of who put what. A reaction taken back since the user last
  * looked (feed.takenBack) is still there, crossed out, until the chat is
- * left: it counted as unread.
+ * left: it counted as unread. The time of the message may stand at the
+ * end of the row: `tail`, which the caller puts there and takes away.
  */
-export function reactionBar(feed, m) {
+export function reactionBar(feed, m, tail = null) {
   const el = h('div', { class: 'reactions', role: 'group', 'aria-label': t('Reactions'), hidden: true });
   const chips = new Map(); // key -> {el, n, doubt, label}
   const crossed = new Map(); // the text of a reaction taken back -> its element
@@ -212,7 +213,7 @@ export function reactionBar(feed, m) {
     }
     // the chips that stay keep their elements; one that moves would lose the focus
     const focused = document.activeElement;
-    for (const x of [...el.childNodes]) if (!shown.includes(x)) x.remove();
+    for (const x of [...el.childNodes]) if (x !== tail && !shown.includes(x)) x.remove();
     shown.forEach((x, i) => { if (el.childNodes[i] !== x) el.insertBefore(x, el.childNodes[i] ?? null); });
     if (shown.includes(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
     el.hidden = !shown.length;

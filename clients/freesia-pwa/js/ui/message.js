@@ -529,42 +529,38 @@ export function messageItem(feed, m) {
   if (w && !holder) li.append(w);
   const meta = metaView(feed, li);
   const card = m.original && !bare ? originalCard(feed, m) : null;
-  const bar = status || bare ? null : reactionBar(feed, m);
+  const bar = status || bare ? null : reactionBar(feed, m, meta.el);
   if (card) li.append(card.el);
   let body = null;
-  // A file's time sits on its picture or on its size line, unless there
-  // is a failure to show: then on a line of its own.
+  let text = null;
+  // The time sits on a file's picture or on its size line, else at the end
+  // of the row of reactions, else at the end of the text; a failure to show
+  // of a file has a line of its own.
   const placeMeta = () => {
     const frame = body?.frame();
     li.classList.toggle('has-media', !!frame);
-    if (!body) return;
-    const failed = meta.state() === 'failed';
-    const place = (!failed && (frame || body.slot())) || li;
+    const failed = !!body && meta.state() === 'failed';
+    const place = (!failed && (frame || body?.slot() || (bar && !bar.el.hidden && bar.el) || text)) || li;
     if (meta.el.parentNode === place) return;
     // over the reactions
     if (place === li && bar?.el.parentNode === li) li.insertBefore(meta.el, bar.el);
     else place.append(meta.el);
   };
   if (['text', 'reply', 'quote'].includes(m.type)) {
-    const text = userText('p', m.text, { class: 'text' });
-    text.append(meta.el);
+    text = userText('p', m.text, { class: 'text' });
     li.append(text);
   } else if (status) {
     const title = isolate(m.invite?.title || m.text || t('Group'));
     let name = '';
     if (m.archived) name = isolate((m.own ? m.chatTitle : m.author?.name) || '');
     else try { name = isolate(chatTitle(feed.app.client.getChat(feed.chatId))); } catch { /* the chat is gone */ }
-    const text = h('p', { class: 'text', dir: 'auto' }, icon('users-three'),
+    text = h('p', { class: 'text', dir: 'auto' }, icon('users-three'),
       m.own ? t('You invited {name} to the group {title}', { name, title }) : t('{name} invited you to the group {title}', { name, title }));
-    text.append(meta.el);
     li.append(text);
-  } else if (m.type !== 'reaction') {
-    if (m.type === 'file') {
-      // a file in the archive shows as a downloaded one does
-      body = m.archived && !m.file?.key ? archivedFile(m) : fileBody(feed, archivedAsLocal(m), () => placeMeta());
-      li.append(body.el);
-    }
-    li.append(meta.el);
+  } else if (m.type === 'file') {
+    // a file in the archive shows as a downloaded one does
+    body = m.archived && !m.file?.key ? archivedFile(m) : fileBody(feed, archivedAsLocal(m), () => placeMeta());
+    li.append(body.el);
   }
   const tools = status || m.type === 'reaction' ? null : feed.tools?.(li);
   if (tools) li.append(tools.el);
@@ -576,9 +572,9 @@ export function messageItem(feed, m) {
     const failed = meta.state() === 'failed';
     li.classList.toggle('failed', failed);
     body?.update(next);
-    placeMeta();
     card?.update(next);
     bar?.update(next);
+    if (m.type !== 'reaction') placeMeta();
     // most messages have no reactions: an element for each would slow down a long feed
     if (bar && !bar.el.hidden && !bar.el.parentNode) li.insertBefore(bar.el, tools?.el ?? null);
     else if (bar?.el.hidden) bar.el.remove();

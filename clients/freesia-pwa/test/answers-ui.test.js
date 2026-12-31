@@ -14,7 +14,7 @@ Object.assign(FakeElement.prototype, { blur() {}, focus() { document.activeEleme
 const { shorten, reactionText, groupReactions, takesAnswer, takesReaction } = await import('../js/ui/answers.js');
 const { messageItem, contentSig, viewOf } = await import('../js/ui/message.js');
 const { composer } = await import('../js/ui/composer.js');
-const { formsFor, quickEmoji, usedEmoji } = await import('../js/ui/emoji.js');
+const { cellBeside, formsFor, pickEmoji, quickEmoji, usedEmoji } = await import('../js/ui/emoji.js');
 const { messageTools, rawOffset } = await import('../js/ui/messagemenu.js');
 const { emojiGroups } = await import('../js/emoji.js');
 
@@ -114,6 +114,24 @@ test('a chip that says the same as before is not made anew: the feed would read 
   assert.match(textOf(bar), /^🎉2❤️$/);
 });
 
+test('the time of a text stands at the end of the row of its reactions, and in the text when there are none', () => {
+  const item = messageItem(feed, message({ type: 'text', text: 'plan' }));
+  const row = () => has(item.el, 'reactions')[0];
+  const place = () => { const [time, ...more] = has(item.el, 'meta'); assert.equal(more.length, 0); return time.parentNode; };
+  assert.equal(place().getAttribute('class'), 'text');
+  item.update(message({ type: 'text', text: 'plan', reactions: [put('👍')] }));
+  assert.equal(place(), row());
+  // one more chip, one less: the time stays the last
+  for (const list of [[put('👍'), mine('🎉')], [mine('🎉')]]) {
+    item.update(message({ type: 'text', text: 'plan', reactions: list }));
+    assert.equal(has(row(), 'reaction').length, list.length);
+    assert.equal(row().childNodes.at(-1).getAttribute('class'), 'meta');
+  }
+  item.update(message({ type: 'text', text: 'plan' }));
+  assert.equal(place().getAttribute('class'), 'text');
+  assert.equal(row(), undefined);
+});
+
 test('many kinds of reactions show as a few chips and a number', () => {
   const { el } = messageItem(feed, message({ type: 'text', text: 'hi', reactions: emojiGroups()[0].slice(0, 40).map(([e]) => put(e)) }));
   const chips = has(el, 'reaction');
@@ -167,6 +185,40 @@ test('the skin tone of the picker: none, one for everybody in the picture, or al
   }
   const smile = emojiGroups()[0][0];
   assert.deepEqual(formsFor(smile, 4), [smile[0]]);
+});
+
+test('the sheet of emoji opens on all of them, the ones used last only a row above', async () => {
+  const create = document.createElement;
+  document.createElement = (tag) => Object.assign(create(tag), tag === 'canvas' ? { getContext: () => ({ measureText: () => ({ width: 20 }) }) } : {});
+  document.body ??= new FakeElement('body');
+  FakeElement.prototype.showModal = function () { this.open = true; };
+  const openWith = async (used) => {
+    pickEmoji({ client: { getLocal: async (k) => (k === 'emojiRecent' ? used : null) }, onLeave() {} });
+    await new Promise((r) => setImmediate(r));
+    return has(document.body.childNodes.at(-1), 'emoji-grid').map((g) => g.childNodes.map((b) => b.firstChild.data));
+  };
+  const smileys = emojiGroups()[0].length;
+  assert.deepEqual((await openWith(null)).map((g) => g.length), [smileys]);
+  const [last, first] = await openWith(['❤️']);
+  assert.deepEqual(last, ['❤️']);
+  assert.equal(first.length, smileys, 'in the list from the start');
+  const [many] = await openWith(emojiGroups()[1].slice(0, 32).map(([e]) => e));
+  assert.equal(many.length, 16, 'many used ones do not push the others out of view');
+  document.createElement = create;
+});
+
+test('the arrows go up and down through the groups of emoji in their column', () => {
+  const grids = ['abcde', 'f', 'ghijkl'].map((x) => [...x]); // three in a row: abc de / f / ghi jkl
+  const walk = (g, i, down) => cellBeside(grids, g, i, 3, down);
+  assert.equal(walk(0, 1, true), 'e');
+  assert.equal(walk(0, 2, true), 'e', 'the last of a shorter row');
+  assert.equal(walk(0, 4, true), 'f', 'on to the next group');
+  assert.equal(walk(1, 0, true), 'g');
+  assert.equal(walk(2, 5, true), undefined, 'the end');
+  assert.equal(walk(2, 5, false), 'i');
+  assert.equal(walk(2, 2, false), 'f', 'back into the group above');
+  assert.equal(walk(1, 0, false), 'd', 'its last row');
+  assert.equal(walk(0, 2, false), undefined, 'the top');
 });
 
 test('the emoji offered first are the ones used last', async () => {

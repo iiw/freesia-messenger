@@ -757,6 +757,7 @@ test('a chat deleted while its old answers could not be read is archived with th
   const first = await newClient(srv.WebSocket, { storage: old, fileStore: Alice.files_ });
   await settled(Bob, first, chatId);
   await assert.rejects(first.archiveChat(chatId), /the disk/, 'nor is a replaced chat archived without them');
+  await assert.rejects(first.exportChat(chatId), /the disk/, 'nor exported');
   await Bob.deleteChat(chatId);
   await waitFor(() => first.getChat(chatId).state === 'deleted', 5000, 'the deletion');
   assert.equal(await first.archives.keepDeleted(chatId), null);

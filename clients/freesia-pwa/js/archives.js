@@ -248,6 +248,7 @@ export class Archives {
   async _history(chatId, { files: withFiles = false } = {}) {
     const chats = this.chats;
     const rt = chats.get(chatId);
+    await chats.readBehind(rt); // the copy has the answers too, or is not made
     const view = chats.chatView(rt);
     const group = rt.rec.kind === 'group';
     const myName = this.ctx.account?.name || '';
@@ -429,8 +430,6 @@ export class Archives {
     const id = this.chats?.rt.get(chatId)?.rec.archived;
     const kept = id && (await this._all()).find((a) => a.id === id);
     if (kept) return this._info(kept);
-    const rt = this.chats?.rt.get(chatId);
-    if (rt) await this.chats.readBehind(rt); // the archive has the answers too, or is not made
     const h = await this._history(chatId, { files: true });
     const parsed = parseHistory(JSON.stringify(h.out), { limit: false });
     const taken = [];

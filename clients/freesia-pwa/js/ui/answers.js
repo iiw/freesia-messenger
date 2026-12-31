@@ -210,9 +210,11 @@ export function reactionBar(feed, m) {
       if (!crossed.has(key)) crossed.set(key, h('span', { class: 'reaction gone', role: 'img', 'aria-label': label, title: label }, h('span', { class: 'emoji' }, reactionText(x.emoji))));
       shown.push(crossed.get(key));
     }
-    // the chips that stay keep their elements and places: so does the focus
+    // the chips that stay keep their elements; one that moves would lose the focus
+    const focused = document.activeElement;
     for (const x of [...el.childNodes]) if (!shown.includes(x)) x.remove();
     shown.forEach((x, i) => { if (el.childNodes[i] !== x) el.insertBefore(x, el.childNodes[i] ?? null); });
+    if (shown.includes(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
     el.hidden = !shown.length;
     first = false;
   };

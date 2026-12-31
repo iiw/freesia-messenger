@@ -154,7 +154,9 @@ function endKeeper(app, list, sc, cover, markRead, complete, toLatest) {
     else if (was !== null && now !== was) sc.scrollTop = edge - now;
     else putAnchor();
     lastY = sc.scrollTop;
-    mark();
+    // the message kept in place stays that one while one picture after
+    // another takes its shape
+    mark(now === was && anchor?.el.isConnected && performance.now() - movedAt >= SCROLL_REST ? anchor : null);
     showJump();
   };
   const ro = new ResizeObserver(fit);
@@ -344,7 +346,10 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
     if (!reactionsOwed && !news.waiting() && onlyReactions()) markRead();
   };
   const back = () => {
-    if (owed) markEnd();
+    if (owed) {
+      owed = false; // markRead() notes it again if the user is not here yet
+      markEnd();
+    }
     if (reactionsOwed) markReactions();
   };
   window.addEventListener('focus', back);
@@ -570,6 +575,8 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
       }
       keeper.reset(!newest);
       markPlaced();
+      if (toReaction) news.saw(found);
+      toReaction = false;
       news.look();
     };
     placeNow = place;
@@ -591,7 +598,8 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
   };
 
   const keyOf = (seq) => [...items].find(([, it]) => it.seq === seq)?.[0];
-  const elementOf = (seq) => items.get(keyOf(seq))?.el ?? null;
+  /** The element of message `seq`: null when it shows nothing, undefined when the feed does not have it. */
+  const elementOf = (seq) => items.get(keyOf(seq))?.el;
 
   /** A reaction was put on message `seq` or taken back: its bubble shows it, wherever in the feed it is. */
   const doTouch = async (seq) => {
@@ -659,9 +667,11 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
       prev = n;
     }
     settle();
-    if (quiet) return;
-    for (const { el } of fresh) enter(el);
-    keeper.added(fresh.some((x) => x.own), fresh.filter((x) => !x.own).length);
+    if (!quiet) {
+      for (const { el } of fresh) enter(el);
+      keeper.added(fresh.some((x) => x.own), fresh.filter((x) => !x.own).length);
+    }
+    news.look();
   };
 
   // One update at a time, in order; refreshes asked for while one waits are one.
@@ -778,7 +788,10 @@ function reactionJump(app, sc, cover, first, elementOf, goTo, seen) {
     const top = sc.getBoundingClientRect().top;
     const bottom = top + sc.clientHeight - cover();
     for (const seq of waiting) {
-      const r = elementOf(seq)?.getBoundingClientRect();
+      const li = elementOf(seq);
+      // reactions on a message that is not in the chat, all taken back: nothing is left to see
+      if (li === null) waiting.delete(seq);
+      const r = li?.getBoundingClientRect();
       // the chips are at the bottom of the bubble
       if (r?.height && r.bottom > top && r.bottom <= bottom + 1) waiting.delete(seq);
     }

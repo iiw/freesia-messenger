@@ -83,7 +83,7 @@ export function messageKeys(list) {
     if (!stop?.isConnected || !list.contains(document.activeElement)) move(from(list.lastElementChild, 'previousElementSibling'));
   };
   const itemOf = (e) => e.target.closest?.('.msg');
-  list.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') tools.get(itemOf(e))?.fill(); }, { passive: true });
+  list.addEventListener('pointerover', (e) => { tools.get(itemOf(e))?.fill(); }, { passive: true });
   list.addEventListener('focusin', (e) => {
     const li = itemOf(e);
     if (!tools.has(li)) return;

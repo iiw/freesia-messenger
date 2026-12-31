@@ -17,12 +17,11 @@ import (
 	"time"
 	"unicode"
 
-	"golang.org/x/crypto/blake2b"
-
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/fcrypto"
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/ijson"
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/proto"
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/wire"
+	"golang.org/x/crypto/blake2b"
 )
 
 // filesKeys returns the keys of a chat's files box.
@@ -84,7 +83,7 @@ func (e *Engine) resumeUploads() bool {
 		done, err := e.upload(u)
 		// SendFile itself tells why its file waits
 		if err != nil && !(u.Held != "" && u.ID == e.sending) {
-			e.warnf("file %q: %v", u.Name, err)
+			e.warnf("file %s: %v", Quoted(u.Name), err)
 		}
 		if done {
 			progress = true
@@ -675,19 +674,6 @@ var reservedNames = map[string]bool{
 	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true, "LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
 }
 
-// isBidiControl reports bidirectional formatting characters.
-func isBidiControl(r rune) bool {
-	switch {
-	case r == 0x061C, r == 0x200E, r == 0x200F:
-		return true
-	case r >= 0x202A && r <= 0x202E:
-		return true
-	case r >= 0x2066 && r <= 0x2069:
-		return true
-	}
-	return false
-}
-
 // SanitizeName reduces a received file name to a plain file name that
 // cannot point into another folder (section "Client Requirements"). A
 // leading dot is replaced: the file would be hidden, and some names are
@@ -736,26 +722,6 @@ func notAFile(name string) bool {
 }
 
 func utf8Start(c byte) bool { return c&0xC0 != 0x80 }
-
-// SafeText makes untrusted text safe to print to a terminal: control
-// characters and bidirectional formatting characters are shown as
-// escapes, so they cannot move the cursor or reorder the line.
-func SafeText(s string) string {
-	var b strings.Builder
-	for _, r := range ijson.CleanString(s) {
-		switch {
-		case r == '\n':
-			b.WriteString("\n    ")
-		case r == '\t':
-			b.WriteRune(' ')
-		case unicode.IsControl(r) || isBidiControl(r):
-			fmt.Fprintf(&b, "\\u{%04X}", r)
-		default:
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
-}
 
 // LocalCopy is what the local copy of a chat's files takes.
 type LocalCopy struct {

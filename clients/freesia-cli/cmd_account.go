@@ -76,7 +76,7 @@ func cmdSignIn(e *engine.Engine, a []string) error {
 		return err
 	}
 	stdout.workDone()
-	done(false, "signed in as %s", e.Blob().Name)
+	done(false, "signed in as %s", nameText(e.Blob().Name))
 	if again {
 		fmt.Fprintln(stdout, "this home keeps its history")
 		printOffer(e)
@@ -143,7 +143,7 @@ func cmdName(e *engine.Engine, a []string) error {
 	if err := e.SetName(pos[0]); err != nil {
 		return err
 	}
-	done(e.PendingChanges() > 0, "your name is now %q", pos[0])
+	done(e.PendingChanges() > 0, "your name is now %s", quoted(pos[0]))
 	return nil
 }
 
@@ -300,7 +300,7 @@ func changeKey(e *engine.Engine, sub string, kf keyFlags) error {
 
 func accountStatus(e *engine.Engine) error {
 	if b := e.Blob(); b != nil {
-		fmt.Fprintf(stdout, "account %s, invite code %s, blob revision %d\n", engine.SafeText(b.Name), engine.SafeText(b.Invite), b.Rev)
+		fmt.Fprintf(stdout, "account %s, invite code %s, blob revision %d\n", nameText(b.Name), nameText(b.Invite), b.Rev)
 	}
 	if stopped := e.Stopped(); stopped != "" {
 		fmt.Fprintf(stdout, "this device stopped using the account box: %s\n", stopped)

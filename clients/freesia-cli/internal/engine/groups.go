@@ -153,6 +153,9 @@ type ViewMsg struct {
 	WarnCode  string // the kind of Warning: one of the Warn constants, or ""
 	Shown     bool   // false for messages not shown (the warning may still be)
 	Event     string // hello, leave, meta: a short description
+
+	Original  *OriginalView // reply, quote, reaction: the message it refers to
+	Reactions []Reaction    // those that stand on the message
 }
 
 // Kinds of warnings on a message (ViewMsg.WarnCode); they are also the
@@ -211,6 +214,19 @@ func (tc *tagCheck) names(keys []string) string {
 	return strings.Join(out, ", ")
 }
 
+// shown is names with each name as ShowName shows it.
+func (tc *tagCheck) shown(keys []string) string {
+	var out []string
+	for _, k := range keys {
+		out = append(out, tc.titles[k])
+	}
+	sort.Strings(out)
+	for i, name := range out {
+		out[i] = ShowName(name)
+	}
+	return strings.Join(out, ", ")
+}
+
 // validTag reports whether a group record carries a valid tag of the
 // auth key ak for its sender.
 func validTag(gr *proto.GroupRecord, ak [32]byte) bool {
@@ -227,7 +243,7 @@ func validTag(gr *proto.GroupRecord, ak [32]byte) bool {
 func (tc *tagCheck) judge(f string, T []string, mayBeFirm bool, vm *ViewMsg) bool {
 	bd := tc.bind[f]
 	if bd != nil && bd.contested {
-		vm.Warning = "CONTESTED: several of your contacts wrote as this member: " + tc.names(keysOf(bd.contacts))
+		vm.Warning = "CONTESTED: several of your contacts wrote as this member: " + tc.shown(keysOf(bd.contacts))
 		vm.WarnCode = WarnContested
 		return false
 	}
@@ -265,12 +281,11 @@ func (tc *tagCheck) judge(f string, T []string, mayBeFirm bool, vm *ViewMsg) boo
 			}
 			tc.froms[c][f] = true
 		}
-		vm.Author = tc.names(T)
-		vm.Name = vm.Author
+		vm.Author, vm.Name = tc.shown(T), tc.names(T)
 		vm.Confirmed = true
 		return true
 	case elsewhere || bd.firm:
-		vm.Warning = "FORGERY: " + tc.names(T) + " wrote this in the name of another member"
+		vm.Warning = "FORGERY: " + tc.shown(T) + " wrote this in the name of another member"
 		vm.WarnCode = WarnForgery
 		return false
 	}
@@ -278,7 +293,7 @@ func (tc *tagCheck) judge(f string, T []string, mayBeFirm bool, vm *ViewMsg) boo
 	for _, c := range T {
 		bd.contacts[c] = true
 	}
-	vm.Warning = "CONTESTED: several of your contacts wrote as this member: " + tc.names(keysOf(bd.contacts))
+	vm.Warning = "CONTESTED: several of your contacts wrote as this member: " + tc.shown(keysOf(bd.contacts))
 	vm.WarnCode = WarnContested
 	tc.v.Warnings = append(tc.v.Warnings, vm.Warning)
 	return false
@@ -343,6 +358,7 @@ func (e *Engine) groupView(key string) *GroupView {
 	if self != nil {
 		selfKey = fcrypto.AuthKey(self, g)
 	}
+	origs := newOriginals()
 	seenID := map[string]bool{}
 	seenFrom := map[string]bool{}
 	member := func(f string, from []byte) *Member {
@@ -402,7 +418,7 @@ func (e *Engine) groupView(key string) *GroupView {
 		switch {
 		case selfOK:
 			vm.Own = true
-			vm.Author = myName + " (you)"
+			vm.Author = ShowName(myName) + " (you)"
 			vm.Name = myName
 			vm.Confirmed = true
 			changes = true
@@ -410,7 +426,7 @@ func (e *Engine) groupView(key string) *GroupView {
 			vm.Warning = "FORGERY: someone wrote this in your name"
 			vm.WarnCode = WarnForgeryOwnName
 			if len(T) > 0 {
-				vm.Warning += "; it carries valid tags of " + tc.names(T)
+				vm.Warning += "; it carries valid tags of " + tc.shown(T)
 			}
 		default:
 			firm := first && m.Type == proto.TypeHello && m.Valid && (cs.MinMissing == 0 || cs.MinMissing > r.Seq)
@@ -436,9 +452,9 @@ func (e *Engine) groupView(key string) *GroupView {
 				case !ok:
 					vm.Event = "(" + m.Type + " without a tag of the bound contact: ignored)"
 				case m.Type == proto.TypeHello:
-					vm.Event = "joined as " + quote(m.Name)
+					vm.Event = "joined as " + Quoted(m.Name)
 					if mem.IsMember && mem.Name != m.Name {
-						vm.Event = "is now called " + quote(m.Name) + " (was " + quote(mem.Name) + ")"
+						vm.Event = "is now called " + Quoted(m.Name) + " (was " + Quoted(mem.Name) + ")"
 					}
 					mem.Name = m.Name
 					mem.HasHello = true
@@ -450,23 +466,42 @@ func (e *Engine) groupView(key string) *GroupView {
 			case proto.TypeMeta:
 				if mem.IsMember {
 					v.Name = m.Title
-					vm.Event = "renamed the group to " + quote(m.Title)
+					vm.Event = "renamed the group to " + Quoted(m.Title)
 				}
 			}
 		}
 		if vm.Author == "" {
 			if mem.HasHello {
 				vm.Name = mem.Name
-				vm.Author = mem.Name + " (not confirmed)"
+				vm.Author = ShowName(mem.Name) + " (not confirmed)"
 			} else {
 				vm.Author = "unknown member " + f[:6] + " (not confirmed)"
 			}
 		}
-		vm.Shown = shown
+		if valid {
+			origs.add(vm, changes)
+		}
+		// of a reaction with a warning only the warning is shown (section
+		// "Checking Tags")
+		vm.Shown = shown && (m.Type != proto.TypeReaction || vm.Warning == "")
 		if vm.Shown || vm.Warning != "" {
 			v.Messages = append(v.Messages, vm)
 		}
 	}
+	origs.finish(func(from []byte) (name, author string, own bool) {
+		f := ijson.B64(from)
+		if me != nil && bytes.Equal(from, me) {
+			return myName, ShowName(myName) + " (you)", true
+		}
+		if bd := tc.bind[f]; bd != nil && len(bd.contacts) > 0 && !bd.contested {
+			keys := keysOf(bd.contacts)
+			return tc.names(keys), tc.shown(keys), false
+		}
+		if mem := v.Members[f]; mem != nil && mem.HasHello {
+			return mem.Name, ShowName(mem.Name), false
+		}
+		return "", "unknown member " + f[:6], false
+	})
 	v.Warnings = append(v.Warnings, lookAlikes(v, tc.titles)...)
 	return v
 }
@@ -498,8 +533,6 @@ func keysOf(m map[string]bool) []string {
 	sort.Strings(out)
 	return out
 }
-
-func quote(s string) string { return "\"" + s + "\"" }
 
 // skeleton is a rough stand-in for the UTS #39 skeleton: case folded,
 // without default-ignorable, bidirectional formatting and space
@@ -540,7 +573,7 @@ func lookAlikes(v *GroupView, titles map[string]string) []string {
 		if alike[skel] == nil {
 			skels = append(skels, skel)
 		}
-		alike[skel] = append(alike[skel], named{kind + " " + quote(name), ids})
+		alike[skel] = append(alike[skel], named{kind + " " + Quoted(name), ids})
 	}
 	// The contacts come first: with many members of one name, the warnings
 	// that count are those about a contact's.
@@ -579,7 +612,7 @@ func (e *Engine) MemberLines(key string) ([]string, error) {
 	}
 	v := e.GroupView(key)
 	titles := e.contactTitles()
-	lines := []string{"group " + quote(v.Name)}
+	lines := []string{"group " + Quoted(v.Name)}
 	for _, f := range v.Order {
 		m := v.Members[f]
 		status := "member"
@@ -589,7 +622,7 @@ func (e *Engine) MemberLines(key string) ([]string, error) {
 		case !m.IsMember:
 			status = "left"
 		}
-		name := quote(m.Name)
+		name := Quoted(m.Name)
 		if !m.HasHello {
 			name = f[:6]
 		}
@@ -600,13 +633,13 @@ func (e *Engine) MemberLines(key string) ([]string, error) {
 		case m.Contested:
 			var ts []string
 			for _, k := range m.Bound {
-				ts = append(ts, titles[k])
+				ts = append(ts, ShowName(titles[k]))
 			}
 			how = "CONTESTED between your contacts " + strings.Join(ts, ", ")
 		case len(m.Bound) > 0:
 			var ts []string
 			for _, k := range m.Bound {
-				ts = append(ts, titles[k])
+				ts = append(ts, ShowName(titles[k]))
 			}
 			kind := "provisionally"
 			if m.Firm {

@@ -251,6 +251,12 @@ type ChatState struct {
 	// since the chat was deleted on the server: 0 until it is kept, -1
 	// when the chat had no message to keep.
 	Archived int `json:"archived,omitempty"`
+	// ArchivedBy is the protocol version of the client that made it, 0
+	// for 1: one that did not know a message type left its messages out.
+	ArchivedBy int `json:"archived_by,omitempty"`
+	// Renewed is the imported history that Archived replaced, until it is
+	// deleted.
+	Renewed int `json:"renewed,omitempty"`
 	// ReadLimit is how many records a get asks for here, after an answer
 	// that did not fit in the time of its server; 0: the default.
 	ReadLimit uint64 `json:"read_limit,omitempty"`

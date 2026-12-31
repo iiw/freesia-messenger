@@ -26,7 +26,7 @@ func cmdGroup(e *engine.Engine, a []string) error {
 		if err != nil {
 			return err
 		}
-		done(false, "created the group %s (%s)", e.Title(key), key[:6])
+		done(false, "created the group %s (%s)", chatName(e, key), key[:6])
 		return nil
 	case "invite":
 		pos, err := args(flags("group invite GROUP CONTACT"), a, 2, 2)
@@ -44,7 +44,7 @@ func cmdGroup(e *engine.Engine, a []string) error {
 		if err := e.InviteToGroup(g, c); err != nil {
 			return err
 		}
-		done(e.Queued(c), "invited %s to the group %s", e.Title(c), e.Title(g))
+		done(e.Queued(c), "invited %s to the group %s", chatName(e, c), chatName(e, g))
 		return nil
 	case "key":
 		pos, err := args(flags("group key GROUP"), a, 1, 1)
@@ -73,7 +73,7 @@ func cmdGroup(e *engine.Engine, a []string) error {
 		if err != nil {
 			return err
 		}
-		done(false, "joined the group %s (%s)", e.Title(key), key[:6])
+		done(false, "joined the group %s (%s)", chatName(e, key), key[:6])
 		return nil
 	case "invitations":
 		if _, err := args(flags("group invitations"), a, 0, 0); err != nil {
@@ -94,11 +94,11 @@ func cmdGroup(e *engine.Engine, a []string) error {
 			return err
 		}
 		stdout.workDone()
-		done(false, "joined the group %s (%s)", e.Title(key), key[:6])
+		done(false, "joined the group %s (%s)", chatName(e, key), key[:6])
 		if inv, targets, err := e.ForwardTargets(pos[0]); err == nil && inv.Replaces != nil && len(targets) > 0 {
 			var names []string
 			for _, c := range targets {
-				names = append(names, engine.SafeText(c.Title))
+				names = append(names, nameText(c.Title))
 			}
 			fmt.Fprintf(stdout, "Members of the old group who are not contacts of the new group's creator get this invitation only if it is forwarded. You can forward it, unchanged, to: %s\n  group forward %s\n", strings.Join(names, ", "), inv.ID)
 		}
@@ -115,7 +115,7 @@ func cmdGroup(e *engine.Engine, a []string) error {
 		}
 		sent, err := e.ForwardInvitation(pos[0], to)
 		for _, i := range sent {
-			done(i.Waiting, "forwarded to %s", i.Title)
+			done(i.Waiting, "forwarded to %s", nameText(i.Title))
 		}
 		return err
 	case "decline":
@@ -128,9 +128,9 @@ func cmdGroup(e *engine.Engine, a []string) error {
 		if err != nil {
 			return err
 		}
-		line := fmt.Sprintf("declined the invitation to the group %q", title)
+		line := fmt.Sprintf("declined the invitation to the group %s", quoted(title))
 		if n > 1 {
-			line = fmt.Sprintf("declined %d invitations to the group %q", n, title)
+			line = fmt.Sprintf("declined %d invitations to the group %s", n, quoted(title))
 		}
 		done(false, "%s; nobody is told, and it is no longer listed on this device", line)
 		return nil
@@ -143,12 +143,12 @@ func cmdGroup(e *engine.Engine, a []string) error {
 		if err != nil {
 			return err
 		}
-		old := e.Title(g)
+		old := chatName(e, g)
 		title := strings.TrimSpace(strings.Join(pos[1:], " "))
 		if err := e.RenameGroup(g, title); err != nil {
 			return err
 		}
-		done(e.Queued(g), "renamed the group %s to %s", old, title)
+		done(e.Queued(g), "renamed the group %s to %s", old, nameText(title))
 		return nil
 	case "leave":
 		pos, err := args(flags("group leave GROUP"), a, 1, 1)
@@ -162,7 +162,7 @@ func cmdGroup(e *engine.Engine, a []string) error {
 		if err := e.LeaveGroup(g); err != nil {
 			return err
 		}
-		done(e.Queued(g) || e.PendingChanges() > 0, "left the group %s", e.Title(g))
+		done(e.Queued(g) || e.PendingChanges() > 0, "left the group %s", chatName(e, g))
 		return nil
 	case "members":
 		pos, err := args(flags("group members GROUP"), a, 1, 1)
@@ -192,7 +192,7 @@ func printInvitations(e *engine.Engine) {
 		fmt.Fprintln(stdout, "no invitations")
 	}
 	for _, inv := range invs {
-		fmt.Fprintf(stdout, "%s  %q from %s  (%s)\n", inv.ID, engine.SafeText(inv.Title), engine.SafeText(inv.From), inv.Status)
+		fmt.Fprintf(stdout, "%s  %s from %s  (%s)\n", inv.ID, quoted(inv.Title), nameText(inv.From), inv.Status)
 		if slices.ContainsFunc(invs, func(o engine.Invitation) bool { return o.ID == inv.ID && !proto.SameServer(o.Server, inv.Server) }) {
 			fmt.Fprintf(stdout, "    at %s; another invitation to this group names another server: ask the members which is right\n", inv.Server)
 		}
@@ -201,7 +201,7 @@ func printInvitations(e *engine.Engine) {
 		}
 		oldTitle, belongs, excluded := e.InvitationContext(&inv)
 		if belongs {
-			fmt.Fprintf(stdout, "    continues your group %q (%s); accepting closes it\n", engine.SafeText(oldTitle), ijson.B64(inv.Replaces)[:6])
+			fmt.Fprintf(stdout, "    continues your group %s (%s); accepting closes it\n", quoted(oldTitle), ijson.B64(inv.Replaces)[:6])
 		} else {
 			fmt.Fprintf(stdout, "    continues a group you do not belong to (%s)\n", ijson.B64(inv.Replaces)[:6])
 		}
@@ -236,9 +236,9 @@ func cmdRecreate(e *engine.Engine, a []string) error {
 		return err
 	}
 	stdout.workDone()
-	fmt.Fprintf(stdout, "the group %s (%s) continues %s\n", engine.SafeText(e.Title(res.Group)), res.Group[:6], engine.SafeText(e.Title(g)))
+	fmt.Fprintf(stdout, "the group %s (%s) continues %s\n", chatName(e, res.Group), res.Group[:6], chatName(e, g))
 	for _, i := range res.Invited {
-		done(i.Waiting, "  invited %s", i.Title)
+		done(i.Waiting, "  invited %s", nameText(i.Title))
 	}
 	for _, t := range res.Skipped {
 		fmt.Fprintf(stdout, "  not invited: %s\n", engine.SafeText(t))

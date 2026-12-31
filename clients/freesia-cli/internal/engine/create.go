@@ -281,7 +281,7 @@ const (
 type ErrReplaceDecision struct{ Title string }
 
 func (e *ErrReplaceDecision) Error() string {
-	return fmt.Sprintf("this key replaces your direct chat %q; run again with --replace to accept, or --no-replace to add it as a new chat", e.Title)
+	return fmt.Sprintf("this key replaces your direct chat %s; run again with --replace to accept, or --no-replace to add it as a new chat", Quoted(e.Title))
 }
 
 // AddContact joins a direct chat from its key text (the steps of B in
@@ -413,11 +413,20 @@ func (e *Engine) joinChat(secret []byte, server, kind string, newEntry func(key 
 		return "", fmt.Errorf("the %s was not added to the blob", noun)
 	}
 	cs.Following = true
-	needHello := !e.hasHello(key, en.Me, true)
+	needHello := !e.hasHello(key, en.Me, true) && !e.queuedFor(key, PurposeHello)
 	if kind == proto.EntryGroup {
-		needHello = !e.GroupView(key).IsMember(en.Me)
+		// the last of what waits decides whether the user is a member once
+		// all is stored
+		switch e.lastWaiting(key)[string(en.Me)] {
+		case PurposeLeave:
+			needHello = true
+		case PurposeHello:
+			needHello = false
+		default:
+			needHello = !e.GroupView(key).IsMember(en.Me)
+		}
 	}
-	if needHello && !e.queuedFor(key, PurposeHello) {
+	if needHello {
 		if err := e.queueMessage(key, proto.HelloJSON(randomID(), e.nowMS(), en.Me, e.Blob().Name), proto.TypeHello, PurposeHello); err != nil {
 			return "", err
 		}

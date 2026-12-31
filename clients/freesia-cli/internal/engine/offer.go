@@ -130,7 +130,7 @@ func (e *Engine) dropOrphanCreates() {
 	var keep []*Create
 	for _, c := range e.acct().Creates {
 		if c.EntryDone && (b == nil || b.Find(c.Secret) == nil) {
-			e.warnf("the chat %q created on this device was not added to the account", c.Title)
+			e.warnf("the chat %s created on this device was not added to the account", Quoted(c.Title))
 			continue
 		}
 		keep = append(keep, c)
@@ -161,7 +161,7 @@ func (e *Engine) OfferLines() []string {
 		if en.Kind == proto.EntryGroup {
 			kind = "the group"
 		}
-		s := kind + " " + quote(en.Title)
+		s := kind + " " + Quoted(en.Title)
 		if en.Left {
 			s += " (marked left)"
 		}
@@ -173,9 +173,9 @@ func (e *Engine) OfferLines() []string {
 	for _, c := range of.Changes {
 		switch c.Op {
 		case OpName:
-			lines = append(lines, "change your name to "+quote(c.Text))
+			lines = append(lines, "change your name to "+Quoted(c.Text))
 		case OpInvite:
-			lines = append(lines, "set the invite code to "+quote(c.Text))
+			lines = append(lines, "set the invite code to "+Quoted(c.Text))
 		case OpAdd, OpReadd, OpEntry, OpRaw:
 			lines = append(lines, "add "+describe(c.Text))
 		case OpSet:
@@ -185,16 +185,16 @@ func (e *Engine) OfferLines() []string {
 			}
 			if c.Left != nil {
 				if *c.Left {
-					lines = append(lines, "mark "+quote(t)+" left or hidden")
+					lines = append(lines, "mark "+Quoted(t)+" left or hidden")
 				} else {
-					lines = append(lines, "show "+quote(t)+" again (not left)")
+					lines = append(lines, "show "+Quoted(t)+" again (not left)")
 				}
 			}
 			if c.Via != "" {
-				lines = append(lines, "record that the key of "+quote(t)+" was given as "+c.Via)
+				lines = append(lines, "record that the key of "+Quoted(t)+" was given as "+c.Via)
 			}
 			if c.Title != "" {
-				lines = append(lines, "rename "+quote(t)+" to "+quote(c.Title))
+				lines = append(lines, "rename "+Quoted(t)+" to "+Quoted(c.Title))
 			}
 		}
 	}

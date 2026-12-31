@@ -42,6 +42,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [Making commit-versus-event races deterministic in server tests](deterministic-event-order-tests.md) — when a server test must reproduce an event that arrives after a commit or after an answer, a database outage or a lost COMMIT, or a race test is flaky
 - [Reserve then Cancel does not give the token back](rate-limiter-wait-consumes-token.md) — before writing a "would this be limited" check with golang.org/x/time/rate, or when a server answers 429 / err limit to ordinary traffic
 - [Go's encoding/json takes null for a string or a slice](go-json-null-is-silent.md) — before writing a Go reader that must refuse or skip values of the wrong type in JSON from outside
+- [Running dev.sh in a container where you are root](dev-server-as-root.md) — when initdb refuses to run as root in a cloud session, or before running the integration or interop tests there
 - [Finding dead Go code without network access](go-dead-code-offline.md) — before looking for unused code in the Go server or the console client, or when `deadcode` cannot be installed
 - [Tests that pass without testing anything](vacuous-vector-tests.md) — when writing any new test, above all one that reads test-vectors.json or another fixture; when a test passes on deliberately broken code
 
@@ -57,6 +58,8 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [Service worker caches belong to the origin](service-worker-caches-per-origin.md) — before changing install or activate in sw.js, or adding a service worker registration
 - [Settled client UI decisions](settled-client-ui-decisions.md) — when the author asks for "desktop version"; before proposing a new prompt, permission request, onboarding step or shortcut list in a client, or changing client defaults such as notifications or automatic file downloads; before changing what a push notification says; before proposing an export of all chats; before deleting local data of a left group or hidden chat
 - [A push for one's own message: `here` was never sent](push-own-message-here.md) — when a device gets a push for its own message or while the app is open, or before changing when the PWA sends `here`, or when the PWA test suite hangs after a change to push or the service worker
+- [Text of others inside a line the program writes](hostile-text-in-output.md) — before changing what the console client prints, or joining names, titles or texts of others with other words in one line
+- [Histories of deleted chats that an older client kept](histories-kept-by-older-clients.md) — when a client learns a new message type, or before remaking the archives of deleted chats in the PWA
 - [ZIP files of history exports: writing and checking them](zip-history-exports.md) — before changing how a client writes or reads a history ZIP, or when one client cannot read the other's
 - [Checking the PWA's own QR encoder and decoder](qr-codec-testing.md) — before changing js/qr/, or when a QR code does not scan; to check our codes against the browser's BarcodeDetector
 - [Splitting a large PWA module without a bundler or a linter](split-es-module/README.md) — before splitting or merging modules in clients/freesia-pwa/js/ui, or when the page says a module "does not provide an export named"

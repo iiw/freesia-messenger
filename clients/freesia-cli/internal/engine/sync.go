@@ -67,13 +67,13 @@ func (e *Engine) finishDeletions() {
 			continue
 		}
 		if e.Refused(cs.Server) {
-			e.warnf("the deletion of chat %q is not finished: its server no longer accepts this client; run sync --retry to try it again", e.Title(key))
+			e.warnf("the deletion of chat %s is not finished: its server no longer accepts this client; run sync --retry to try it again", Quoted(e.Title(key)))
 			continue
 		}
 		if err := e.deleteNow(key); err != nil {
-			e.warnf("finishing the deletion of chat %q failed (%v); it is tried again on the next sync", e.Title(key), err)
+			e.warnf("finishing the deletion of chat %s failed (%v); it is tried again on the next sync", Quoted(e.Title(key)), err)
 		} else {
-			e.warnf("the deletion of chat %q was finished", e.Title(key))
+			e.warnf("the deletion of chat %s was finished", Quoted(e.Title(key)))
 		}
 	}
 }
@@ -350,7 +350,7 @@ func (e *Engine) chatGone(key, reason string) {
 		return drop
 	})
 	for _, text := range unsent {
-		e.warnf("chat %q: a message that still waited is not sent: %s%s", e.chatTitle(key), reason, text)
+		e.warnf("chat %s: a message that still waited is not sent: %s%s", Quoted(e.chatTitle(key)), reason, text)
 	}
 	// A client that learns that the messages box no longer exists
 	// deletes its files box, in case a deletion was interrupted; for a
@@ -360,7 +360,7 @@ func (e *Engine) chatGone(key, reason string) {
 		e.deleteFilesBox(key, en)
 	}
 	// Its history is kept as an imported history (plan 3.8).
-	e.warnf("chat %q: %s; %s", e.chatTitle(key), reason, e.keepDeletedNote(key))
+	e.warnf("chat %s: %s; %s", Quoted(e.chatTitle(key)), reason, e.keepDeletedNote(key))
 }
 
 func (e *Engine) deleteFilesBox(key string, en *proto.ChatEntry) error {

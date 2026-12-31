@@ -47,6 +47,11 @@ Chats
                                deleted chats, whose history is kept as an imported history
   read CHAT [--all]            sync, then print new (or all) messages
   send CHAT TEXT...            send a text message
+  send-reply CHAT MSG TEXT...  answer a message (MSG: its number in read, without the #)
+  send-quote CHAT MSG --fragment FRAGMENT TEXT...
+                               answer a part of a message, given exactly as it is written there
+  send-reaction CHAT MSG EMOJI [--remove]
+                               put an emoji on a message, or take it back
   listen                       print unread messages, stay connected and print new ones
                                as they arrive
   contact new --title T [--via text|scan]          create a direct chat, print its key
@@ -76,7 +81,7 @@ Chats
 
 Files
   file send CHAT PATH          send a file
-  file get CHAT MSG OUT        download a file (MSG: the #number shown by read)
+  file get CHAT MSG OUT        download a file (MSG: its number in read, without the #)
   file get-all CHAT            download every file of a chat into this home's local copy
   file free CHAT --yes         delete every file of a chat from the server
   file local [CHAT] [--delete] the space downloaded files take in this home; --delete removes
@@ -109,7 +114,7 @@ The home defaults to $FREESIA_HOME or ~/.freesia-cli.
 
 // clientVersion is the version of freesia-cli: a whole number, raised
 // with every release (the first in main is 1).
-const clientVersion = 1
+const clientVersion = 2
 
 func main() {
 	os.Exit(run(os.Args[1:]))
@@ -322,6 +327,12 @@ func dispatch(e *engine.Engine, cmd string, args []string) error {
 		return cmdRead(e, args)
 	case "send":
 		return cmdSend(e, args)
+	case "send-reply":
+		return cmdSendReply(e, args)
+	case "send-quote":
+		return cmdSendQuote(e, args)
+	case "send-reaction":
+		return cmdSendReaction(e, args)
 	case "listen":
 		return cmdListen(e, args)
 	case "contact":

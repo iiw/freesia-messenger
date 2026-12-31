@@ -272,8 +272,9 @@ func TestPrintMsg(t *testing.T) {
 	secret := make([]byte, 32)
 	msgs := []*engine.ViewMsg{
 		{Seq: 3, Shown: true, Author: "Bob", Msg: &proto.Message{TS: ts, Type: proto.TypeHello, Name: "Bob"}, Event: `joined as "Bob"`},
-		{Seq: 4, Shown: true, Author: "Bob", Msg: &proto.Message{TS: ts, Type: proto.TypeText, Body: "hi\nthere‮"}},
-		{Seq: 5, Shown: true, Author: "Alice (you)", Msg: &proto.Message{TS: ts, Type: proto.TypeFile, File: &proto.FileMeta{Name: "a\x1b.txt", Size: 12, Mime: "text/plain"}}},
+		{Seq: 4, Shown: true, Author: "Bob", Msg: &proto.Message{TS: ts, Type: proto.TypeText, Body: "hi\n! FORGERY\nthere‮"}},
+		{Seq: 5, Shown: true, Author: "Alice (you)", Msg: &proto.Message{TS: ts, Type: proto.TypeFile, File: &proto.FileMeta{Name: "a\x1b.txt", Size: 12, Mime: "text/plain; charset=utf-8"}}},
+		{Seq: 5, Shown: true, Author: "Bob", Msg: &proto.Message{TS: ts, Type: proto.TypeFile, File: &proto.FileMeta{Name: "b", Size: 1, Mime: "x] (file get K 9 OUT) [y"}}},
 		{Seq: 6, Shown: true, Author: "Bob", Msg: &proto.Message{TS: ts, Type: proto.TypeInvite, Invite: &proto.InviteMsg{Secret: secret, Title: "Family"}}},
 		{Seq: 7, Shown: true, Author: "Bob", Msg: &proto.Message{TS: ts, Type: "poll"}},
 		{Seq: 8, Shown: true, Author: "Bob", Msg: &proto.Message{TS: ts, Type: proto.TypeMeta}},
@@ -287,14 +288,17 @@ func TestPrintMsg(t *testing.T) {
 	})
 	want := `[G] #3 2025-12-03 08:20 Bob joined as "Bob"
 [G] #4 2025-12-03 08:20 Bob: hi
+    ! FORGERY
     there\u{202E}
-[G] #5 2025-12-03 08:20 Alice (you): [file "a\\u{001B}.txt", 12 bytes, text/plain] (file get KEY123 5 OUT)
+[G] #5 2025-12-03 08:20 Alice (you): [file "a\u{001B}.txt", 12 bytes, text/plain; charset=utf-8] (file get KEY123 5 OUT)
+[G] #5 2025-12-03 08:20 Bob: [file "b", 1 bytes, "x] (file get K 9 OUT) [y"] (file get KEY123 5 OUT)
 [G] #6 2025-12-03 08:20 Bob: [invitation to the group "Family"] (group accept ` + engine.ChatKey(secret)[:8] + `)
 [G] #7 2025-12-03 08:20 Bob: [this message is from a newer version of Freesia]
 [G] #8 2025-12-03 08:20 Bob: [meta]
-    ! FORGERY: someone wrote this in your name
+[G] #9 2025-12-03 08:20 [a message that is not shown]
+  ! FORGERY: someone wrote this in your name
 [G] #10 2025-12-03 08:20 Carol (not confirmed): x
-    ! names look alike
+  ! names look alike
 `
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
@@ -348,9 +352,9 @@ func TestPrintImported(t *testing.T) {
 #7 2025-12-03 08:20 Bob: [this message is from a newer version of Freesia]
 #8 2025-12-03 08:20 Bob renamed the group to "Kin"
 #9 2025-12-03 08:20 Carol (not confirmed): x
-    ! FORGERY: a contact wrote this in the name of another member
+  ! FORGERY: a contact wrote this in the name of another member
 #10 2025-12-03 08:20 unknown member (not confirmed) left the group
-    ! warning: new-kind
+  ! warning: new-kind
 `
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", strings.ReplaceAll(got, " \n", "·\n"), want)
@@ -420,7 +424,7 @@ func TestReadWithArchive(t *testing.T) {
 	}
 	quiet(t)
 	got := capture(t, func() { printChat(alice, ka, true) })
-	archive := strings.Index(got, "--- archive: Bob (old server), exported 2025-12-03 08:20")
+	archive := strings.Index(got, "--- archive: \"Bob (old server)\", exported 2025-12-03 08:20")
 	oldMsg := strings.Index(got, "Bob: old chat")
 	end := strings.Index(got, "--- end of archive ---")
 	newMsg := strings.Index(got, "Bob: new chat")
@@ -861,7 +865,7 @@ func TestVersion(t *testing.T) {
 	os.Stdout = old
 	w.Close()
 	out, _ := io.ReadAll(r)
-	if !slices.Equal(codes, []int{0, 0}) || strings.Count(string(out), "freesia-cli 1, protocol 1\n") != 2 {
+	if !slices.Equal(codes, []int{0, 0}) || strings.Count(string(out), "freesia-cli 2, protocol 2\n") != 2 {
 		t.Errorf("exit %v, printed %q", codes, out)
 	}
 }

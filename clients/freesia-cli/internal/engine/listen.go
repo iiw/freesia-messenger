@@ -35,7 +35,14 @@ func (e *Engine) Listen(ctx context.Context, print Printer, warn func(key, w str
 		}
 	}
 	emit := func() error {
+		later := map[string]bool{}
 		for key := range e.fresh {
+			// Without an entry, after a join that was cut off, nobody can
+			// tell who wrote what: its messages are printed once it is there.
+			if e.entry(key) == nil && e.createOf(key) == nil {
+				later[key] = true
+				continue
+			}
 			msgs, warnings := e.Messages(key)
 			for _, w := range warnings {
 				if !warned[key+"\x00"+w] {
@@ -55,7 +62,7 @@ func (e *Engine) Listen(ctx context.Context, print Printer, warn func(key, w str
 				e.MarkRead(key)
 			}
 		}
-		e.fresh = map[string]bool{}
+		e.fresh = later
 		return nil
 	}
 	if err := e.Sync(); err != nil {

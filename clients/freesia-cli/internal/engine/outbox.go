@@ -146,7 +146,7 @@ func (e *Engine) flushOutbox(server string) bool {
 		if cs := e.st.Chats[it.Chat]; cs != nil && cs.Deleted != "" {
 			// queued by an earlier version, which kept it
 			if text := e.queuedText(it); text != "" {
-				e.warnf("chat %q was deleted before this was sent%s", e.chatTitle(it.Chat), text)
+				e.warnf("chat %s was deleted before this was sent%s", Quoted(e.chatTitle(it.Chat)), text)
 			}
 			e.removeOut(it.ID)
 			e.lose(it.ID, "the chat was deleted")
@@ -160,7 +160,7 @@ func (e *Engine) flushOutbox(server string) bool {
 			// long as the record waits, although the user hid the chat
 			e.removeOut(it.ID)
 			e.lose(it.ID, "you hid the chat")
-			e.warnf("chat %q is hidden and its server takes too long to answer: what still waited is not sent%s", e.chatTitle(it.Chat), e.queuedText(it))
+			e.warnf("chat %s is hidden and its server takes too long to answer: what still waited is not sent%s", Quoted(e.chatTitle(it.Chat)), e.queuedText(it))
 			continue
 		}
 		if e.Refused(it.Server) {
@@ -172,7 +172,7 @@ func (e *Engine) flushOutbox(server string) bool {
 			if by := e.ContinuedBy(it.Chat); by != "" {
 				e.removeOut(it.ID)
 				e.lose(it.ID, "the group is "+by)
-				e.warnf("group %q is %s: a message that still waited is not sent there any more%s", e.Title(it.Chat), by, e.queuedText(it))
+				e.warnf("group %s is %s: a message that still waited is not sent there any more%s", Quoted(e.Title(it.Chat)), by, e.queuedText(it))
 				continue
 			}
 		}
@@ -246,9 +246,9 @@ func (e *Engine) flushOutbox(server string) bool {
 			}
 			it.NotBefore = now + hourMS
 			if it.CreateID != 0 {
-				e.warnf("creating %q: %s; the creation is retried every hour, or drop it with cancel %s", e.chatTitle(it.Chat), refused(code, "your invite code"), it.Chat[:6])
+				e.warnf("creating %s: %s; the creation is retried every hour, or drop it with cancel %s", Quoted(e.chatTitle(it.Chat)), refused(code, "your invite code"), it.Chat[:6])
 			} else {
-				e.warnf("chat %q: %s; the message stays queued and is retried later", e.chatTitle(it.Chat), refused(code, "the chat creator's invite code"))
+				e.warnf("chat %s: %s; the message stays queued and is retried later", Quoted(e.chatTitle(it.Chat)), refused(code, "the chat creator's invite code"))
 			}
 		case "notfound":
 			if it.Files {
@@ -268,7 +268,7 @@ func (e *Engine) flushOutbox(server string) bool {
 		default:
 			e.removeOut(it.ID)
 			e.lose(it.ID, "the server refused the record ("+code+")")
-			e.warnf("chat %q: the server refused a record (%s); it was dropped%s", e.chatTitle(it.Chat), code, e.queuedText(it))
+			e.warnf("chat %s: the server refused a record (%s); it was dropped%s", Quoted(e.chatTitle(it.Chat)), code, e.queuedText(it))
 		}
 	}
 	return progress
@@ -277,26 +277,19 @@ func (e *Engine) flushOutbox(server string) bool {
 // queuedText returns what a queued record says, for a warning about its
 // loss.
 func (e *Engine) queuedText(it *OutItem) string {
-	text, err := openText(fcrypto.BoxKeys(e.st.Chats[it.Chat].Secret), it.Record)
-	if err != nil {
-		return ""
-	}
-	var m *proto.Message
-	if e.isGroup(it.Chat) {
-		if g, err := proto.ParseGroupRecord(text); err == nil {
-			m = g.Msg
-		}
-	} else if d, err := proto.ParseMessage(text); err == nil {
-		m = d
-	}
+	m := e.queuedMessage(it)
 	switch {
-	case m == nil:
-	case m.Type == proto.TypeText:
-		return ": " + quote(m.Body)
+	case m == nil || !m.Valid:
+	case m.Type == proto.TypeReaction && m.On:
+		return ": the reaction " + m.Body
+	case m.Type == proto.TypeReaction:
+		return ": taking back the reaction " + m.Body
+	case m.Body != "":
+		return `: "` + m.Body + `"` // as it was typed, to be copied
 	case m.File != nil:
-		return ": the file " + quote(m.File.Name)
+		return ": the file " + Quoted(m.File.Name)
 	case m.Invite != nil:
-		return ": the invitation to the group " + quote(m.Invite.Title)
+		return ": the invitation to the group " + Quoted(m.Invite.Title)
 	}
 	return ""
 }
@@ -341,7 +334,7 @@ func (e *Engine) sealMessage(key string, msg []byte, typ string) ([]byte, error)
 		if rec, ok := sealPadded(k, msg); ok {
 			return rec, nil
 		}
-		return nil, errors.New("the message is longer than the largest record")
+		return nil, errRecordSize
 	}
 	// A message too long with every tag leaves out those of contacts that
 	// are not confirmed members (section "Whom to Tag").
@@ -358,7 +351,7 @@ func (e *Engine) sealMessage(key string, msg []byte, typ string) ([]byte, error)
 			return rec, nil
 		}
 	}
-	return nil, errors.New("the message is longer than the largest record")
+	return nil, errRecordSize
 }
 
 // queueMessage seals a message and adds it to the send queue.

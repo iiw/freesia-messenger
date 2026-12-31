@@ -102,14 +102,14 @@ func (e *Engine) Resolve(arg string) (string, error) {
 	byID := false
 	for _, c := range list {
 		id := len(arg) >= 3 && strings.HasPrefix(c.Key, arg)
-		if id || c.Title == arg {
+		if id || isNamed(c.Title, arg) {
 			found = append(found, c.Key)
 			byID = byID || id
 		}
 	}
 	switch len(found) {
 	case 0:
-		return "", fmt.Errorf("no chat %q (see the chats command)", arg)
+		return "", fmt.Errorf("no chat %s (see the chats command)", Quoted(arg))
 	case 1:
 		return found[0], nil
 	}
@@ -117,7 +117,13 @@ func (e *Engine) Resolve(arg string) (string, error) {
 	if byID {
 		advice = "Use the number from the chats command."
 	}
-	return "", Advise(fmt.Sprintf("%q names several chats", arg), advice)
+	return "", Advise(Quoted(arg)+" names several chats", advice)
+}
+
+// isNamed reports whether arg is a name or a title, as it is or as lists
+// show it, with a space for a line break or a tab.
+func isNamed(name, arg string) bool {
+	return name == arg || strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ").Replace(name) == arg
 }
 
 // KnownID reports whether arg is the id of a chat or an invitation in
@@ -177,6 +183,7 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 	names := map[string]string{}
 	var others []string
 	var msgs []*ViewMsg
+	origs := newOriginals()
 	for _, r := range bySeq(cs.Records) {
 		m, err := proto.ParseMessage([]byte(r.Text))
 		if err != nil || seen[string(m.ID)] {
@@ -193,11 +200,14 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 		vm.Shown = shown
 		if valid && m.Type == proto.TypeHello {
 			if prev, ok := names[f]; ok {
-				vm.Event = "is now called " + quote(m.Name) + " (was " + quote(prev) + ")"
+				vm.Event = "is now called " + Quoted(m.Name) + " (was " + Quoted(prev) + ")"
 			} else {
-				vm.Event = "joined as " + quote(m.Name)
+				vm.Event = "joined as " + Quoted(m.Name)
 			}
 			names[f] = m.Name
+		}
+		if valid {
+			origs.add(vm, true)
 		}
 		if vm.Shown {
 			msgs = append(msgs, vm)
@@ -207,10 +217,10 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 		f := ijson.B64(vm.Msg.From)
 		switch {
 		case vm.Own:
-			vm.Author = myName + " (you)"
+			vm.Author = ShowName(myName) + " (you)"
 			vm.Name = myName
 		case names[f] != "":
-			vm.Author = names[f]
+			vm.Author = ShowName(names[f])
 			vm.Name = names[f]
 		default:
 			vm.Author = "the other participant"
@@ -220,6 +230,18 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 			vm.WarnCode = WarnThirdParticipant
 		}
 	}
+	origs.finish(func(from []byte) (name, author string, own bool) {
+		f := ijson.B64(from)
+		switch {
+		case me != nil && bytes.Equal(from, me):
+			return myName, ShowName(myName) + " (you)", true
+		case names[f] != "":
+			return names[f], ShowName(names[f]), false
+		case slices.Contains(others, f):
+			return "", "the other participant", false
+		}
+		return "", "an unknown participant " + shortFrom(from), false
+	})
 	var warnings []string
 	if len(others) > 1 {
 		warnings = append(warnings, fmt.Sprintf("WARNING: %d different participants besides you wrote in this direct chat: someone else knows its key", len(others)))
@@ -236,7 +258,8 @@ func (e *Engine) unread(key string) int {
 	msgs, _ := e.Messages(key)
 	n := 0
 	for _, m := range msgs {
-		if m.Own || !m.Shown || m.Event != "" || m.Seq <= cs.ReadUpTo {
+		// one not shown is among them for its warning: that is unread too
+		if m.Own || m.Event != "" || m.Seq <= cs.ReadUpTo {
 			continue
 		}
 		if m.Msg.Type == proto.TypeHello || m.Msg.Type == proto.TypeLeave {
@@ -256,14 +279,22 @@ func (e *Engine) MarkRead(key string) {
 	}
 }
 
-// SendText writes a text message. It returns nil once the message is
-// stored or queued (see Queued), and an error if it will not be sent.
-func (e *Engine) SendText(key, text string) error {
+// checkMessage refuses a text that no message can carry.
+func checkMessage(text string) error {
 	if err := checkText(text); err != nil {
 		return err
 	}
 	if utf8.RuneCountInString(text) > proto.MaxText {
 		return fmt.Errorf("the message is too long: at most %d characters", proto.MaxText)
+	}
+	return nil
+}
+
+// SendText writes a text message. It returns nil once the message is
+// stored or queued (see Queued), and an error if it will not be sent.
+func (e *Engine) SendText(key, text string) error {
+	if err := checkMessage(text); err != nil {
+		return err
 	}
 	if e.isGroup(key) {
 		// Catch up first: the tags go to the contacts confirmed as
@@ -272,12 +303,20 @@ func (e *Engine) SendText(key, text string) error {
 			e.warnErr(err)
 		}
 	}
+	return e.post(key, proto.TypeText, func(id []byte, ts uint64, me []byte) []byte {
+		return proto.TextJSON(id, ts, me, text)
+	})
+}
+
+// post writes a message to a chat, which is caught up with if it is a
+// group: build makes its JSON text. It returns nil once the message is
+// stored or queued, and an error if it will not be sent.
+func (e *Engine) post(key, typ string, build func(id []byte, ts uint64, me []byte) []byte) error {
 	if err := e.writable(key); err != nil {
 		return err
 	}
-	me := e.myMe(key)
 	id := e.newID()
-	if err := e.queueMessageAs(id, key, proto.TextJSON(randomID(), e.nowMS(), me, text), proto.TypeText, PurposeMsg); err != nil {
+	if err := e.queueMessageAs(id, key, build(randomID(), e.nowMS(), e.myMe(key)), typ, PurposeMsg); err != nil {
 		return err
 	}
 	e.st.Chats[key].LastUsed = e.now().UnixMilli()
@@ -374,15 +413,9 @@ func (e *Engine) RenameGroup(key, title string) error {
 	if err := e.Sync(); err != nil {
 		e.warnErr(err)
 	}
-	if err := e.writable(key); err != nil {
-		return err
-	}
-	id := e.newID()
-	if err := e.queueMessageAs(id, key, proto.MetaJSON(randomID(), e.nowMS(), en.Me, title), proto.TypeMeta, PurposeMsg); err != nil {
-		return err
-	}
-	e.st.Chats[key].LastUsed = e.now().UnixMilli()
-	return e.sentOrQueued(id, e.Sync())
+	return e.post(key, proto.TypeMeta, func(id []byte, ts uint64, me []byte) []byte {
+		return proto.MetaJSON(id, ts, me, title)
+	})
 }
 
 // Delete deletes a chat's boxes on the server: the files box, then the
@@ -509,26 +542,30 @@ func (e *Engine) leaveAfterHellos(key string) {
 	if cs == nil || cs.Deleted != "" {
 		return
 	}
-	waiting := map[string][]byte{} // the senders whose last record in the queue is a hello
+	for from, purpose := range e.lastWaiting(key) {
+		if purpose != PurposeHello {
+			continue
+		}
+		if err := e.queueMessage(key, proto.LeaveJSON(randomID(), e.nowMS(), []byte(from)), proto.TypeLeave, PurposeLeave); err != nil {
+			e.warnErr(err)
+		}
+	}
+}
+
+// lastWaiting tells, for each sender with a hello or a leave in the send
+// queue for a group, which of the two waits last.
+func (e *Engine) lastWaiting(key string) map[string]string {
+	cs := e.st.Chats[key]
+	last := map[string]string{}
 	for _, it := range e.acct().Outbox {
 		if it.Chat != key || it.Files || it.Purpose != PurposeHello && it.Purpose != PurposeLeave {
 			continue
 		}
-		from := senderOf(cs, it.Record)
-		if from == nil {
-			continue
-		}
-		if it.Purpose == PurposeHello {
-			waiting[string(from)] = from
-		} else {
-			delete(waiting, string(from))
+		if from := senderOf(cs, it.Record); from != nil {
+			last[string(from)] = it.Purpose
 		}
 	}
-	for _, from := range waiting {
-		if err := e.queueMessage(key, proto.LeaveJSON(randomID(), e.nowMS(), from), proto.TypeLeave, PurposeLeave); err != nil {
-			e.warnErr(err)
-		}
-	}
+	return last
 }
 
 // senderOf returns the sender in a record of a group, or nil.

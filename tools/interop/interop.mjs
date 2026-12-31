@@ -135,6 +135,41 @@ await until(async () => (await c.messages(chatId)).some((m) => m.text === 'store
 check(cliDup.split('stored twice').length === 2 && (await c.messages(chatId)).filter((m) => m.text === 'stored twice').length === 1,
   'duplicate record: one message on the CLI and on the PWA');
 
+// Answers of protocol version 2 (draft, "Replies, Quotes and Reactions").
+// The PWA's core does not know them yet: it must show a reply as a
+// message of a newer version and leave a reaction out; what it would
+// write itself is built here with its own JSON, record and send code.
+const line = (text, part) => text.split('\n').find((l) => l.includes(part)) || '';
+const numberOf = (part) => /^#(\d+)/.exec(line(cli('read', 'Pat', '--all'), part))?.[1];
+await c.send(chatId, 'Dinner at 7. "Bread"?\n\u{1F35E}');
+await until(async () => !(await c.messages(chatId)).some((m) => m.pending), 'the message to answer');
+const dinner = numberOf('Dinner at 7.');
+cli('send-reply', 'Pat', dinner, 'a reply from the CLI');
+cli('send-quote', 'Pat', dinner, '--fragment', '"Bread"?', 'a quote from the CLI');
+cli('send-reaction', 'Pat', dinner, '\u{1F44D}');
+cli('send', 'Pat', 'after the answers');
+await until(async () => (await c.messages(chatId)).some((m) => m.text === 'after the answers'), 'the message after the answers');
+const seen = (await c.messages(chatId)).filter((m) => m.seq > Number(dinner));
+check(seen.filter((m) => m.shown).map((m) => m.placeholder || m.text).join() === 'newer-version,newer-version,after the answers',
+  'answers CLI -> PWA: a client of version 1 shows the reply and the quote, not the reaction');
+const mine = (await c.messages(chatId)).find((m) => m.seq === Number(dinner));
+const answer = async (type, text, more) => {
+  const original = obj({ ts: mine.ts, text: mine.text, from: rt.rec.me });
+  const r = await c.boxes.put(rt.box, sealText(rt.keys, stringify(obj({ original, ...more, text, type, id: b64u(random(16)), from: rt.rec.me, ts: Date.now() }))));
+  if (!r.ok) throw new Error('put: ' + JSON.stringify(r));
+};
+await answer('reply', 'a reply from the PWA', {});
+await answer('quote', 'a quote from the PWA', { fragment: 'at 7' });
+await answer('reaction', '\u2764\uFE0F', { on: true, quiet: true });
+await answer('reaction', '\u{1F389}', { on: true, quiet: true });
+await answer('reaction', '\u{1F389}', { on: false, quiet: true });
+const answers = cli('read', 'Pat', '--all');
+check(line(answers, 'a reply from the PWA').includes(`in reply to #${dinner} Pat`)
+  && line(answers, 'a quote from the PWA').includes(`quoting #${dinner} Pat "at 7"`),
+  'answers PWA -> CLI: the CLI finds the original of a reply and of a quote');
+check(answers.includes('Dinner at 7. "Bread"?\n    \u{1F35E}\n  reactions: \u{1F44D} Sam (you); \u2764\uFE0F Pat\n'),
+  'answers PWA -> CLI: the reactions of both stand under the message, without the one taken back');
+
 // A second device in the other client: the PWA signs in to the CLI's
 // account, the CLI to the PWA's, and each finds the direct chat and its
 // history from the other client's blob.

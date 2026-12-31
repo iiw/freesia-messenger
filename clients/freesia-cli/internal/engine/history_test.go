@@ -989,7 +989,7 @@ func TestAttachChatHistory(t *testing.T) {
 // kind, are reported once as needing a newer client.
 func TestNewerVersionNoted(t *testing.T) {
 	srv := fakeserver.New(testInvite)
-	srv.Version = 2
+	srv.Version = wire.Version + 1
 	alice := newClient(t, srv, "Alice")
 	bob := newClient(t, srv, "Bob")
 	connect(t, alice, bob, "Bob", "Alice")

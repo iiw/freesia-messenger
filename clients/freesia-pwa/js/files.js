@@ -559,12 +559,7 @@ export class Files {
     if (!result) return null;
     await this.db.transferDel('down/' + copyId(f));
     const done = result.status === 'complete' ? result.key || key : null;
-    // read again: the message may have changed while the file downloaded
-    const msg = await this.db.msgGet(chatId, seq);
-    if (msg) {
-      msg.download = { status: result.status, key: done };
-      await this.db.msgPut(msg);
-    }
+    await this.db.msgPatch(chatId, seq, { download: { status: result.status, key: done } });
     this.ctx.emit('transfer', { chatId, seq, fileId: f.file, hash: f.hash, dir: 'down', finished: true, status: result.status, key: done });
     return { ...result, key: done };
   }
@@ -773,8 +768,7 @@ export class Files {
       if (!stay.has(m.file.file)) await this._dropPartial(copyId(m.file));
       if (have) await this.store.delete(have);
       else if (['missing', 'damaged'].includes(m.download?.status)) continue; // still so
-      m.download = { status: 'freed', key: null };
-      await this.db.msgPut(m);
+      await this.db.msgPatch(chatId, seq, { download: { status: 'freed', key: null } });
     }
     return kept.size;
   }

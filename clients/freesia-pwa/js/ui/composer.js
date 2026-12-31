@@ -1,5 +1,6 @@
-// The composer at the bottom of a chat: the message field, files to send
-// (picked, pasted or dropped) and the keys of a computer.
+// The composer at the bottom of a chat: the message field, the message
+// being answered over it, files to send (picked, pasted or dropped) and the
+// keys of a computer.
 
 import { h, icon, isIOS, keepFocus, finePointer, coarsePointer, dialogOpen, composing, iconButton, isReadOnly } from './dom.js';
 import { t, formatSize } from '../i18n.js';
@@ -7,6 +8,7 @@ import { confirmDialog } from './dialogs.js';
 import { toast } from './feedback.js';
 import { prefersLessMotion, shake } from './motion.js';
 import { makeThumb } from './media.js';
+import { answerCard } from './answers.js';
 
 /** Why nobody can write in a read-only chat. */
 function readOnlyNote(chat) {
@@ -22,8 +24,10 @@ function readOnlyNote(chat) {
  * other person deleted it, another of the user's devices left it). The
  * element and the field stay the same ones; a text not sent yet is shown
  * under the note, to copy it, and is back in the field with the field.
+ * `answer({id, fragment, original, thumb})`: the next text sent answers
+ * this message; `feed` draws its card.
  */
-export function composer(app, chat, afterSend) {
+export function composer(app, chat, afterSend, feed) {
   const client = app.client;
   const chatId = chat.id;
   const text = h('textarea', { rows: 1, placeholder: t('Message'), 'aria-label': t('Message'), dir: 'auto', enterkeyhint: 'send', autocomplete: 'off' });
@@ -33,6 +37,25 @@ export function composer(app, chat, afterSend) {
     if (text.value) app.drafts.set(chatId, text.value);
     else app.drafts.delete(chatId);
   };
+  // The message being answered, kept as the draft is, until the text is
+  // sent or the user closes it. Files are sent as they are, without it.
+  const answering = h('div', { class: 'answering', role: 'group', 'aria-label': t('Reply'), hidden: true });
+  const showAnswer = () => {
+    const a = app.answers?.get(chatId);
+    answering.hidden = !a;
+    answering.replaceChildren(...(a ? [answerCard(feed, a), iconButton(t('Cancel'), icon('x'), { class: 'icon ghost', onpointerdown: keepFocus, onmousedown: keepFocus, onclick: () => setAnswer(null) })] : []));
+  };
+  const setAnswer = (a) => {
+    if (a) app.answers.set(chatId, a);
+    else app.answers?.delete(chatId);
+    showAnswer();
+  };
+  // Escape ends the answer before it could leave the chat (keys.js)
+  app.on(document, 'keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || answering.hidden || !answering.isConnected || composing(e) || dialogOpen()) return;
+    e.preventDefault();
+    setAnswer(null);
+  });
   const fileInput = h('input', { type: 'file', multiple: true, hidden: true });
   const sendFiles = async (files) => {
     for (const f of files) {
@@ -84,10 +107,13 @@ export function composer(app, chat, afterSend) {
     keepDraft();
     text.style.height = '';
     sendBtn.classList.add('empty');
-    const id = await app.run(() => client.send(chatId, v));
+    const to = app.answers?.get(chatId);
+    if (to) setAnswer(null);
+    const id = await app.run(() => (to ? client.answer(chatId, to.id, v, { fragment: to.fragment }) : client.send(chatId, v)));
     if (id === undefined) {
       // not queued: the text comes back, unless the user typed again
       if (!text.value) {
+        if (to) setAnswer(to);
         text.value = v;
         keepDraft();
         fit();
@@ -112,6 +138,7 @@ export function composer(app, chat, afterSend) {
     unsent.hidden = !unsent.textContent;
   };
   const parts = [
+    answering,
     h('button', { type: 'button', class: 'icon ghost attach', title: t('Attach a file'), 'aria-label': t('Attach a file'), onpointerdown: keepFocus, onmousedown: keepFocus, onclick: () => {
       if (isIOS) toast(t('To send a photo or video unchanged, pick it in Files, or choose Options → Format → Current in the photo picker.'));
       fileInput.click();
@@ -138,11 +165,18 @@ export function composer(app, chat, afterSend) {
     el.classList.toggle('closed', closed);
     if (!closed) fit();
   };
+  showAnswer();
   update(chat);
   // a draft takes its height once the field is on the page
   if (text.value) app.shown(() => { if (text.isConnected) fit(); });
   desktopKeys(app, el, text, offerFiles);
-  return { el, field: text, update };
+  return {
+    el, field: text, update,
+    answer(a) {
+      setAnswer(a);
+      text.focus({ preventScroll: true });
+    },
+  };
 }
 
 /** Files in a paste or a drop: only plain files, not folders or text. */

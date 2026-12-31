@@ -7,6 +7,7 @@ export class FakeNode {
   append(...nodes) {
     for (const n of nodes) {
       const node = n instanceof FakeNode ? n : new FakeText(String(n));
+      node.remove(); // a node has one place
       node.parentNode = this;
       this.childNodes.push(node);
     }
@@ -22,6 +23,14 @@ export class FakeNode {
     const p = this.parentNode;
     if (p) p.childNodes = p.childNodes.filter((n) => n !== this);
     this.parentNode = null;
+  }
+  insertBefore(node, at) {
+    node.remove?.();
+    const i = at ? this.childNodes.indexOf(at) : this.childNodes.length;
+    if (i < 0) throw new Error('insertBefore: not a child');
+    node.parentNode = this;
+    this.childNodes.splice(i, 0, node);
+    return node;
   }
   get firstChild() { return this.childNodes[0] || null; }
   /** Only `.class` and `tag` selectors. */
@@ -72,6 +81,12 @@ FakeElement.prototype.insertAdjacentHTML = () => { throw new Error('insertAdjace
 
 /** Installs the fake document and Node as globals (each test file runs in its own process). */
 export function installFakeDom() {
+  const all = new Map(); // type -> functions
+  const heard = {
+    add: (type, fn) => { if (!all.has(type)) all.set(type, new Set()); all.get(type).add(fn); },
+    remove: (type, fn) => all.get(type)?.delete(fn),
+    fire: (type) => { for (const fn of [...(all.get(type) ?? [])]) fn({ type }); },
+  };
   globalThis.Node = FakeNode;
   globalThis.document = {
     documentElement: new FakeElement('html'),
@@ -79,5 +94,9 @@ export function installFakeDom() {
     createElementNS: (ns, tag) => new FakeElement(tag, ns),
     createTextNode: (data) => new FakeText(String(data)),
     write() { throw new Error('document.write was called'); },
+    addEventListener(type, fn) { heard.add(type, fn); },
+    removeEventListener(type, fn) { heard.remove(type, fn); },
+    /** An event of the page, as the browser would send it. */
+    fire(type) { heard.fire(type); },
   };
 }

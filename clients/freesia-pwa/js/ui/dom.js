@@ -8,7 +8,7 @@ const PROPS = new Set(['value', 'checked', 'disabled', 'hidden', 'selected', 'mu
 // Raise ?v= whenever icons.svg changes: a browser keeps the sprite it once
 // loaded in memory across reloads (seen in Chrome), and new icons stayed
 // blank after an update. The service worker ignores the query.
-const SPRITE = new URL('../../vendor/phosphor/icons.svg?v=5', import.meta.url).href;
+const SPRITE = new URL('../../vendor/phosphor/icons.svg?v=6', import.meta.url).href;
 
 // An icon from the vendored Phosphor sprite (vendor/phosphor/README.md).
 // Decorative: the button around it carries the label. flip mirrors it for

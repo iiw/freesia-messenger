@@ -272,3 +272,11 @@ Found on 2026-12-12 (image 21 → 22):
 
 To see it without deploying an older version: serve the repository on a port no other check uses (`python3 -I -m http.server 8093 --bind 127.0.0.1`; a port shared with `test/browser.html` lets the app's service worker serve that page later), open `/clients/freesia-pwa/`, then run in the page `indexedDB.open('freesia', DB_VERSION + 1)` (5 while `DB_VERSION` is 4). The open app closes its connection on `versionchange` and reloads itself into the screen "This version of Freesia is older than the data on this device." with Update. Without a newer worker, Update says "No newer version is offered yet". Afterwards delete the database `freesia` and unregister the workers of that origin from its page. Checked in the built-in browser (Chrome), 2026-12-18.
 
+
+## Driving the real browsers of the author's Mac
+
+Learned while version 2 (replies, quotes, reactions) was checked on 2026-12-31:
+
+- **Safari on the Mac needs a setting only the author changes**: Safari → Settings → Advanced → "Show features for web developers", then Developer → "Allow remote automation". Without it `safaridriver` refuses every session. Ask for it before the checks start, not when Safari's turn comes.
+- **Chrome**: a temporary profile (`--user-data-dir`) and input events over DevTools; the author's own profile stays untouched, and an app installed for a check is removed afterwards.
+- **"Add to Home Screen" in iOS offers the name of the copy the service worker holds.** After a change of `short_name` in the manifest, a Safari that opened the site before still offers the old name; a private tab shows the new one.

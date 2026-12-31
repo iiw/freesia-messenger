@@ -1,7 +1,8 @@
 // One message of the feed: its bubble, author line, warnings, file body
 // and time, and the plan of the feed (which element stands for which
-// message, runs and day separators). Decrypted text goes into the page
-// only as text (plan 5.7).
+// message, runs and day separators). The card of an answered message and
+// the reactions are in answers.js. Decrypted text goes into the page only
+// as text (plan 5.7).
 
 import { h, userText, icon, chatTitle, isolate, isolateList, iconButton, pageVisible } from './dom.js';
 import { t, formatClock, formatFullTime, formatDay, dayKey, formatSize } from '../i18n.js';
@@ -10,6 +11,7 @@ import { toast } from './feedback.js';
 import { fadeOut, MOTION, shake } from './motion.js';
 import { memberPicture, withHue } from './pictures.js';
 import { fileActions, freeVideo, jpegOf, videoFrame, viewMedia } from './media.js';
+import { knownAs, originalCard, reactionBar } from './answers.js';
 
 // Messages of one sender less than this apart join into one run.
 const RUN_GAP = 5 * 60 * 1000;
@@ -30,9 +32,7 @@ function authorLine(feed, m) {
       a.confirmed ? null : [' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed'))]);
   }
   if (a.confirmed) {
-    const via = (a.contacts || []).map((c) => c.title).filter(Boolean);
-    const viaOther = via.length && via.join(', ') !== name;
-    return h('div', { class: 'author' }, memberPicture(feed.app.client, feed.chatId, m.from), withHue(userText('strong', name), m.from), viaOther ? h('span', { class: 'text-light' }, ` (${isolateList(via)})`) : null);
+    return h('div', { class: 'author' }, memberPicture(feed.app.client, feed.chatId, m.from), withHue(userText('strong', name), m.from), h('span', { class: 'text-light' }, knownAs(name, a.contacts)));
   }
   return h('div', { class: 'author' }, memberPicture(feed.app.client, feed.chatId, m.from), withHue(userText('strong', name), m.from), ' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed')));
 }
@@ -45,9 +45,9 @@ function warningLine(m) {
       t('This message had a warning when its history was exported: its author may not be who it claims.'));
   }
   switch (m.warning) {
-    case 'forgery': return h('div', { role: 'alert', 'data-variant': 'danger' }, t('Forged: this message claims to come from {name}, but they did not send it.', { name: names }));
+    case 'forgery': return h('div', { role: 'alert', 'data-variant': 'danger' }, t('Forged: {names} wrote this in the name of another member.', { names }));
     case 'forgery-own-name': return h('div', { role: 'alert', 'data-variant': 'danger' }, t('Someone sent this message in your name. You did not send it.'));
-    case 'contested': return h('div', { role: 'alert', 'data-variant': 'warning' }, t('Two members look alike: {names}. Check who wrote this.', { names }));
+    case 'contested': return h('div', { role: 'alert', 'data-variant': 'warning' }, t('Several people wrote as this member: {names}. It is not clear who wrote this.', { names }));
     case 'third-participant': return h('div', { role: 'alert', 'data-variant': 'danger' }, t('Someone else knows the key of this chat: a third participant wrote here.'));
     default: return null;
   }
@@ -491,8 +491,15 @@ export function contentSig(m) {
   const f = m.file;
   return JSON.stringify([m.type, !!m.shown, m.placeholder ?? null, m.text ?? null, m.title ?? null,
     m.own ? 'own' : [m.from ?? null, m.author ?? null], m.warning ?? null, m.warningContacts ?? null,
-    m.invite ?? null, f ? [f.file ?? null, f.name ?? null, f.size ?? null, f.thumb ?? null] : null]);
+    m.invite ?? null, f ? [f.file ?? null, f.name ?? null, f.size ?? null, f.thumb ?? null] : null,
+    // where the original is may change (it waited in the queue): patched in place
+    m.original ? { ...m.original, seq: 0, id: 0 } : null, m.fragment ?? null]);
 }
+
+const views = new WeakMap(); // the element of a message -> its view now
+
+/** The view of the message whose element in the feed is `li`. */
+export const viewOf = (li) => views.get(li);
 
 /**
  * One message in the feed: {el, update(m)}; el is null for a message that
@@ -507,55 +514,71 @@ export function messageItem(feed, m) {
   // An invitation is a status, not a bubble: nothing in it can be pressed
   // (the user answers it above the chat list), and it joins no run.
   const status = m.type === 'invite';
-  const li = h('li', { class: status ? 'msg status' : m.own ? 'msg own' : 'msg', dataset: { from: status ? '' : runKey(m), kind: m.type } });
+  // the reactions of several people on a message that is not here: nobody's bubble
+  const holder = m.type === 'reaction' && !!m.reactions?.length;
+  // a forged reaction changed nothing: only the warning says that there was one
+  const bare = m.type === 'reaction' && !holder;
+  const li = h('li', { class: status ? 'msg status' : holder ? 'msg holder' : m.own ? 'msg own' : 'msg', dataset: { from: status || m.type === 'reaction' ? '' : runKey(m), kind: m.type } });
   if (m.archived) li.classList.add('archived');
-  if (m.archived ? m.author?.status === 'member' : feed.group) {
+  // "this member" in the warning of a contested reaction is its author
+  if ((m.type !== 'reaction' || (bare && m.warning === 'contested')) && (m.archived ? m.author?.status === 'member' : feed.group)) {
     const a = authorLine(feed, m);
     if (a) li.append(a);
   }
   const w = warningLine(m);
-  if (w) li.append(w);
+  if (w && !holder) li.append(w);
   const meta = metaView(feed, li);
+  const card = m.original && !bare ? originalCard(feed, m) : null;
+  const bar = status || bare ? null : reactionBar(feed, m, meta.el);
+  if (card) li.append(card.el);
   let body = null;
-  // A file's time sits on its picture or on its size line, unless there
-  // is a failure to show: then on a line of its own.
+  let text = null;
+  // The time sits on a file's picture or on its size line, else at the end
+  // of the row of reactions, else at the end of the text; a failure to show
+  // of a file has a line of its own.
   const placeMeta = () => {
     const frame = body?.frame();
     li.classList.toggle('has-media', !!frame);
-    if (!body) return;
-    const failed = meta.state() === 'failed';
-    const place = (!failed && (frame || body.slot())) || li;
-    if (meta.el.parentNode !== place) place.append(meta.el);
+    const failed = !!body && meta.state() === 'failed';
+    const place = (!failed && (frame || body?.slot() || (bar && !bar.el.hidden && bar.el) || text)) || li;
+    if (meta.el.parentNode === place) return;
+    // over the reactions
+    if (place === li && bar?.el.parentNode === li) li.insertBefore(meta.el, bar.el);
+    else place.append(meta.el);
   };
-  if (m.type === 'text') {
-    const text = userText('p', m.text, { class: 'text' });
-    text.append(meta.el);
+  if (['text', 'reply', 'quote'].includes(m.type)) {
+    text = userText('p', m.text, { class: 'text' });
     li.append(text);
   } else if (status) {
     const title = isolate(m.invite?.title || m.text || t('Group'));
     let name = '';
     if (m.archived) name = isolate((m.own ? m.chatTitle : m.author?.name) || '');
     else try { name = isolate(chatTitle(feed.app.client.getChat(feed.chatId))); } catch { /* the chat is gone */ }
-    const text = h('p', { class: 'text', dir: 'auto' }, icon('users-three'),
+    text = h('p', { class: 'text', dir: 'auto' }, icon('users-three'),
       m.own ? t('You invited {name} to the group {title}', { name, title }) : t('{name} invited you to the group {title}', { name, title }));
-    text.append(meta.el);
     li.append(text);
-  } else {
-    if (m.type === 'file') {
-      // a file in the archive shows as a downloaded one does
-      body = m.archived && !m.file?.key ? archivedFile(m) : fileBody(feed, archivedAsLocal(m), () => placeMeta());
-      li.append(body.el);
-    }
-    li.append(meta.el);
+  } else if (m.type === 'file') {
+    // a file in the archive shows as a downloaded one does
+    body = m.archived && !m.file?.key ? archivedFile(m) : fileBody(feed, archivedAsLocal(m), () => placeMeta());
+    li.append(body.el);
   }
+  const tools = status || m.type === 'reaction' ? null : feed.tools?.(li);
+  if (tools) li.append(tools.el);
   const update = (next) => {
+    views.set(li, next);
     li.dataset.seq = next.seq ?? '';
     li.dataset.ts = next.ts ?? '';
     const was = meta.update(next);
     const failed = meta.state() === 'failed';
     li.classList.toggle('failed', failed);
     body?.update(next);
-    placeMeta();
+    card?.update(next);
+    bar?.update(next);
+    if (m.type !== 'reaction') placeMeta();
+    // most messages have no reactions: an element for each would slow down a long feed
+    if (bar && !bar.el.hidden && !bar.el.parentNode) li.insertBefore(bar.el, tools?.el ?? null);
+    else if (bar?.el.hidden) bar.el.remove();
+    tools?.update(next);
     if (failed && was && was !== 'failed') shake(li);
   };
   update(m);

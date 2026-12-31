@@ -10,6 +10,7 @@ afterEach(closeAllClients);
 import { sealText, seal, random, H } from '../js/crypto.js';
 import { b64u, unb64u, stringify, obj } from '../js/json.js';
 import { filePart, PART_SIZE } from '../js/files.js';
+import { PROTOCOL_VERSION } from '../js/wire.js';
 
 test('direct chat: key exchange, messages both ways, names, and the key is hidden after the hello', async () => {
   const { people: { Alice, Bob }, close } = await world(['Alice', 'Bob']);
@@ -108,7 +109,7 @@ test('rename a contact: the title changes on every device of the user, never for
 test('a server of a newer protocol version is reported once; this version is still used', async () => {
   const invite = randomInvite();
   const srv = new FakeServer({ invites: [invite] });
-  srv.version = 2;
+  srv.version = PROTOCOL_VERSION + 1;
   const Alice = await newClient(srv.WebSocket);
   await Alice.createAccount({ server: srv.url, invite, name: 'Alice' });
   await waitFor(() => Alice.events.some((e) => e.code === 'newer-version'), 3000, 'the warning');
@@ -588,6 +589,8 @@ test('group forgeries: a message under the user own from, and a contact writing 
   await waitFor(() => Alice.events.some((e) => e.code === 'forgery-own-name'), 3000, 'own-name forgery');
   const m1 = (await Alice.messages(g)).find((m) => m.text === 'I am Alice');
   assert.equal(m1.warning, 'forgery-own-name');
+  const x = JSON.parse((await Alice.exportChat(g)).text).messages.find((m) => m.text === 'I am Alice');
+  assert.deepEqual([x.own, x.confirmed, x.warning], [undefined, undefined, 'forgery-own-name'], 'not hers in a history file either');
   // at Bob the same message is just not confirmed: Carol is not his contact
   await waitFor(async () => (await Bob.messages(g)).some((m) => m.text === 'I am Alice'));
   assert.equal((await Bob.messages(g)).find((m) => m.text === 'I am Alice').author.status, 'unconfirmed');

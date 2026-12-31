@@ -216,7 +216,7 @@ async function main() {
   client.on('account', ({ state }) => {
     // every way out of the account, not only the Sign out button (texts
     // typed in its chats must not show in the next account's)
-    if (state === 'signed-out') { app.drafts.clear(); app.reset('start'); }
+    if (state === 'signed-out') { app.drafts.clear(); app.answers.clear(); app.reset('start'); }
     // the account box was closed, deleted or refused (draft "Changing the Master Secret")
     else if (state !== 'changed' && client.accountState().stopped) app.reset('stopped');
   });
@@ -237,7 +237,11 @@ async function main() {
   // what was left to finish once the server could be reached, and failed
   // (a full quota or a disabled code: the work waits and is tried again)
   client.on('warning', (w) => { if (w.code === 'not-done') toast(describeError({ code: w.cause, message: w.message }), w.retried ? 'warning' : 'danger'); });
-  client.on('error', (e) => console.error('client', e));
+  client.on('error', (e) => {
+    console.error('client', e);
+    // a message that was not sent says so in its chat; a reaction is gone from it
+    if (e.reaction) toast(t('Your reaction was not sent.'), 'danger');
+  });
 
   // Automatic downloads (plan 5.8): on unless turned off in Settings, and
   // only while the app is on screen. The setting is kept on this device

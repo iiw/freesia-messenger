@@ -1,17 +1,23 @@
 // Message formats (draft "Messages", "File Message", "Invitations",
-// "Members, Name and Leaving"): which types a chat allows, the checks of
+// "Members, Name and Leaving", "Replies, Quotes and Reactions"): which types a chat allows, the checks of
 // their members, building a message in the draft's member order, and what
 // a stored message keeps and shows.
 
-import { obj, isObject, isUint, isString, isBool, isB64u, member, unb64u } from './json.js';
+import { obj, isObject, isUint, isString, isBool, isB64u, member, parseObject, unb64u, utf8 } from './json.js';
 import { isValidAddress } from './keys.js';
 
 /** Message types and where they are allowed. */
-const DIRECT_TYPES = new Set(['hello', 'text', 'file', 'invite']);
-const GROUP_TYPES = new Set(['hello', 'text', 'file', 'meta', 'leave']);
+const DIRECT_TYPES = new Set(['hello', 'text', 'file', 'invite', 'reply', 'quote', 'reaction']);
+const GROUP_TYPES = new Set(['hello', 'text', 'file', 'meta', 'leave', 'reply', 'quote', 'reaction']);
 const KNOWN_TYPES = new Set([...DIRECT_TYPES, ...GROUP_TYPES]);
-/** Types shown in the feed; the others change the chat's state only. */
-export const SHOWN_TYPES = new Set(['text', 'file', 'invite']);
+/** Types shown in the feed; the others change the chat's state only. A reaction is shown on its original, see isShown(). */
+export const SHOWN_TYPES = new Set(['text', 'file', 'invite', 'reply', 'quote']);
+/** Types that refer to an earlier message with a copy of it (`original`). */
+export const ANSWER_TYPES = ['reply', 'quote', 'reaction'];
+/** Types a reply, a quote or a reaction can refer to. */
+export const ANSWERABLE = new Set(['text', 'file', 'reply', 'quote']);
+/** The longest text of a reaction, in bytes of UTF-8. */
+export const MAX_REACTION = 64;
 
 export const FILE_ORDER = ['file', 'name', 'mime', 'size', 'first', 'last', 'skip', 'hash', 'thumb'];
 export const INVITE_ORDER = ['secret', 'server', 'title', 'replaces', 'exclude'];
@@ -81,8 +87,77 @@ export function validBody(m, group) {
     case 'leave': return true;
     case 'file': return validFileMessage(m) !== null;
     case 'invite': return parseInvite(m) !== null;
+    case 'reply': return isString(member(m, 'text')) && parseOriginal(m) !== null;
+    case 'quote': {
+      const original = parseOriginal(m);
+      const fragment = member(m, 'fragment');
+      return isString(member(m, 'text')) && isString(fragment) && isString(original?.text) && holdsFragment(original.text, fragment);
+    }
+    case 'reaction': {
+      const text = member(m, 'text');
+      if (!isString(text) || !text || text.length > MAX_REACTION || utf8(text).length > MAX_REACTION) return false;
+      return isBool(member(m, 'on')) && parseOriginal(m) !== null;
+    }
     default: return false;
   }
+}
+
+/**
+ * The copy of an earlier message that message `m` carries in `original`,
+ * checked, its defined members only: {from, ts, text}, or {from, ts, name,
+ * size} of a file; null if it is invalid.
+ */
+export function parseOriginal(m) {
+  const o = member(m, 'original');
+  if (!isObject(o)) return null;
+  const [from, ts, text, name, size] = ['from', 'ts', 'text', 'name', 'size'].map((k) => member(o, k));
+  if (!isB64u(from, 16) || !isUint(ts)) return null;
+  if (name === undefined && size === undefined) return isString(text) ? { from, ts, text } : null;
+  return text === undefined && isString(name) && isUint(size) ? { from, ts, name, size } : null;
+}
+
+/**
+ * Whether a quote's fragment is not empty and occurs in `text`, in time
+ * linear in both (Knuth, Morris and Pratt): String.includes took 12 s on
+ * a hostile quote of 660,000 characters. Both are whole texts, without
+ * half a surrogate pair, so comparing UTF-16 units compares characters.
+ */
+export function holdsFragment(text, fragment) {
+  const n = fragment.length;
+  if (!n || n > text.length) return false;
+  // next[i]: the longest proper prefix of fragment[0..i] that is its suffix too
+  const next = new Int32Array(n);
+  for (let i = 1, k = 0; i < n; i++) {
+    while (k > 0 && fragment.charCodeAt(i) !== fragment.charCodeAt(k)) k = next[k - 1];
+    if (fragment.charCodeAt(i) === fragment.charCodeAt(k)) k++;
+    next[i] = k;
+  }
+  for (let i = 0, k = 0; i < text.length; i++) {
+    while (k > 0 && text.charCodeAt(i) !== fragment.charCodeAt(k)) k = next[k - 1];
+    if (text.charCodeAt(i) === fragment.charCodeAt(k)) k++;
+    if (k === n) return true;
+  }
+  return false;
+}
+
+/**
+ * The copy of a stored message that an answer to it carries, made from the
+ * message as it was written, not from the texts cut for the index; null
+ * for a message that cannot be answered.
+ */
+export function copyOf(m) {
+  if (!m.valid || !ANSWERABLE.has(m.type)) return null;
+  const { from, ts } = m;
+  if (m.type === 'file') {
+    const name = m.file.name.length < MAX_FILE_NAME ? m.file.name : parseObject(m.json).name;
+    return { from, ts, name, size: m.file.size };
+  }
+  return { from, ts, text: m.text.length < MAX_TEXT ? m.text : parseObject(m.json).text };
+}
+
+/** A copy as it is stored for showing: its text or name cut as a message's is. */
+export function shortCopy({ from, ts, text, name, size }) {
+  return name === undefined ? { from, ts, text: cutChars(text, MAX_TEXT) } : { from, ts, name: cutChars(name, MAX_FILE_NAME), size };
 }
 
 /** Builds a message object with the members in the draft's order. */
@@ -145,19 +220,44 @@ export function messageFields(m) {
       return { file: { ...f, name: cutChars(f.name, MAX_FILE_NAME), mime: cutChars(f.mime, MAX_MIME) } };
     }
     case 'invite': return { invite: pick(parseInvite(m), INVITE_ORDER) };
+    case 'reply': return { text: cutChars(m.text, MAX_TEXT), original: shortCopy(parseOriginal(m)) };
+    case 'quote': return { text: cutChars(m.text, MAX_TEXT), original: shortCopy(parseOriginal(m)), fragment: cutChars(m.fragment, MAX_TEXT) };
+    // not `text`: the index of the search would find it
+    case 'reaction': return { emoji: m.text, on: m.on, original: shortCopy(parseOriginal(m)) };
     default: return {};
   }
 }
 
-/** Whether a stored message is shown in the feed (draft "Reader Rules" for unknown types). */
+/**
+ * Whether a message's sender counts in its group: a forgery and a contested
+ * sender change nothing (draft "Checking Tags"), so a reaction of theirs is
+ * on no message and only its warning is shown.
+ */
+export function counts(msg) {
+  const a = msg.author;
+  return !a || !(a.contested || ['forgery', 'own-forgery', 'contested'].includes(a.status));
+}
+
+/**
+ * Whether a stored message is shown in the feed (draft "Reader Rules" for
+ * unknown types). A reaction shows by itself in two cases: it holds the
+ * reactions on a message that is not in the chat (js/answers.js), or it
+ * changes nothing and has a warning.
+ */
 export function isShown(msg) {
   if (!msg.known) return !msg.quiet;
-  return msg.valid && SHOWN_TYPES.has(msg.type);
+  if (!msg.valid) return false;
+  if (msg.type === 'reaction') return !!msg.reactions?.length || !counts(msg);
+  return SHOWN_TYPES.has(msg.type);
 }
+
+/** Whether a received message is news: it counts as unread and moves its chat up. */
+export const isNews = (msg) => isShown(msg) || (msg.valid && msg.type === 'reaction');
 
 /** The chat list's preview of a stored message. */
 export function previewOf(m) {
-  if (m.type === 'text') return { type: 'text', text: m.text.slice(0, 200) };
+  if (['text', 'reply', 'quote'].includes(m.type)) return { type: 'text', text: m.text.slice(0, 200) };
+  if (m.type === 'reaction') return { type: 'reaction', text: m.emoji, on: m.on, of: (m.original?.text ?? m.original?.name)?.slice(0, 200) };
   if (m.type === 'file') return { type: 'file', name: m.file?.name?.slice(0, 200) };
   if (m.type === 'invite') return { type: 'invite', title: m.invite?.title?.slice(0, 200) };
   if (!m.known) return { type: 'unknown' };

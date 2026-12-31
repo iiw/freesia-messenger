@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { FakeServer, randomInvite } from './fake-server.js';
 import { waitFor } from './helpers.js';
 import { BoxManager } from '../js/box.js';
-import { Connection } from '../js/wire.js';
+import { Connection, PROTOCOL_VERSION } from '../js/wire.js';
 import { boxKeys, random, sealText, openPadded } from '../js/crypto.js';
 import { fromUtf8 } from '../js/json.js';
 
@@ -260,7 +260,7 @@ test('a server that accepted the client before: each other box is tried once, th
   mgr.opts.onRefused = () => { refused = true; };
   srv.dropAll();
   await waitFor(() => refused, 3000, 'refused');
-  const firsts = srv.log.filter((l) => l.header.v === 1).map((l) => l.header.box);
+  const firsts = srv.log.filter((l) => l.header.v === PROTOCOL_VERSION).map((l) => l.header.box);
   assert.ok(firsts.includes(k1.idText) && firsts.includes(k2.idText), 'both boxes were tried');
   mgr.closeAll();
 });
@@ -288,7 +288,7 @@ test('after a refusal, trying again at the user\'s request reaches the boxes aga
   await w.put({ keys: k2, server: srv.url }, sealText(k2, 'c'));
   w.closeAll();
   await waitFor(() => f2.got.some((g) => g.text === 'c'), 3000, 'live again');
-  assert.ok(srv.log.slice(before).some((l) => l.header.v === 1), 'a first request was sent');
+  assert.ok(srv.log.slice(before).some((l) => l.header.v === PROTOCOL_VERSION), 'a first request was sent');
   mgr.closeAll();
 });
 
@@ -305,7 +305,7 @@ test('keepalive: a probing get after silence, then a reconnection when nothing a
   await waitFor(() => srv.log.slice(before).some((l) => l.header.t === 'get' && l.header.limit === 1), 2000, 'probe');
   srv.hooks.beforeRequest = null;
   // the connection is dropped and a new one is made
-  await waitFor(() => srv.log.slice(before).some((l) => l.header.v === 1), 2000, 'reconnect');
+  await waitFor(() => srv.log.slice(before).some((l) => l.header.v === PROTOCOL_VERSION), 2000, 'reconnect');
   mgr.closeAll();
 });
 
@@ -323,7 +323,7 @@ test('unknown frames and frames for no request are ignored; a frame that cannot 
   assert.equal(srv.conns.size, 2, 'still connected (plus the writer)');
   conn.ws.onmessage({ data: '{"t":"ok","n":1,"n":2}' }); // duplicate member: cannot be parsed
   await waitFor(() => ![...srv.conns].includes(conn) || !conn.open, 2000);
-  await waitFor(() => box.synced && srv.log.filter((l) => l.header.v === 1).length >= 3, 2000, 'reconnected');
+  await waitFor(() => box.synced && srv.log.filter((l) => l.header.v === PROTOCOL_VERSION).length >= 3, 2000, 'reconnected');
   w.closeAll(); mgr.closeAll();
 });
 
@@ -337,7 +337,7 @@ test('Connection numbers requests from 1 and sends v only in the first', async (
   assert.equal(a.final.t, 'ok');
   assert.equal(b.final.t, 'end');
   assert.equal(b.recs.length, 1);
-  assert.deepEqual(srv.log.map((l) => [l.header.n, l.header.v]), [[1, 1], [2, undefined]]);
+  assert.deepEqual(srv.log.map((l) => [l.header.n, l.header.v]), [[1, PROTOCOL_VERSION], [2, undefined]]);
   c.close();
 });
 

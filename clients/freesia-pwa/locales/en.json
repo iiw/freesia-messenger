@@ -18,5 +18,9 @@
   "{n} messages": {
     "one": "{n} message",
     "other": "{n} messages"
+  },
+  "{n} messages with new reactions": {
+    "one": "{n} message with new reactions",
+    "other": "{n} messages with new reactions"
   }
 }

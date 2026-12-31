@@ -9,7 +9,7 @@ import {
   normaliseInvite, displayInvite, FileHash, filesSecret, replacesValue,
 } from '../js/crypto.js';
 import { hex, unhex, b64u, unb64u, utf8, parse, stringify, obj, fromUtf8 } from '../js/json.js';
-import { encodeBinaryFrame, decodeBinaryFrame, requestHeader } from '../js/wire.js';
+import { encodeBinaryFrame, decodeBinaryFrame, requestHeader, PROTOCOL_VERSION } from '../js/wire.js';
 import { blobText } from '../js/blob.js';
 import { makeAuth, groupRecordText, lookupTag } from '../js/groups.js';
 import { filePart, parseFilePart } from '../js/files.js';
@@ -141,9 +141,11 @@ test('authorship tags', () => {
 test('binary frame', () => {
   for (const f of V.frames) {
     const header = parse(f.header);
-    // the writer produces the same header from its members
+    // the writer produces the same header from its members; the vector is of
+    // a client of protocol version 1
     const built = requestHeader('put', header.n, { box: header.box, token: header.token }, true);
-    assert.equal(stringify(built), f.header);
+    assert.equal(built.v, PROTOCOL_VERSION);
+    assert.equal(stringify({ ...built, v: header.v }), f.header);
     assert.equal(utf8(f.header).length, f.header_length);
     const frame = encodeBinaryFrame(f.header, unhex(f.record));
     assert.equal(hex(frame), f.frame);

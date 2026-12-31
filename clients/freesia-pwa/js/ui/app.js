@@ -44,6 +44,7 @@ export class App {
     // system Back key or a swipe back leaves a chat without asking (a
     // popstate cannot be refused), and the text is there when it opens again.
     this.drafts = new Map();
+    this.answers = new Map(); // the message such a text answers, by chat id
     // The app puts each screen at its scroll position itself. Left to the
     // browser, Back set the page's scroll to the list's before the slide
     // began, and the chat jumped to its top on the way out.
@@ -235,6 +236,10 @@ export function describeError(e) {
     case 'notfound': return t('This chat no longer exists on the server.');
     case 'toolarge': return t('This is too large.');
     case 'textlong': return t('The message is too long: at most 32768 characters.');
+    case 'copylong': return t('This message is too long to be answered.');
+    case 'noanswer': return t('This message can no longer be answered.');
+    case 'fragment': return t('The message does not contain this part.');
+    case 'notemoji': return t('A reaction is one emoji.');
     case 'blobfull': return t('The account\'s list of chats is full: it cannot take more chats.');
     case 'format': return t('This is not a chat history exported from Freesia.');
     case 'version': return t('This history was exported by a newer version of Freesia. Update the app to open it.');

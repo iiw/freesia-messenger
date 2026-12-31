@@ -397,6 +397,8 @@
   .chat-top, .chat-bottom { display: flex; gap: var(--space-2); justify-content: space-between; align-items: baseline; }
   .chat-title, .chat-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chat-title { font-weight: var(--font-medium); }
+  /* a reaction is the last message: its emoji, crossed out when taken back */
+  .chat-preview > .emoji { position: relative; color: var(--foreground); }
   .chat-name { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; }
   .chat-mute { flex: none; display: inline-flex; color: var(--muted-foreground); }
   .chat-mute svg { inline-size: 1rem; block-size: 1rem; }
@@ -547,6 +549,8 @@
     gap: var(--space-3);
     padding-inline: var(--page-pad);
     padding-block: calc(var(--bar-h, 3.5rem) + var(--space-3)) 0;
+    /* what is scrolled into view (the focus, a jump) is not under them */
+    scroll-padding-block: var(--bar-h, 3.5rem) var(--composer-h, 3.5rem);
   }
   /* The room under the feed for the composer is a box, not the scroller's
      bottom padding: WebKit left that padding out of what scrolls when the
@@ -651,7 +655,126 @@
   .msg > .meta { display: block; text-align: end; margin-block-start: var(--space-1); }
   /* the time at the end of the last line of a text, or under it if the line is full */
   .msg .text > .meta { float: inline-end; position: relative; inset-block-start: 0.3125rem; margin-inline-start: var(--space-2); }
+  .reactions > .meta { margin-inline-start: auto; padding-inline-start: var(--space-1); }
   .msg [role="alert"] { margin-block: var(--space-1); font-size: var(--text-7); }
+  /* The message a reply or a quote refers to (originalCard() in
+     js/ui/answers.js): whose it is and what it says, with the edge of a
+     quotation; in the composer the message being answered. */
+  .original {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    max-inline-size: 100%;
+    margin-block: 0.125rem 0.375rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.8125rem 0.625rem;
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.375rem;
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    font-size: var(--text-7);
+    line-height: 1.35;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Not a border: Safari draws a border of one side into the round corners of the other. */
+  .original::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 0.1875rem; background: var(--primary); }
+  button.original { cursor: pointer; }
+  button.original:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  @media (hover: hover) { button.original:hover { background: color-mix(in srgb, var(--foreground) 10%, transparent); } }
+  .original-main { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
+  .original-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .original-who > strong { font-weight: var(--font-semibold); }
+  .original-who .member-pic { inline-size: 1rem; block-size: 1rem; vertical-align: -0.1875rem; margin-inline-end: 0.25rem; }
+  .original-who > strong[style] { color: light-dark(oklch(0.45 0.12 var(--hue)), oklch(0.82 0.1 var(--hue))); }
+  /* As wide as its text, so that a text of the other direction stays at the name's side. */
+  .original-text { align-self: flex-start; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .original-text.fragment { -webkit-line-clamp: 4; line-clamp: 4; }
+  .original-text.fragment::before { content: "\201C"; }
+  .original-text.fragment::after { content: "\201D"; }
+  .original-thumb { flex: none; inline-size: 2.25rem; block-size: 2.25rem; border-radius: 0.25rem; overflow: hidden; }
+  .original-thumb > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .original-missing { flex-basis: 100%; color: var(--_meta, var(--muted-foreground)); font-size: var(--text-8); }
+  .whole-copy { margin: 0; max-block-size: 50vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+
+  /* The reactions on a message (reactionBar() in js/ui/answers.js), right
+     under its text; the time stands at the end of their row. */
+  .reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-block-start: 0.375rem; -webkit-user-select: none; user-select: none; clear: both; }
+  .text + .reactions { margin-block-start: 0.125rem; }
+  .reaction {
+    all: unset;
+    box-sizing: border-box;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-inline-size: 100%;
+    block-size: 1.5rem;
+    padding-inline: 0.4375rem;
+    border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-radius: var(--radius-full);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: var(--text-8);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* the height above, not the least height of the app's other buttons */
+  button.reaction { min-block-size: 0; cursor: pointer; }
+  /* a touch area taller than the chip, but not over the text: a tap there opens the menu of the message */
+  button.reaction::after { content: ""; position: absolute; inset: -0.125rem -0.125rem -0.625rem; }
+  button.reaction:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  .reaction.own { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, var(--background)); }
+  .reaction > .emoji { font-size: 0.9375rem; line-height: 1.375rem; overflow: hidden; text-overflow: ellipsis; }
+  .reaction > .ph { color: light-dark(#8a5a00, #e5c55c); }
+  /* taken back since the user last looked */
+  .emoji.gone, .reaction.gone { opacity: 0.6; }
+  .reaction.gone { border-style: dashed; }
+  .emoji.gone::before, .reaction.gone::before { content: ""; position: absolute; inset-inline: 0.375rem; inset-block-start: 50%; border-block-start: 2px solid currentColor; rotate: -12deg; }
+  .reaction-groups { overflow-y: auto; max-block-size: 60dvh; padding: var(--space-1) var(--space-3); scroll-padding-block: var(--space-1); /* room for the ring of the focus */ display: flex; flex-direction: column; gap: var(--space-3); }
+  /* one row: the emoji, the number, the names, the button; the names take a row of their own when it is too narrow */
+  .reaction-groups section { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--space-2); line-height: 1.5rem; }
+  .reaction-groups section > * { padding-block: 0.5rem; }
+  .reaction-groups section > .emoji { font-size: 1.5rem; }
+  .reaction-groups section > .n { min-inline-size: 1.25rem; }
+  .menu .reaction-groups button { inline-size: auto; margin-inline-start: auto; }
+  .reaction-groups section > ul { flex: 1 1 6rem; min-inline-size: 0; list-style: none; margin: 0; padding: var(--space-1) 0; }
+  .reaction-groups .badge { white-space: normal; }
+  .reaction-groups .member-pic { margin-block-start: 0.125rem; } /* in the middle of the first line */
+  .reaction-groups li { display: flex; margin: 0; padding-block: var(--space-1); overflow-wrap: anywhere; }
+
+  /* Reply and the menu of a message, beside its bubble, while the mouse is
+     over it or a key reached them. A touch screen opens the menu with a tap
+     (js/ui/messagemenu.js); there the buttons show only with the focus. */
+  .msg-tools {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(100% + 0.25rem);
+    display: flex;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .msg.own > .msg-tools { inset-inline: auto calc(100% + 0.25rem); }
+  .msg-tools > button.icon { inline-size: 2rem; min-inline-size: 2rem; block-size: 2rem; min-block-size: 2rem; padding: 0; color: var(--muted-foreground); }
+  .msg-tools:focus-within { opacity: 1; pointer-events: auto; }
+  @media (hover: hover) and (pointer: fine) {
+    .msg { max-inline-size: min(85%, 32rem, 100% - 5rem); }
+    /* the gap between the bubble and its buttons does not lose them */
+    .msg-tools::before { content: ""; position: absolute; inset: 0; inset-inline-start: -0.25rem; z-index: -1; }
+    .msg.own > .msg-tools::before { inset-inline: 0 -0.25rem; }
+    .msg:hover > .msg-tools { opacity: 1; pointer-events: auto; }
+  }
+  .msg.has-media > .msg-tools { margin: 0; }
+  /* nobody can write here: nothing to do with a file, only a text to copy */
+  .screen.chat.read-only :is([data-reply], .msg[data-kind=file] > .msg-tools) { display: none; }
+  /* a picture held with the finger opens its menu, not the browser's */
+  .media-frame { -webkit-touch-callout: none; }
+
   .note { align-self: center; color: var(--muted-foreground); font-size: var(--text-7); text-align: center; }
   .older { align-self: center; }
   /* An archive attached to a chat (plan 3.8) ends at a line across the
@@ -699,6 +822,8 @@
   .msg.has-media { inline-size: 17rem; padding: 0; background: none; }
   .msg.has-media > :not(.file), .msg.has-media .file > :not(.media-frame) { margin-inline: 0.75rem; }
   .msg.has-media > .author { margin-block: 0 0.25rem; }
+  /* nearer to its picture than to the next message */
+  .msg.has-media > .reactions { margin-block-end: 0.25rem; }
   /* A file: a round tile, the name and the size, then Save and Share
      once it is on this device. */
   .file-row { display: flex; align-items: center; gap: var(--space-3); min-inline-size: min(14rem, 60vw); padding-block: 0.125rem; }
@@ -864,6 +989,12 @@
   .composer > button { position: relative; block-size: 2.5rem; flex: none; border-radius: var(--radius-full); }
   /* A touch area of at least 44px around the 40px buttons. */
   .composer > button::after { content: ""; position: absolute; inset: -0.125rem; }
+  /* The message being answered, over the row. */
+  .composer:has(> .answering:not([hidden])) { flex-wrap: wrap; }
+  .composer > .answering { flex: 1 0 100%; min-inline-size: 0; display: flex; align-items: center; gap: var(--space-2); }
+  .answering > .original { flex: 1; min-inline-size: 0; margin: 0; flex-wrap: nowrap; }
+  .answering .original-text { -webkit-line-clamp: 1; line-clamp: 1; }
+  .answering > button { flex: none; }
   .composer > .attach { color: var(--muted-foreground); font-size: 1.25rem; }
   .composer > .send { font-size: 1.125rem; }
   /* Send is never disabled (iOS needs its mousedown): dimmed while the field is empty. */
@@ -894,6 +1025,19 @@
     padding-inline: 0.375rem;
     justify-content: center;
   }
+  /* the one that leads to new reactions stands over "↓" */
+  .composer > .jump.news { inset-block-end: calc(100% + var(--space-3)); }
+  .composer > .jump:not([hidden]) ~ .jump.news { inset-block-end: calc(100% + 2 * var(--space-3) + 2.75rem); }
+  /* Quote, while a part of a message is selected. */
+  .composer > .quote-pick {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-3));
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: fit-content;
+    gap: var(--space-2);
+    box-shadow: var(--shadow-medium);
+  }
   /* Nobody can write here: a note, and under it the text that was not sent. */
   .composer.closed { flex-direction: column; align-items: center; text-align: center; color: var(--muted-foreground); font-size: var(--text-7); }
   .composer > .unsent { margin: 0; max-inline-size: 100%; max-block-size: 6rem; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--foreground); -webkit-user-select: text; user-select: text; }
@@ -918,6 +1062,7 @@
   /* A menu of actions (the chat menu): rows of plain buttons, the
      destructive ones last and red. On a phone it is a sheet at the bottom
      of the screen. */
+  dialog.sheet:focus { outline: none; } /* it holds the focus on a touch screen: modal() in js/ui/dialogs.js */
   dialog > .menu { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-3); }
   .menu > h3 {
     margin: 0;
@@ -933,6 +1078,26 @@
   .menu-rows > button:not([data-variant]) + button[data-variant=danger] { margin-block-start: var(--space-2); }
   /* a little darker than Oat's red in the light theme: 4.5:1 also on the hover tint */
   .menu-rows > button[data-variant=danger] { color: var(--danger-text); }
+  /* The menu of a message (js/ui/messagemenu.js) and all emoji (js/ui/emoji.js). */
+  .menu > .menu-message { font-weight: var(--font-normal); color: var(--muted-foreground); /* a long press on iOS would select it */ -webkit-user-select: none; user-select: none; }
+  button.emoji { font-size: 1.625rem; line-height: 1; padding: 0; min-block-size: 2.75rem; justify-content: center; }
+  /* with large text they take a second row */
+  .quick-emoji, .emoji-tabs, .emoji-tones { flex-wrap: wrap; }
+  .quick-emoji { display: flex; justify-content: space-between; gap: var(--space-1); }
+  .menu .quick-emoji > button { flex: 1 0 2.25rem; min-inline-size: 0; block-size: 2.75rem; }
+  .quick-emoji > button.icon { font-size: 1.25rem; color: var(--foreground); }
+  /* a round button, not one more face in the row */
+  .quick-emoji .round { flex: none; display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: 50%; background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+  button.emoji[aria-pressed=true] { background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  .emoji-tabs, .emoji-tones { display: flex; justify-content: space-between; }
+  .menu :is(.emoji-tabs, .emoji-tones) > button { flex: 1 0 1.875rem; min-inline-size: 0; font-size: 1.25rem; }
+  /* They lead to the groups of the list under them: grey, so that they are not taken for all there is to choose. */
+  .emoji-tabs > button:not([aria-pressed=true]) { filter: grayscale(1); opacity: 0.65; }
+  .emoji-list { block-size: min(22rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
+  .emoji-list h4 { margin: 0; padding: var(--space-2) var(--space-2) var(--space-1); font-size: var(--text-7); font-weight: var(--font-medium); color: var(--muted-foreground); }
+  .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); grid-auto-rows: 2.75rem; }
+  .emoji-grid > button:focus-visible { outline-offset: -2px; } /* the list cuts what is outside it */
+  .quote-text { margin: 0; max-block-size: 40dvh; }
   @media (max-width: 40rem) {
     dialog.sheet {
       inline-size: 100%;

@@ -48,7 +48,8 @@ for (const offline of [false, true]) test(`two contacts made ${offline ? 'one af
   const invite = randomInvite();
   const srv = new FakeServer({ invites: [invite] });
   const net = gatedWebSocket(srv, 'A');
-  const A = await newClient(net.WebSocket, { timing: { backoffMin: 5, backoffMax: 20, answerWait: 300 } });
+  // an answer to a record near 1 MiB takes over 300 ms on a slow machine, and the contact would be "queued"
+  const A = await newClient(net.WebSocket, { timing: { backoffMin: 5, backoffMax: 20, answerWait: 5000 } });
   await A.createAccount({ server: srv.url, invite, name: 'Alice' });
   const acc = A.account;
   const filler = (i, title) => ({ secret: b64u(random(32)), server: srv.url, me: b64u(random(16)), title,

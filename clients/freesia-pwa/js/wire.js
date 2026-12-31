@@ -13,7 +13,7 @@
 
 import { parse, stringify, obj, isObject, isUint, isString, utf8, concat, isB64u } from './json.js';
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 const DEFAULT_TIMING = {
   connect: 20000,     // give up on a server that does not answer at all

@@ -233,7 +233,7 @@ The eighteenth round (three fresh agents on 2026-12-18, production readiness, co
 - **A change dropped in a background loop, reported as done.** The PWA's blob loop dropped an entry that did not fit and `addEntry` still said ok: the chat lived on this device only. The console client refuses before creating boxes; compare the two clients on every limit.
 - **Trim after the cut, not before.** A file name cut to 255 bytes could end in a dot or a space, which the draft forbids.
 
-Version 2 of the console client (replies, quotes, reactions) went through five steps on 2026-12-31: four fresh agents with different angles (protocol and hostile input; state over time; a user with only the README; the whole client with a random walk), two readers of the fixes, one more reader beside one agent on the whole client with version 1 homes, and a last reader. Blockers: one, then none. What was new:
+Version 2 of the console client (replies, quotes, reactions) went through four steps on 2026-12-31: four fresh agents with different angles (protocol and hostile input; state over time; a user with only the README; the whole client with a random walk), two readers of the fixes, one more reader beside one agent on the whole client with version 1 homes, and a last reader. Blockers: one, then none. What was new:
 
 - **Different angles, not the same brief four times.** Only the "state over time" agent found the blocker ([histories-kept-by-older-clients.md](histories-kept-by-older-clients.md)); three of four found the same fault in the output.
 - **A fix for the values the report names leaves their siblings.** Quoting authors left titles, then the inviter's name, then the title of a history: [hostile-text-in-output.md](hostile-text-in-output.md).

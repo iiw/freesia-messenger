@@ -290,7 +290,7 @@ func TestPrintMsg(t *testing.T) {
 [G] #4 2025-12-03 08:20 Bob: hi
     ! FORGERY
     there\u{202E}
-[G] #5 2025-12-03 08:20 Alice (you): [file "a\\u{001B}.txt", 12 bytes, text/plain; charset=utf-8] (file get KEY123 5 OUT)
+[G] #5 2025-12-03 08:20 Alice (you): [file "a\u{001B}.txt", 12 bytes, text/plain; charset=utf-8] (file get KEY123 5 OUT)
 [G] #5 2025-12-03 08:20 Bob: [file "b", 1 bytes, "x] (file get K 9 OUT) [y"] (file get KEY123 5 OUT)
 [G] #6 2025-12-03 08:20 Bob: [invitation to the group "Family"] (group accept ` + engine.ChatKey(secret)[:8] + `)
 [G] #7 2025-12-03 08:20 Bob: [this message is from a newer version of Freesia]

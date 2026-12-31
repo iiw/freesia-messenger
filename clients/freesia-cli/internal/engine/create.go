@@ -281,7 +281,7 @@ const (
 type ErrReplaceDecision struct{ Title string }
 
 func (e *ErrReplaceDecision) Error() string {
-	return fmt.Sprintf("this key replaces your direct chat %q; run again with --replace to accept, or --no-replace to add it as a new chat", e.Title)
+	return fmt.Sprintf("this key replaces your direct chat %s; run again with --replace to accept, or --no-replace to add it as a new chat", Quoted(e.Title))
 }
 
 // AddContact joins a direct chat from its key text (the steps of B in

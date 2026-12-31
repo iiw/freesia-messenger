@@ -118,14 +118,14 @@ func printMsgFile(key string, m *engine.ViewMsg, prefix, file string) {
 				mime = engine.Quoted(mime)
 			}
 			mime = engine.SafeText(mime)
-			fmt.Fprintf(stdout, "%s: [file %q, %d bytes, %s] %s\n", head, engine.SafeText(f.Name), f.Size, mime, hint)
+			fmt.Fprintf(stdout, "%s: [file %s, %d bytes, %s] %s\n", head, quoted(f.Name), f.Size, mime, hint)
 		case m.Msg.Type == proto.TypeInvite:
 			inv := m.Msg.Invite
 			hint := ""
 			if key != "" {
 				hint = " (group accept " + engine.ChatKey(inv.Secret)[:8] + ")"
 			}
-			fmt.Fprintf(stdout, "%s: [invitation to the group %q]%s\n", head, engine.SafeText(inv.Title), hint)
+			fmt.Fprintf(stdout, "%s: [invitation to the group %s]%s\n", head, quoted(inv.Title), hint)
 		case !proto.KnownType(m.Msg.Type):
 			fmt.Fprintf(stdout, "%s: [this message is from a newer version of Freesia]\n", head)
 		default:
@@ -657,7 +657,7 @@ func cmdImported(e *engine.Engine, a []string) error {
 			return err
 		}
 		if title != "" {
-			title = " (" + title + ")"
+			title = " (" + nameText(title) + ")"
 		}
 		done(false, "deleted imported history %d%s from this device, with its files", n, title)
 		return nil
@@ -672,7 +672,11 @@ func cmdImported(e *engine.Engine, a []string) error {
 				fmt.Fprintf(stdout, "%3d  (unreadable: %s)\n", it.N, engine.SafeText(it.Err))
 				continue
 			}
-			fmt.Fprintf(stdout, "%3d  %-6s  %s  %d messages, exported %s\n", it.N, engine.SafeText(it.Kind), nameText(it.Title), it.Messages, fmtTime(it.Exported))
+			kind := it.Kind
+			if kind != proto.EntryDirect && kind != proto.EntryGroup {
+				kind = quoted(kind) // the file says it
+			}
+			fmt.Fprintf(stdout, "%3d  %-6s  %s  %d messages, exported %s\n", it.N, kind, nameText(it.Title), it.Messages, fmtTime(it.Exported))
 		}
 		return nil
 	}

@@ -130,7 +130,7 @@ func (e *Engine) dropOrphanCreates() {
 	var keep []*Create
 	for _, c := range e.acct().Creates {
 		if c.EntryDone && (b == nil || b.Find(c.Secret) == nil) {
-			e.warnf("the chat %q created on this device was not added to the account", c.Title)
+			e.warnf("the chat %s created on this device was not added to the account", Quoted(c.Title))
 			continue
 		}
 		keep = append(keep, c)

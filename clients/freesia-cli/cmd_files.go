@@ -178,7 +178,7 @@ func getAll(e *engine.Engine, key string) error {
 	failed := 0
 	for i, vm := range todo {
 		f := vm.Msg.File
-		what := fmt.Sprintf("[%d/%d] #%d %q (%d bytes)", i+1, len(todo), vm.Seq, engine.SafeText(f.Name), f.Size)
+		what := fmt.Sprintf("[%d/%d] #%d %s (%d bytes)", i+1, len(todo), vm.Seq, quoted(f.Name), f.Size)
 		if _, err := e.GetFile(key, vm); err != nil {
 			failed++
 			e.Warn(what + ": " + engine.Explain(err))

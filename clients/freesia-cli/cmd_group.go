@@ -128,9 +128,9 @@ func cmdGroup(e *engine.Engine, a []string) error {
 		if err != nil {
 			return err
 		}
-		line := fmt.Sprintf("declined the invitation to the group %q", title)
+		line := fmt.Sprintf("declined the invitation to the group %s", quoted(title))
 		if n > 1 {
-			line = fmt.Sprintf("declined %d invitations to the group %q", n, title)
+			line = fmt.Sprintf("declined %d invitations to the group %s", n, quoted(title))
 		}
 		done(false, "%s; nobody is told, and it is no longer listed on this device", line)
 		return nil
@@ -192,7 +192,7 @@ func printInvitations(e *engine.Engine) {
 		fmt.Fprintln(stdout, "no invitations")
 	}
 	for _, inv := range invs {
-		fmt.Fprintf(stdout, "%s  %q from %s  (%s)\n", inv.ID, engine.SafeText(inv.Title), engine.SafeText(inv.From), inv.Status)
+		fmt.Fprintf(stdout, "%s  %s from %s  (%s)\n", inv.ID, quoted(inv.Title), nameText(inv.From), inv.Status)
 		if slices.ContainsFunc(invs, func(o engine.Invitation) bool { return o.ID == inv.ID && !proto.SameServer(o.Server, inv.Server) }) {
 			fmt.Fprintf(stdout, "    at %s; another invitation to this group names another server: ask the members which is right\n", inv.Server)
 		}
@@ -201,7 +201,7 @@ func printInvitations(e *engine.Engine) {
 		}
 		oldTitle, belongs, excluded := e.InvitationContext(&inv)
 		if belongs {
-			fmt.Fprintf(stdout, "    continues your group %q (%s); accepting closes it\n", engine.SafeText(oldTitle), ijson.B64(inv.Replaces)[:6])
+			fmt.Fprintf(stdout, "    continues your group %s (%s); accepting closes it\n", quoted(oldTitle), ijson.B64(inv.Replaces)[:6])
 		} else {
 			fmt.Fprintf(stdout, "    continues a group you do not belong to (%s)\n", ijson.B64(inv.Replaces)[:6])
 		}

@@ -538,6 +538,12 @@ func TestTakeBackUnqualified(t *testing.T) {
 			t.Errorf("left: %q", got)
 		}
 	}
+	// one that stands in another form is there already
+	inject(srv, alice.st.Chats[ka].Secret, proto.ReactionJSON(randomID(), 1, m.Msg.From, "\u2764", true, m.Msg.Copy()), false)
+	must(t, alice.Sync())
+	if _, full, sent, err := alice.SendReaction(ka, fmt.Sprint(m.Seq), "\u2764\uFE0F", true); err != nil || sent || full != "\u2764" {
+		t.Errorf("put again: %q, sent %v, %v", full, sent, err)
+	}
 	// of two forms, the one typed
 	for _, text := range []string{"\u2764", "\u2764\uFE0F"} {
 		inject(srv, alice.st.Chats[ka].Secret, proto.ReactionJSON(randomID(), 1, m.Msg.From, text, true, m.Msg.Copy()), false)

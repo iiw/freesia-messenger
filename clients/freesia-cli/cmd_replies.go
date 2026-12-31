@@ -31,7 +31,7 @@ func oneLine(s string, limit int) string {
 	if len(cut) < len(s) {
 		more = "…"
 	}
-	return engine.SafeText(engine.Quoted(cut + more))
+	return quoted(cut + more)
 }
 
 // about names the message an answer refers to: its number, its author and
@@ -60,6 +60,9 @@ func about(o *engine.OriginalView, fragment string) string {
 // nameText is a name or a title in a line of output, which it cannot
 // pass for another part of.
 func nameText(s string) string { return engine.SafeText(engine.ShowName(s)) }
+
+// quoted is a text of others in quotation marks in a line of output.
+func quoted(s string) string { return engine.SafeText(engine.Quoted(s)) }
 
 // chatName is the title of a chat in a line of output: anyone in a group can
 // change the group's.
@@ -108,7 +111,7 @@ func printReactions(m *engine.ViewMsg) {
 		who := people[e]
 		names := strings.Join(who[:min(len(who), peopleShown)], ", ")
 		if n := len(who) - peopleShown; n > 0 {
-			names += fmt.Sprintf(" and %d more", n)
+			names += fmt.Sprintf(" (and %d more)", n) // no name has brackets without quotation marks
 		}
 		parts = append(parts, emojiText(e)+" "+names)
 	}

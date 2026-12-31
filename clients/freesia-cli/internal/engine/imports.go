@@ -173,12 +173,15 @@ func (e *Engine) storeImport(data []byte, files []importFile, all bool) (int, []
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return 0, nil, err
 	}
-	// one past the highest number ever listed, so a number an attached
-	// archive still names is not given to another history; a number
-	// whose files folder was left by an interrupted import is skipped
+	// one past the highest number listed or named by a chat, whose history
+	// may have been removed by hand; a number whose files folder was left
+	// by an interrupted import is skipped
 	n := 1
 	if list := e.importFiles(); len(list) > 0 {
 		n = list[len(list)-1] + 1
+	}
+	for _, cs := range e.st.Chats {
+		n = max(n, cs.Archive+1, cs.Archived+1, cs.Renewed+1)
 	}
 	for ; ; n++ {
 		_, errJSON := os.Lstat(filepath.Join(dir, strconv.Itoa(n)+".json"))

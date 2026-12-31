@@ -43,10 +43,16 @@ func ShowName(name string) string {
 	special := func(r rune) bool {
 		return strings.ContainsRune("\"\\,;:#，；：＃\r\n", r) || unicode.In(r, unicode.Ps, unicode.Pe)
 	}
-	if strings.TrimSpace(name) == "" || strings.ContainsFunc(name, special) {
+	if !strings.ContainsFunc(name, visible) || strings.ContainsFunc(name, special) {
 		return Quoted(name)
 	}
 	return name
+}
+
+// visible reports whether a character leaves ink: not the spaces, format
+// characters and fillers that a name can be made of to look empty.
+func visible(r rune) bool {
+	return unicode.IsGraphic(r) && !unicode.IsSpace(r) && !unicode.In(r, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector) && r != 0x2800
 }
 
 // ShowEmoji returns the text of a reaction as it is if it is an emoji

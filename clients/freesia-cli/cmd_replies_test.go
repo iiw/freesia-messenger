@@ -63,7 +63,7 @@ func TestPrintAnswers(t *testing.T) {
 #15 2025-12-03 08:20 Carol put "👍 Bob; 🎉" on #3 Bob [file "a\", 1 bytes]: Yes. [file \"b", 12 bytes]
   reactions: "👍 Bob; 🎉" Eve
 #12 2025-12-03 08:20 Carol took back 👍 from Bob [file "a.txt", 12 bytes] (that message is not here)
-  reactions: 👍 P0, P1, P2, P3, P4, P5, P6, P7, P8, P9 and 2 more; "e0" Bob; "e1" Bob; "e2" Bob; "e3" Bob; "e4" Bob; "e5" Bob; "e6" Bob; "e7" Bob; "e8" Bob; and 3 more emoji
+  reactions: 👍 P0, P1, P2, P3, P4, P5, P6, P7, P8, P9 (and 2 more); "e0" Bob; "e1" Bob; "e2" Bob; "e3" Bob; "e4" Bob; "e5" Bob; "e6" Bob; "e7" Bob; "e8" Bob; and 3 more emoji
 #13 2025-12-03 08:20 [a reaction that is not shown]
   ! FORGERY
 `
@@ -162,6 +162,23 @@ func TestHostileTitle(t *testing.T) {
 	if err := alice.RenameGroup(key, title); err != nil {
 		t.Fatal(err)
 	}
+	// a history file says its kind and its title itself
+	data := `{"format":"freesia-history","version":1,"title":"X)\nimported 2: Bob (y","kind":"direct  Bob\n 9  direct","messages":[]}`
+	n, _, err := alice.ImportHistory([]byte(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{nil, `  1  "direct  Bob  9  direct"  "X) imported 2: Bob (y"  0 messages`},
+		{[]string{fmt.Sprint(n), "--delete", "--yes"}, `deleted imported history 1 ("X) imported 2: Bob (y") from this device`},
+	} {
+		if got := capture(t, func() { err = cmdImported(alice, c.args) }); err != nil || !strings.HasPrefix(got, c.want) {
+			t.Errorf("imported %q: %v\n%s", c.args, err, got)
+		}
+	}
 	var out string
 	for _, f := range []func() error{
 		func() error { return cmdChats(alice, nil) },
@@ -181,5 +198,35 @@ func TestHostileTitle(t *testing.T) {
 	}
 	if n := strings.Count(out, "Family]"); n < 5 || n != strings.Count(out, shown) {
 		t.Errorf("%d titles in\n%s", n, out)
+	}
+}
+
+// The name of a contact, who chose it, cannot pass for the status of an
+// invitation or for what it excludes.
+func TestHostileInviter(t *testing.T) {
+	srv := fakeserver.New(testInvite)
+	alice, _ := newEngine(t, srv, "Alice")
+	eve, _ := newEngine(t, srv, "Eve  (accepted)\nexcludes")
+	keyText, err := eve.NewContact("Alice", proto.ViaScan, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.AddContact(keyText, "", proto.ViaScan, engine.ReplaceAsk); err != nil {
+		t.Fatal(err)
+	}
+	g, err := eve.CreateGroup("Семья 👨\u200d👩\u200d👧")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := eve.InviteToGroup(g, eve.ChatList()[0].Key); err != nil {
+		t.Fatal(err)
+	}
+	if err := alice.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	quiet(t)
+	const want = "  \"Семья 👨\u200d👩\u200d👧\" from \"Eve  (accepted) excludes\"  (new)\n"
+	if got := capture(t, func() { printInvitations(alice) }); !strings.HasSuffix(got, want) || strings.Count(got, "\n") != 1 {
+		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }

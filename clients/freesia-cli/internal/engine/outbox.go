@@ -146,7 +146,7 @@ func (e *Engine) flushOutbox(server string) bool {
 		if cs := e.st.Chats[it.Chat]; cs != nil && cs.Deleted != "" {
 			// queued by an earlier version, which kept it
 			if text := e.queuedText(it); text != "" {
-				e.warnf("chat %q was deleted before this was sent%s", e.chatTitle(it.Chat), text)
+				e.warnf("chat %s was deleted before this was sent%s", Quoted(e.chatTitle(it.Chat)), text)
 			}
 			e.removeOut(it.ID)
 			e.lose(it.ID, "the chat was deleted")
@@ -160,7 +160,7 @@ func (e *Engine) flushOutbox(server string) bool {
 			// long as the record waits, although the user hid the chat
 			e.removeOut(it.ID)
 			e.lose(it.ID, "you hid the chat")
-			e.warnf("chat %q is hidden and its server takes too long to answer: what still waited is not sent%s", e.chatTitle(it.Chat), e.queuedText(it))
+			e.warnf("chat %s is hidden and its server takes too long to answer: what still waited is not sent%s", Quoted(e.chatTitle(it.Chat)), e.queuedText(it))
 			continue
 		}
 		if e.Refused(it.Server) {
@@ -172,7 +172,7 @@ func (e *Engine) flushOutbox(server string) bool {
 			if by := e.ContinuedBy(it.Chat); by != "" {
 				e.removeOut(it.ID)
 				e.lose(it.ID, "the group is "+by)
-				e.warnf("group %q is %s: a message that still waited is not sent there any more%s", e.Title(it.Chat), by, e.queuedText(it))
+				e.warnf("group %s is %s: a message that still waited is not sent there any more%s", Quoted(e.Title(it.Chat)), by, e.queuedText(it))
 				continue
 			}
 		}
@@ -246,9 +246,9 @@ func (e *Engine) flushOutbox(server string) bool {
 			}
 			it.NotBefore = now + hourMS
 			if it.CreateID != 0 {
-				e.warnf("creating %q: %s; the creation is retried every hour, or drop it with cancel %s", e.chatTitle(it.Chat), refused(code, "your invite code"), it.Chat[:6])
+				e.warnf("creating %s: %s; the creation is retried every hour, or drop it with cancel %s", Quoted(e.chatTitle(it.Chat)), refused(code, "your invite code"), it.Chat[:6])
 			} else {
-				e.warnf("chat %q: %s; the message stays queued and is retried later", e.chatTitle(it.Chat), refused(code, "the chat creator's invite code"))
+				e.warnf("chat %s: %s; the message stays queued and is retried later", Quoted(e.chatTitle(it.Chat)), refused(code, "the chat creator's invite code"))
 			}
 		case "notfound":
 			if it.Files {
@@ -268,7 +268,7 @@ func (e *Engine) flushOutbox(server string) bool {
 		default:
 			e.removeOut(it.ID)
 			e.lose(it.ID, "the server refused the record ("+code+")")
-			e.warnf("chat %q: the server refused a record (%s); it was dropped%s", e.chatTitle(it.Chat), code, e.queuedText(it))
+			e.warnf("chat %s: the server refused a record (%s); it was dropped%s", Quoted(e.chatTitle(it.Chat)), code, e.queuedText(it))
 		}
 	}
 	return progress

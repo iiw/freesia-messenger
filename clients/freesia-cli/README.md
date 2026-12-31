@@ -180,7 +180,10 @@ but it cannot be put.
 
 Reactions, also those taken back, count as unread. `search` looks into
 the text of a reply or a quote, not into the copy it carries, and leaves
-reactions out.
+reactions out. Answers that arrived while version 1 ran on this home,
+which showed replies as messages of a newer version and nothing for
+reactions, count as read if it had read the chat: `read CHAT --all`
+prints them.
 
 Unread counts leave out `hello` and `leave` (joins, name changes,
 leaves), also when a warning shows them. `chats` marks a chat with an
@@ -262,14 +265,15 @@ history: what `export --files` writes, with `deleted: true`, stored as
 `imports/<n>.json` with the downloaded files moved to
 `imports/<n>.files/` (linked where the file system can, else copied,
 then removed from `files/`). If a file cannot be moved or the state
-cannot be saved, nothing is kept and it is tried again on the next
-sync. The deletion's output or warning names `n`;
-chats deleted before this was done are kept on the next sync. The chat
-then leaves `chats` (`chats --all` lists it) and `read` points to
-`imported n`. The chat's records stay in its files in `chats/` until
-`imported n --delete --yes`, which erases the messages there too and
-leaves only who joined, left or invited whom: groups still use that, for
-example to confirm a contact.
+cannot be saved, nothing is kept and it is tried again on the next sync.
+A chat that is not in the account, as after a join that was cut off,
+waits until it is. The deletion's output or warning names `n`; chats
+deleted before this was done are kept on the next sync. The chat then
+leaves `chats` (`chats --all` lists it) and `read` points to `imported
+n`. The chat's records stay in its files in `chats/` until `imported n
+--delete --yes`, which erases the messages there too and leaves only who
+joined, left or invited whom: groups still use that, for example to
+confirm a contact.
 
 A freesia-cli of version 1 did not know replies, quotes and reactions and
 left them out of the histories it kept. They are added on the next sync,

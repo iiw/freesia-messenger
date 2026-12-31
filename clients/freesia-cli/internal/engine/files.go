@@ -83,7 +83,7 @@ func (e *Engine) resumeUploads() bool {
 		done, err := e.upload(u)
 		// SendFile itself tells why its file waits
 		if err != nil && !(u.Held != "" && u.ID == e.sending) {
-			e.warnf("file %q: %v", u.Name, err)
+			e.warnf("file %s: %v", Quoted(u.Name), err)
 		}
 		if done {
 			progress = true

@@ -98,11 +98,13 @@ func (e *Engine) Resolve(arg string) (string, error) {
 	if n, err := strconv.Atoi(arg); err == nil && n >= 1 && n <= len(list) {
 		return list[n-1].Key, nil
 	}
+	// the list shows a line break and a tab as spaces
+	shown := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ")
 	var found []string
 	byID := false
 	for _, c := range list {
 		id := len(arg) >= 3 && strings.HasPrefix(c.Key, arg)
-		if id || c.Title == arg {
+		if id || c.Title == arg || shown.Replace(c.Title) == arg {
 			found = append(found, c.Key)
 			byID = byID || id
 		}

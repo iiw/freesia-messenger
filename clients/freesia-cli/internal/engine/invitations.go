@@ -238,7 +238,7 @@ func (e *Engine) continueGroups() bool {
 			}
 			e.st.MarkChat(c.Old)
 			if !c.Mine {
-				e.warnf("your group %q is %s and is read only on this device now", e.Title(c.Old), cs.Closed)
+				e.warnf("your group %s is %s and is read only on this device now", Quoted(e.Title(c.Old)), cs.Closed)
 			}
 		}
 		if c.Mine {

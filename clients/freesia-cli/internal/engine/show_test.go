@@ -38,7 +38,7 @@ func TestNamesThatImitate(t *testing.T) {
 	if !strings.Contains(strings.Join(lines, "\n"), `"Bob": member, your contact "Bob, Carol" (`) {
 		t.Errorf("the members: %q", lines)
 	}
-	for name, want := range map[string]string{"Dr. O'Neil": "Dr. O'Neil", "": `""`, "Al （you）": `"Al （you）"`, "a\"b\\": `"a\"b\\"`} {
+	for name, want := range map[string]string{"Dr. O'Neil": "Dr. O'Neil", "": `""`, "\u3164\u200b ": "\"\u3164\u200b \"", "Al （you）": `"Al （you）"`, "a\"b\\": `"a\"b\\"`} {
 		if got := ShowName(name); got != want {
 			t.Errorf("ShowName(%q) = %s", name, got)
 		}

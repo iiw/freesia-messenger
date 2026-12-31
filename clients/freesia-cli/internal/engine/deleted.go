@@ -34,7 +34,7 @@ func (e *Engine) keepDeleted(key string) (int, error) {
 		}
 		return cs.Archived, nil
 	}
-	if e.entry(key) == nil {
+	if e.entry(key) == nil && len(cs.Records) > 0 {
 		return 0, errNoEntry
 	}
 	n, keep, err := e.importChat(key, true)
@@ -61,6 +61,11 @@ func (e *Engine) keepDeleted(key string) (int, error) {
 	}
 	for _, f := range keep {
 		os.Remove(f.link)
+	}
+	// parts of files whose download was cut off, which nothing can finish
+	parts, _ := filepath.Glob(filepath.Join(e.st.Home, "files", key, "*.part*"))
+	for _, path := range parts {
+		os.Remove(path)
 	}
 	os.Remove(filepath.Join(e.st.Home, "files", key)) // if nothing else is left in it
 	return n, nil
@@ -177,7 +182,7 @@ func (e *Engine) renewArchive(key string) error {
 		return done()
 	}
 	if _, err := os.Lstat(e.importPath(old)); errors.Is(err, os.ErrNotExist) {
-		return done() // its number may be given to another history
+		return done() // removed by hand
 	}
 	h, err := e.ImportedHistory(old)
 	if err != nil {
@@ -271,8 +276,8 @@ func (e *Engine) finishRenewal(key string) error {
 	}
 	cs.Renewed = 0
 	e.st.MarkChat(key)
-	e.warnf("chat %q was deleted on the server and its history kept by an older freesia-cli, without the replies and reactions: they are added, and it is now imported history %d, in place of %d",
-		e.chatTitle(key), cs.Archived, old)
+	e.warnf("chat %s was deleted on the server and its history kept by an older freesia-cli, without the replies and reactions: they are added, and it is now imported history %d, in place of %d",
+		Quoted(e.chatTitle(key)), cs.Archived, old)
 	return nil
 }
 
@@ -283,14 +288,14 @@ func (e *Engine) keepAllDeleted() {
 	for _, k := range e.chatKeys() {
 		if cs := e.st.Chats[k]; cs.Archived > 0 && cs.ArchivedBy < wire.Version {
 			if err := e.renewArchive(k); err != nil {
-				e.warnf("adding the replies and reactions to the history of the deleted chat %q failed (%v); it is tried again on the next sync", e.chatTitle(k), err)
+				e.warnf("adding the replies and reactions to the history of the deleted chat %s failed (%v); it is tried again on the next sync", Quoted(e.chatTitle(k)), err)
 			}
 		}
 		if err := e.finishRenewal(k); err != nil {
-			e.warnf("replacing the history of the deleted chat %q failed (%v); it is tried again on the next sync", e.chatTitle(k), err)
+			e.warnf("replacing the history of the deleted chat %s failed (%v); it is tried again on the next sync", Quoted(e.chatTitle(k)), err)
 		}
 		if cs := e.st.Chats[k]; cs.Deleted != "" && cs.Archived == 0 && !cs.Creating && e.entry(k) != nil {
-			e.warnf("chat %q was deleted on the server (%s): %s", e.chatTitle(k), cs.Deleted, e.keepDeletedNote(k))
+			e.warnf("chat %s was deleted on the server (%s): %s", Quoted(e.chatTitle(k)), cs.Deleted, e.keepDeletedNote(k))
 		}
 	}
 }

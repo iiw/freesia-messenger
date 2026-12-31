@@ -75,6 +75,33 @@ func joinWhileLeaveWaits(t *testing.T, before func(e *client, g string, key []by
 	}
 }
 
+// Joining a chat that was deleted on a device that never read it says that
+// the chat is gone, not that anything of it is kept.
+func TestJoinDeletedChat(t *testing.T) {
+	srv, alice, _, _, _ := pair(t)
+	key, err := alice.NewContact("Carol", proto.ViaText, "")
+	must(t, err)
+	k, err := proto.ParseKey(key)
+	must(t, err)
+	ka := ChatKey(k.Secret)
+	must(t, alice.Delete(ka))
+	carol := newClient(t, srv, "Carol")
+	if _, err := carol.AddContact(key, "", proto.ViaText, ReplaceAsk); err == nil || carol.warned("stays in the home") || carol.st.Chats[ka] != nil {
+		t.Errorf("joined: %v, %q, %v", err, carol.warnings, carol.st.Chats[ka])
+	}
+}
+
+// A title with a line break is found as the list shows it.
+func TestResolveShownTitle(t *testing.T) {
+	_, alice, _, ka, _ := pair(t)
+	must(t, alice.RenameContact(ka, "Line\ntwo\tthree"))
+	for _, arg := range []string{"Line\ntwo\tthree", "Line two three"} {
+		if key, err := alice.Resolve(arg); err != nil || key != ka {
+			t.Errorf("%q: %q, %v", arg, key, err)
+		}
+	}
+}
+
 // A join cut off while the history was read leaves a chat without an
 // entry: listen must not take its messages for read.
 func TestListenAfterCutJoin(t *testing.T) {

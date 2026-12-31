@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/fcrypto"
+	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/ijson"
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/proto"
 )
 
@@ -99,6 +100,17 @@ func TestResolveShownTitle(t *testing.T) {
 		if key, err := alice.Resolve(arg); err != nil || key != ka {
 			t.Errorf("%q: %q, %v", arg, key, err)
 		}
+	}
+}
+
+// So is a member's name.
+func TestResolveShownMember(t *testing.T) {
+	tr := makeTrio(t)
+	from := randomID()
+	inject(tr.srv, tr.alice.st.Chats[tr.group].Secret, proto.HelloJSON(randomID(), 1, from, "Line\ntwo"), true)
+	must(t, tr.alice.Sync())
+	if f, err := tr.alice.resolveMember(tr.alice.GroupView(tr.group), "Line two"); err != nil || f != ijson.B64(from) {
+		t.Errorf("%q, %v", f, err)
 	}
 }
 

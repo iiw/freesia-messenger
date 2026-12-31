@@ -786,10 +786,10 @@ func cmdSearch(e *engine.Engine, a []string) error {
 		return err
 	}
 	if len(hits) == 0 {
-		fmt.Fprintf(stdout, "no message holds %q\n", engine.SafeText(query))
+		fmt.Fprintf(stdout, "no message holds %s\n", quoted(query))
 	}
 	if len(hits) > searchShown && !*all {
-		fmt.Fprintf(stdout, "%d messages hold %q; the newest %d follow (--all prints every one)\n", len(hits), engine.SafeText(query), searchShown)
+		fmt.Fprintf(stdout, "%d messages hold %s; the newest %d follow (--all prints every one)\n", len(hits), quoted(query), searchShown)
 		hits = hits[len(hits)-searchShown:]
 	}
 	for _, h := range hits {

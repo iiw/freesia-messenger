@@ -1,6 +1,6 @@
 # ZIP files of history exports: writing and checking them
 
-**Situation.** Before changing how a client writes or reads the ZIP of a history export with files (`clients/freesia-pwa/js/zip.js`, the console client's `export --files` and `import` in `internal/engine/history.go`), or when one client cannot read the other's ZIP. Does not apply to the plain JSON export.
+**Situation.** Before changing how a client writes or reads the ZIP of a history export with files (`clients/freesia-pwa/js/zip.js`, the console client's `export --files` in `internal/engine/history.go` and `import` in `imports.go`), or when one client cannot read the other's ZIP. Does not apply to the plain JSON export.
 
 **Essence.**
 

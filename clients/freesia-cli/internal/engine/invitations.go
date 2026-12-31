@@ -326,9 +326,9 @@ func (e *Engine) resolveMember(v *GroupView, ref string) (string, error) {
 	var found []string
 	for _, f := range v.Order {
 		m := v.Members[f]
-		match := len(ref) >= 4 && strings.HasPrefix(f, ref) || m.HasHello && m.Name == ref
+		match := len(ref) >= 4 && strings.HasPrefix(f, ref) || m.HasHello && isNamed(m.Name, ref)
 		for _, k := range m.Bound {
-			if titles[k] == ref {
+			if isNamed(titles[k], ref) {
 				match = true
 			}
 		}
@@ -338,11 +338,11 @@ func (e *Engine) resolveMember(v *GroupView, ref string) (string, error) {
 	}
 	switch len(found) {
 	case 0:
-		return "", fmt.Errorf("no member %q in this group (see group members)", ref)
+		return "", fmt.Errorf("no member %s in this group (see group members)", Quoted(ref))
 	case 1:
 		return found[0], nil
 	}
-	return "", Advise(fmt.Sprintf("%q names several members", ref), "Use the id printed by group members.")
+	return "", Advise(Quoted(ref)+" names several members", "Use the id printed by group members.")
 }
 
 // memberLabel names a member the way the user knows it.

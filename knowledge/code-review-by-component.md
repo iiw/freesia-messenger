@@ -233,6 +233,13 @@ The eighteenth round (three fresh agents on 2026-12-18, production readiness, co
 - **A change dropped in a background loop, reported as done.** The PWA's blob loop dropped an entry that did not fit and `addEntry` still said ok: the chat lived on this device only. The console client refuses before creating boxes; compare the two clients on every limit.
 - **Trim after the cut, not before.** A file name cut to 255 bytes could end in a dot or a space, which the draft forbids.
 
+Version 2 of the console client (replies, quotes, reactions) went through five steps on 2026-12-31: four fresh agents with different angles (protocol and hostile input; state over time; a user with only the README; the whole client with a random walk), two readers of the fixes, one more reader beside one agent on the whole client with version 1 homes, and a last reader. Blockers: one, then none. What was new:
+
+- **Different angles, not the same brief four times.** Only the "state over time" agent found the blocker ([histories-kept-by-older-clients.md](histories-kept-by-older-clients.md)); three of four found the same fault in the output.
+- **A fix for the values the report names leaves their siblings.** Quoting authors left titles, then the inviter's name, then the title of a history: [hostile-text-in-output.md](hostile-text-in-output.md).
+- **A walk against a model written from the draft** found two faults of version 1 that all earlier rounds had passed: joining a group again while the `leave` waits, and `listen` counting a cut-off join as read.
+- **A test with a time limit needs its mutation too.** The test against a slow substring search passed with `strings.Contains` (0.8 s, limit 1 s) until the text was made twice as long.
+
 Two fresh readers of the eighteenth round's fixes (8 and 12 minutes) found each fix right and each one short of its whole fault:
 
 - **A room check must count the work in flight.** "Does one more entry fit?" passed for two chats made at once (or offline one after the other), since an entry is queued only once its boxes exist. Count what is being made, and let the dropped change answer its caller with an error instead of an event only.

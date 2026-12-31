@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/wire"
 )
@@ -62,13 +63,22 @@ func (e *Engine) keepDeleted(key string) (int, error) {
 	for _, f := range keep {
 		os.Remove(f.link)
 	}
-	// parts of files whose download was cut off, which nothing can finish
-	parts, _ := filepath.Glob(filepath.Join(e.st.Home, "files", key, "*.part*"))
-	for _, path := range parts {
-		os.Remove(path)
-	}
-	os.Remove(filepath.Join(e.st.Home, "files", key)) // if nothing else is left in it
+	e.dropParts(key)
 	return n, nil
+}
+
+// dropParts removes the parts of files whose download was cut off when
+// their chat was deleted, which nothing can finish, and the chat's folder
+// in files/ if nothing else is left in it.
+func (e *Engine) dropParts(key string) {
+	dir := filepath.Join(e.st.Home, "files", key)
+	entries, _ := os.ReadDir(dir)
+	for _, en := range entries {
+		if strings.HasSuffix(en.Name(), ".part") || strings.HasSuffix(en.Name(), ".part.json") {
+			os.Remove(filepath.Join(dir, en.Name()))
+		}
+	}
+	os.Remove(dir)
 }
 
 // importChat keeps the history of chat key as an imported history, as
@@ -290,6 +300,9 @@ func (e *Engine) keepAllDeleted() {
 			if err := e.renewArchive(k); err != nil {
 				e.warnf("adding the replies and reactions to the history of the deleted chat %s failed (%v); it is tried again on the next sync", Quoted(e.chatTitle(k)), err)
 			}
+		}
+		if e.st.Chats[k].Archived > 0 {
+			e.dropParts(k) // an older version left them
 		}
 		if err := e.finishRenewal(k); err != nil {
 			e.warnf("replacing the history of the deleted chat %s failed (%v); it is tried again on the next sync", Quoted(e.chatTitle(k)), err)

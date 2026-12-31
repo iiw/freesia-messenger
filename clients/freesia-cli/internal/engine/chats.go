@@ -98,20 +98,18 @@ func (e *Engine) Resolve(arg string) (string, error) {
 	if n, err := strconv.Atoi(arg); err == nil && n >= 1 && n <= len(list) {
 		return list[n-1].Key, nil
 	}
-	// the list shows a line break and a tab as spaces
-	shown := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ")
 	var found []string
 	byID := false
 	for _, c := range list {
 		id := len(arg) >= 3 && strings.HasPrefix(c.Key, arg)
-		if id || c.Title == arg || shown.Replace(c.Title) == arg {
+		if id || isNamed(c.Title, arg) {
 			found = append(found, c.Key)
 			byID = byID || id
 		}
 	}
 	switch len(found) {
 	case 0:
-		return "", fmt.Errorf("no chat %q (see the chats command)", arg)
+		return "", fmt.Errorf("no chat %s (see the chats command)", Quoted(arg))
 	case 1:
 		return found[0], nil
 	}
@@ -119,7 +117,13 @@ func (e *Engine) Resolve(arg string) (string, error) {
 	if byID {
 		advice = "Use the number from the chats command."
 	}
-	return "", Advise(fmt.Sprintf("%q names several chats", arg), advice)
+	return "", Advise(Quoted(arg)+" names several chats", advice)
+}
+
+// isNamed reports whether arg is a name or a title, as it is or as lists
+// show it, with a space for a line break or a tab.
+func isNamed(name, arg string) bool {
+	return name == arg || strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ").Replace(name) == arg
 }
 
 // KnownID reports whether arg is the id of a chat or an invitation in

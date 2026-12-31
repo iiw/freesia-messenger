@@ -212,18 +212,23 @@ func TestDeletedChatPartialDownload(t *testing.T) {
 	must(t, bob.SendText(kb, "Hello"))
 	must(t, alice.Sync())
 	dir := filepath.Join(alice.st.Home, "files", ka)
-	must(t, os.MkdirAll(dir, 0o700))
-	for _, name := range []string{"x.part", "x.part.json"} {
-		must(t, os.WriteFile(filepath.Join(dir, name), []byte("{}"), 0o600))
-	}
-	must(t, alice.Delete(ka))
-	if entries, err := os.ReadDir(dir); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("left: %v, %v", entries, err)
+	for _, drop := range []func() error{
+		func() error { return alice.Delete(ka) },
+		alice.Sync, // kept already, by a version that left them
+	} {
+		must(t, os.MkdirAll(dir, 0o700))
+		for _, name := range []string{"x.part", "x.part.json"} {
+			must(t, os.WriteFile(filepath.Join(dir, name), []byte("{}"), 0o600))
+		}
+		must(t, drop())
+		if entries, err := os.ReadDir(dir); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("left: %v, %v", entries, err)
+		}
 	}
 }
 
-// A kept history that was removed by hand is not looked for again: its
-// number may be given to another one.
+// A kept history that was removed by hand is not looked for again, and
+// no other gets its number, which the chat still names.
 func TestOldArchiveGone(t *testing.T) {
 	srv, home, ka, _, old, _ := oldArchive(t)
 	must(t, os.Remove(filepath.Join(home, "imports", fmt.Sprint(old)+".json")))

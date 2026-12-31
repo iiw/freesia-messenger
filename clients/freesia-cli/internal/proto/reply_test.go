@@ -41,7 +41,7 @@ func TestHoldsFragment(t *testing.T) {
 // compares whole fragments wherever the 32-bit hash of a window equals
 // the fragment's: here nearly everywhere, although nothing matches.
 func TestHostileFragment(t *testing.T) {
-	const n = 400_000
+	const n = 800_000
 	// five bytes with the rolling hash of "aaaaa", by package strings'
 	// hash of s: the sum of s[i] * prime^(len-1-i), modulo 2^32
 	const prime = 16777619

@@ -334,7 +334,8 @@ test('here does not wait for the pushes to another server', async () => {
   await waitFor(() => Object.values(a.status()).every((s) => s === 'open'), 3000, 'open');
   p = startPush(a);
   await waitFor(() => held.length === 1, 3000, 'the first renewal');
-  for (let i = 0; i < 50; i++) await new Promise(setImmediate);
+  // the first renewal stays unanswered all this time: `here` must come without it
+  await waitFor(() => heres(sb).length > before, 2000, 'here').catch(() => {});
   const got = heres(sb).length - before;
   sa.hooks.beforeRequest = null;
   held.forEach((f) => f());

@@ -668,8 +668,10 @@
     column-gap: var(--space-2);
     max-inline-size: 100%;
     margin-block: 0.125rem 0.375rem;
-    padding: 0.25rem 0.625rem;
-    border-inline-start: 0.1875rem solid var(--primary);
+    padding-block: 0.25rem;
+    padding-inline: 0.8125rem 0.625rem;
+    position: relative;
+    overflow: hidden;
     border-radius: 0.375rem;
     background: color-mix(in srgb, var(--foreground) 6%, transparent);
     font-size: var(--text-7);
@@ -677,6 +679,8 @@
     -webkit-user-select: none;
     user-select: none;
   }
+  /* Not a border: Safari draws a border of one side into the round corners of the other. */
+  .original::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 0.1875rem; background: var(--primary); }
   button.original { cursor: pointer; }
   button.original:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
   @media (hover: hover) { button.original:hover { background: color-mix(in srgb, var(--foreground) 10%, transparent); } }

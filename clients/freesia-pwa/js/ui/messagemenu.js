@@ -108,12 +108,8 @@ export function messageKeys(list) {
 
 let opening = false; // a menu that is not on the screen yet: a second press opens no other
 
-/**
- * The actions of message `m` as a sheet at the bottom of the screen.
- * `held`: opened by a finger that is still down; lifting it is not a tap
- * outside the sheet.
- */
-export async function messageMenu(feed, m, { held = false } = {}) {
+/** The actions of message `m` as a sheet at the bottom of the screen. */
+export async function messageMenu(feed, m) {
   if (opening || !hasMenu(feed, m)) return;
   const { client } = feed.app;
   const live = feed.writable();
@@ -128,13 +124,6 @@ export async function messageMenu(feed, m, { held = false } = {}) {
   const text = typeof m.text === 'string' && m.type !== 'reaction' ? m.text : null;
   const chosen = await modal((close, dialog) => {
     dialog.classList.add('sheet');
-    if (held) {
-      dialog.setAttribute('closedby', 'closerequest');
-      // not the pointer events: a long press may end them with pointercancel
-      // while the finger is still down
-      const up = () => setTimeout(() => dialog.setAttribute('closedby', 'any'), 300);
-      for (const type of ['touchend', 'touchcancel']) document.addEventListener(type, up, { once: true, capture: true });
-    }
     // The keyboard opens only within the tap: the sheet goes at once, and
     // the message field takes the focus.
     const now = (fn) => () => { dialog.close(); fn(); };
@@ -241,15 +230,15 @@ const anySelection = () => !!window.getSelection()?.toString();
 /** Opens the menu of a message of `list` on a right click, a tap, or a long press on a picture. */
 export function messageGestures(app, list, feed) {
   let touch = false;
-  let selected = false; // something was selected when the press began: a tap only ends that
+  let selected = false; // something was selected when the press began: a tap only ends that, a right click is for it
   let hold = null;
   let swallow = false;
   const itemOf = (e) => e.target.closest?.('.msg');
   const endHold = () => { clearTimeout(hold?.timer); hold = null; };
-  const open = (li, opts) => {
+  const open = (li) => {
     const m = viewOf(li);
     if (!hasMenu(feed, m)) return false;
-    messageMenu(feed, m, opts);
+    messageMenu(feed, m);
     return true;
   };
   list.addEventListener('pointerdown', (e) => {
@@ -259,7 +248,7 @@ export function messageGestures(app, list, feed) {
     endHold();
     const li = touch && e.isPrimary && e.target.closest?.('.media-frame') && !e.target.closest('.tile') ? itemOf(e) : null;
     if (!li) return;
-    hold = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { hold = null; swallow = open(li, { held: true }); }, HOLD) };
+    hold = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { hold = null; swallow = open(li); }, HOLD) };
   }, { passive: true });
   list.addEventListener('pointermove', (e) => {
     if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > HOLD_MOVES) endHold();
@@ -279,8 +268,12 @@ export function messageGestures(app, list, feed) {
     // a finger held on a picture: Android says so too, once the timer did
     if (touch) { if (e.target.closest('.media-frame')) e.preventDefault(); return; }
     // the browser's own menu for selected text, a link or a player
-    if (anySelection() || e.target.closest('a, audio')) return;
-    if (open(li)) e.preventDefault();
+    const mouse = e.button === 2 || e.ctrlKey;
+    if ((mouse ? selected : anySelection()) || e.target.closest('a, audio')) return;
+    if (!open(li)) return;
+    e.preventDefault();
+    // Safari selects the word under a right click by itself
+    if (mouse) window.getSelection()?.removeAllRanges();
   });
 }
 

@@ -5,6 +5,30 @@ import { t } from '../i18n.js';
 import { append, h } from './dom.js';
 import { MOTION, prefersLessMotion } from './motion.js';
 
+// Whether a mouse button or a finger is down. Not the pointer events: a long
+// press may end them with pointercancel while the finger is still down. A key
+// ends it too: the browser's own menu keeps the mouseup to itself.
+let down = false;
+const on = (types, fn) => types.forEach((type) => document.addEventListener(type, fn, { capture: true, passive: true }));
+on(['mousedown', 'touchstart'], () => { down = true; });
+on(['mouseup', 'touchend', 'touchcancel', 'keydown'], () => { down = false; });
+
+/**
+ * Lets a press outside close `dialog`. One opened by a press that is still
+ * down (a right click on macOS, a long press) waits for its end, which would
+ * count as a press outside.
+ */
+function closeFromOutside(dialog) {
+  if (!down) { dialog.setAttribute('closedby', 'any'); return; }
+  dialog.setAttribute('closedby', 'closerequest');
+  const types = ['mouseup', 'touchend', 'touchcancel'];
+  const up = () => {
+    for (const type of types) document.removeEventListener(type, up, true);
+    setTimeout(() => dialog.setAttribute('closedby', 'any'), 300);
+  };
+  for (const type of types) document.addEventListener(type, up, true);
+}
+
 /**
  * Opens a modal dialog built by `build(close, dialog)`; resolves with its
  * result once it is gone. The dialog's "close" event fires however it
@@ -14,7 +38,8 @@ import { MOTION, prefersLessMotion } from './motion.js';
  */
 export function modal(build, app = null) {
   return new Promise((resolve) => {
-    const dialog = h('dialog', { closedby: 'any' });
+    const dialog = h('dialog');
+    closeFromOutside(dialog);
     let result;
     let closing = false;
     const close = (value) => {

@@ -260,7 +260,7 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
     app, chatId, group, writable,
     /** The buttons beside the bubble `li`. */
     tools: (li) => messageTools(feed, li),
-    menu: (m, opts) => messageMenu(feed, m, opts),
+    menu: (m) => messageMenu(feed, m),
     /** The user answers message `m`, or its part `fragment`: the message field takes it from here. */
     answer(m, fragment) {
       const { own, from, text, file } = m;

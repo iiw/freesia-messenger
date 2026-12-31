@@ -80,6 +80,12 @@ FakeElement.prototype.insertAdjacentHTML = () => { throw new Error('insertAdjace
 
 /** Installs the fake document and Node as globals (each test file runs in its own process). */
 export function installFakeDom() {
+  const all = new Map(); // type -> functions
+  const heard = {
+    add: (type, fn) => { if (!all.has(type)) all.set(type, new Set()); all.get(type).add(fn); },
+    remove: (type, fn) => all.get(type)?.delete(fn),
+    fire: (type) => { for (const fn of [...(all.get(type) ?? [])]) fn({ type }); },
+  };
   globalThis.Node = FakeNode;
   globalThis.document = {
     documentElement: new FakeElement('html'),
@@ -87,5 +93,9 @@ export function installFakeDom() {
     createElementNS: (ns, tag) => new FakeElement(tag, ns),
     createTextNode: (data) => new FakeText(String(data)),
     write() { throw new Error('document.write was called'); },
+    addEventListener(type, fn) { heard.add(type, fn); },
+    removeEventListener(type, fn) { heard.remove(type, fn); },
+    /** An event of the page, as the browser would send it. */
+    fire(type) { heard.fire(type); },
   };
 }

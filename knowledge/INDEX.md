@@ -76,7 +76,7 @@ One line per piece of knowledge: `- [Title](slug.md) — when to open it`.
 - [Audio files in the browser's own player: what plays where](audio-in-browsers.md) — before changing how the PWA shows audio files, or when a sound file has no player or shows as an empty video
 - [Message text is shown as plain text](message-text-is-plain.md) — before making links, mentions or formatting in message text active in a client
 - [A key that leaves a screen must not lose typed text](back-key-keeps-typed-text.md) — before adding Escape or another shortcut that goes back or closes a screen, or when a "field has text" check fires on checkboxes or prefilled fields
-- [A dialog opened by a long press closes when the finger lifts](long-press-and-dialogs.md) — before opening a menu or dialog while a finger is down, or testing a long press
+- [A dialog opened by a long press or a right click closes at the release](long-press-and-dialogs.md) — before opening a menu or dialog while a finger or a mouse button is down, handling `contextmenu`, or testing a long press or a right click
 - [Emoji the device's font does not have](emoji-newer-than-the-font.md) — when emoji show as boxes, or before updating the PWA's list of emoji
 - [Driving the PWA's page in the iOS Simulator from the shell](ios-simulator-page-scripts/README.md) — when a simulator check needs the core's state, a toast another one hid, the app offline without stopping the server, or a long key pasted; when a button in the simulator seems dead or `wi.py eval` prints `timeout`
 - [Testing the PWA on an Android emulator](android-emulator-pwa-testing.md) — when the PWA must be checked on Android, a finding depends on Chrome for Android (share, push in Doze, Back, password prompts), or before starting the emulator

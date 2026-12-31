@@ -1067,7 +1067,7 @@
   /* a little darker than Oat's red in the light theme: 4.5:1 also on the hover tint */
   .menu-rows > button[data-variant=danger] { color: var(--danger-text); }
   /* The menu of a message (js/ui/messagemenu.js) and all emoji (js/ui/emoji.js). */
-  .menu > .menu-message { font-weight: var(--font-normal); color: var(--muted-foreground); }
+  .menu > .menu-message { font-weight: var(--font-normal); color: var(--muted-foreground); /* a long press on iOS would select it */ -webkit-user-select: none; user-select: none; }
   button.emoji { font-size: 1.625rem; line-height: 1; padding: 0; min-block-size: 2.75rem; justify-content: center; }
   /* with large text they take a second row */
   .quick-emoji, .emoji-tabs, .emoji-tones { flex-wrap: wrap; }

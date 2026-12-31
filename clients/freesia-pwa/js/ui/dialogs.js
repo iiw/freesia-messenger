@@ -2,7 +2,7 @@
 // text to type (plan 5.4).
 
 import { t } from '../i18n.js';
-import { append, h } from './dom.js';
+import { append, coarsePointer, h } from './dom.js';
 import { MOTION, prefersLessMotion } from './motion.js';
 
 // Whether a mouse button or a finger is down. Not the pointer events: a long
@@ -70,6 +70,12 @@ export function modal(build, app = null) {
     append(dialog, [build(close, dialog)]);
     document.body.append(dialog);
     dialog.showModal();
+    // The browser gives the focus to the first button, and iOS draws its ring
+    // there also after a tap: the first emoji of a menu looked chosen.
+    if (dialog.classList.contains('sheet') && coarsePointer()) {
+      dialog.tabIndex = -1;
+      dialog.focus({ preventScroll: true });
+    }
     app?.onLeave(() => { if (dialog.open) dialog.close(); });
   });
 }

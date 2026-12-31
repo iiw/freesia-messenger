@@ -42,3 +42,16 @@ test('a dialog opened with nothing down closes on a press outside at once', () =
   document.fire('keydown');
   assert.equal(opened()(), 'any', 'opened with the keyboard');
 });
+
+test('on a touch screen a sheet holds the focus itself: iOS would draw a ring around its first button', () => {
+  const focused = (coarse, cls) => {
+    let at = null;
+    FakeElement.prototype.focus = function () { at = this; };
+    globalThis.matchMedia = (q) => ({ matches: coarse && q === '(pointer: coarse)' });
+    modal((_, dialog) => { if (cls) dialog.classList.add(cls); return new FakeElement('button'); });
+    return at === document.body.childNodes.at(-1);
+  };
+  assert.equal(focused(true, 'sheet'), true);
+  assert.equal(focused(false, 'sheet'), false, 'with a mouse and keys the first button has it');
+  assert.equal(focused(true, null), false, 'a dialog with a field opens the keyboard');
+});

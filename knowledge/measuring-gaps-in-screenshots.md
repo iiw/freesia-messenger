@@ -14,7 +14,7 @@ The author wants such work finished before being called: "check it visually your
 ## Solution
 
 1. Take the picture in Chromium with Playwright: 393×852, `deviceScaleFactor: 3`, `isMobile`, `hasTouch`; save the boxes of the elements (`getBoundingClientRect`, a `Range` for the last line of a text) as JSON next to it.
-2. In Python (Pillow, numpy) find the rows between the boxes that differ from the bubble's colour by more than 60: the last one is the lowest ink of the text. Divide by 3.
+2. In Python (Pillow, numpy) find the rows between the boxes that differ from the bubble's colour by more than 60: the last one is the lowest ink of the text. Divide by 3. Under a round thing (a file's icon) take the lowest row over its whole width: near its edge the gap measured 11 px where it was 8, and a rule was changed for nothing.
 3. Compare the old and the new page side by side, with one line and with several, own and others' messages, many chips, a picture, a file, a reply, the dark theme, Arabic and 200 % text.
 
 Values of a text with a reaction, in px (2026-12-31): letters to chip 5, chip 24 high, chip to the edge of the bubble 7; a bubble with one line 64 high (84 before, 108 with the time on a line of its own).

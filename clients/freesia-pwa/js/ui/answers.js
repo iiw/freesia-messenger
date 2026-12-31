@@ -240,8 +240,8 @@ export function reactionSheet(feed, m, key) {
           h('span', { class: 'n text-light' }, String(g.list.length)),
           h('ul', null, g.list.map((e) => h('li', null,
             feed.group && !e.own ? memberPicture(feed.app.client, feed.chatId, e.from) : null,
-            userText('span', whoPut(feed, e)),
-            doubtful(e) && !e.third ? [' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed'))] : null))),
+            h('div', null, userText('span', whoPut(feed, e)),
+              doubtful(e) && !e.third ? [' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed'))] : null)))),
           can && (g.own || known)
             ? h('button', { type: 'button', 'data-variant': 'secondary', 'aria-label': `${g.own ? t('Take back') : t('Add yours')} ${reactionText(g.key)}`, onclick: () => { close(); feed.react(m, g.emoji, !g.own); } }, g.own ? t('Take back') : t('Add yours'))
             : null);

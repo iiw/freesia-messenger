@@ -4,9 +4,9 @@
 // Names, texts and emoji here are other people's: always text, isolated,
 // and never in the form of the interface's own words.
 
-import { h, icon, isolate, userText, chatTitle } from './dom.js';
+import { h, icon, isolate, isolateList, userText, chatTitle } from './dom.js';
 import { t, formatFullTime, formatSize } from '../i18n.js';
-import { qualify, sniffMedia, unb64u } from '../client.js';
+import { ANSWERABLE, qualify, sniffMedia, unb64u } from '../client.js';
 import { modal } from './dialogs.js';
 import { pop } from './motion.js';
 import { graphemes, memberPicture, withHue } from './pictures.js';
@@ -52,11 +52,21 @@ export function groupReactions(reactions) {
 
 /** Whether a message of the feed can be answered: it is stored, or waits in the send queue. */
 export function takesAnswer(m) {
-  return !m.archived && !m.failed && !m.upload && !!m.id && ['text', 'file', 'reply', 'quote'].includes(m.type);
+  return !m.archived && !m.failed && !m.upload && !!m.id && ANSWERABLE.has(m.type);
 }
 
 /** Whether a message takes a reaction: also one that stands for a message which is not in the chat. */
 export const takesReaction = (m) => takesAnswer(m) || (!m.archived && m.type === 'reaction' && !!m.reactions?.length);
+
+/**
+ * What stands after the name a member of a group chose, so that nobody
+ * passes for another by it: the user's own names for the contacts this
+ * member is, when they differ. '' for none.
+ */
+export function knownAs(name, contacts) {
+  const titles = (contacts || []).map((c) => c.title).filter(Boolean);
+  return titles.length && titles.join(', ') !== name ? ` (${isolateList(titles)})` : '';
+}
 
 /** Who put a reaction, by name. In a direct chat the user's own name for the contact. */
 function whoPut(feed, e) {
@@ -65,7 +75,9 @@ function whoPut(feed, e) {
   if (!feed.group && feed.chatId) {
     try { return chatTitle(feed.app.client.getChat(feed.chatId)); } catch { /* the chat is gone */ }
   }
-  return e.author?.name || t('Unknown');
+  const name = e.author?.name || t('Unknown');
+  const known = knownAs(name, e.author?.confirmed ? e.author.contacts : null);
+  return known ? isolate(name) + known : name;
 }
 
 /** Whether a reaction's author is not confirmed, or is somebody who should not be in the chat. */
@@ -75,7 +87,8 @@ const doubtful = (e) => !e.own && (!!e.third || (!!e.author && e.author.status !
 function cardBody(feed, o, fragment, thumb) {
   const name = userText('strong', o.own ? t('You') : o.name || t('Unknown'));
   if (o.from && !o.own) withHue(name, o.from);
-  const who = h('span', { class: 'original-who' }, feed.group && !o.own ? memberPicture(feed.app.client, feed.chatId, o.from) : null, name);
+  const who = h('span', { class: 'original-who' }, feed.group && !o.own ? memberPicture(feed.app.client, feed.chatId, o.from) : null, name,
+    o.own ? null : h('span', { class: 'text-light' }, knownAs(o.name, o.contacts)));
   const said = fragment ?? o.text;
   const what = said !== undefined
     ? userText('span', shorten(said, CARD_TEXT), { class: fragment === undefined ? 'original-text' : 'original-text fragment' })
@@ -103,9 +116,9 @@ export function originalCard(feed, m) {
   const missing = h('span', { class: 'original-missing' }, t('This message is not in the chat.'));
   const found = () => cur.original.seq !== null || cur.original.id !== undefined || cur.original.n !== undefined;
   const el = h('button', { type: 'button', class: 'original', onclick: () => {
-    if (!found()) showCopy(cur);
+    if (!found()) showCopy(feed, cur);
     else feed.goTo?.(cur.original);
-  } }, h('span', { class: 'sr-only' }, m.type === 'quote' ? t('Quote') : m.type === 'reply' ? t('Reply') : t('Reactions')),
+  } }, h('span', { class: 'sr-only' }, m.type === 'quote' ? t('Quoted from') : m.type === 'reply' ? t('In reply to') : t('Reactions to'), ' '),
   cardBody(feed, o, m.fragment, thumb), missing);
   const update = (next) => {
     cur = next;
@@ -128,14 +141,14 @@ export function answerCard(feed, answer) {
 }
 
 /** The whole copy of a message that is not in the chat. */
-function showCopy(m) {
+function showCopy(feed, m) {
   const o = m.original;
   return modal((close) => h('form', { class: 'vstack gap-4', onsubmit: (e) => { e.preventDefault(); close(); } },
-    h('h3', { dir: 'auto' }, o.own ? t('You') : o.name || t('Unknown')),
+    h('h3', { dir: 'auto' }, o.own ? t('You') : [o.name || t('Unknown'), knownAs(o.name, o.contacts)]),
     h('p', { class: 'text-light' }, t('This message is not in the chat. The answer to it carries this copy.')),
     o.file ? h('p', null, userText('bdi', o.file.name), ` (${formatSize(o.file.size)})`) : userText('p', o.text, { class: 'whole-copy' }),
     h('p', { class: 'text-light small', dir: 'auto' }, formatFullTime(o.ts)),
-    h('footer', { class: 'hstack justify-end' }, h('button', { type: 'submit', 'data-variant': 'secondary' }, t('Close')))));
+    h('footer', { class: 'hstack justify-end' }, h('button', { type: 'submit', 'data-variant': 'secondary' }, t('Close')))), feed.app);
 }
 
 /**
@@ -154,7 +167,11 @@ export function reactionBar(feed, m) {
     cur = next;
     const groups = groupReactions(next.reactions);
     const shown = [];
-    for (const g of groups.slice(0, MAX_CHIPS)) {
+    // the first ones; the user's own always, which they look for after a press
+    const others = Math.max(0, MAX_CHIPS - groups.filter((g) => g.own).length);
+    let i = 0;
+    const kept = groups.filter((g) => g.own || i++ < others).slice(0, MAX_CHIPS);
+    for (const g of kept) {
       let c = chips.get(g.key);
       if (!c) chips.set(g.key, c = { n: 0, el: h('button', { type: 'button', class: 'reaction', onclick: () => reactionSheet(feed, cur, g.key) }) });
       const n = g.list.length;
@@ -171,10 +188,10 @@ export function reactionBar(feed, m) {
       c.n = n;
       shown.push(c.el);
     }
-    const keep = new Set(groups.slice(0, MAX_CHIPS).map((g) => g.key));
+    const keep = new Set(kept.map((g) => g.key));
     for (const key of chips.keys()) if (!keep.has(key)) chips.delete(key);
-    if (groups.length > MAX_CHIPS) {
-      more.textContent = `+${groups.length - MAX_CHIPS}`;
+    if (groups.length > kept.length) {
+      more.textContent = `+${groups.length - kept.length}`;
       more.setAttribute('aria-label', t('All reactions'));
       shown.push(more);
     }
@@ -213,7 +230,7 @@ export function reactionSheet(feed, m, key) {
             h('span', { class: 'emoji' }, reactionText(g.key)),
             h('span', { class: 'text-light' }, String(g.list.length)),
             can && (g.own || known)
-              ? h('button', { type: 'button', 'data-variant': 'secondary', onclick: () => { close(); feed.react(m, g.emoji, !g.own); } }, g.own ? t('Take back') : t('Add yours'))
+              ? h('button', { type: 'button', 'data-variant': 'secondary', 'aria-label': `${g.own ? t('Take back') : t('Add yours')} ${reactionText(g.key)}`, onclick: () => { close(); feed.react(m, g.emoji, !g.own); } }, g.own ? t('Take back') : t('Add yours'))
               : null),
           h('ul', null, g.list.map((e) => h('li', null,
             feed.group && !e.own ? memberPicture(feed.app.client, feed.chatId, e.from) : null,
@@ -221,5 +238,5 @@ export function reactionSheet(feed, m, key) {
             doubtful(e) && !e.third ? [' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed'))] : null))));
       })),
       h('button', { type: 'button', 'data-variant': 'secondary', onclick: () => close() }, t('Close')));
-  });
+  }, feed.app);
 }

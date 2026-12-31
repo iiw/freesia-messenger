@@ -22,12 +22,20 @@ const PRESSABLE = 'button, a, input, audio, [role=button], [data-view]';
 /** Whether a message has an action to offer. */
 const hasMenu = (feed, m) => !!m && (typeof m.text === 'string' && m.type !== 'reaction' && m.type !== 'invite' ? true : !!feed.writable() && takesReaction(m));
 
-/** Reply and menu buttons beside a bubble: seen under a mouse; the menu button is there for a keyboard and a screen reader everywhere. */
+/** Reply and menu buttons beside a bubble, {el, update(m)}, each while the message takes it: seen under a mouse; the menu button is there for a keyboard and a screen reader everywhere. */
 export function messageTools(feed, li) {
-  return h('div', { class: 'msg-tools', 'aria-live': 'off' },
-    iconButton(t('Reply'), icon('arrow-bend-up-left', { flip: true }), { class: 'icon ghost', tabindex: -1, 'aria-hidden': 'true', 'data-reply': '', onclick: () => feed.answer(viewOf(li)) }),
-    iconButton(t('Message actions'), icon('dots-three'), { class: 'icon ghost', onclick: () => messageMenu(feed, viewOf(li)) }));
+  const reply = iconButton(t('Reply'), icon('arrow-bend-up-left', { flip: true }), { class: 'icon ghost', tabindex: -1, 'aria-hidden': 'true', 'data-reply': '', onclick: () => feed.answer(viewOf(li)) });
+  const more = iconButton(t('Message actions'), icon('dots-three'), { class: 'icon ghost', onclick: () => messageMenu(feed, viewOf(li)) });
+  return {
+    el: h('div', { class: 'msg-tools', 'aria-live': 'off' }, reply, more),
+    update(m) {
+      reply.hidden = !takesAnswer(m);
+      more.hidden = !hasMenu(feed, m);
+    },
+  };
 }
+
+let opening = false; // a menu that is not on the screen yet: a second press opens no other
 
 /**
  * The actions of message `m` as a sheet at the bottom of the screen.
@@ -35,13 +43,15 @@ export function messageTools(feed, li) {
  * outside the sheet.
  */
 export async function messageMenu(feed, m, { held = false } = {}) {
-  if (!hasMenu(feed, m)) return;
+  if (opening || !hasMenu(feed, m)) return;
   const { client } = feed.app;
   const live = feed.writable();
   const answers = live && takesAnswer(m);
   const reacts = live && takesReaction(m);
   const mine = groupReactions(m.reactions).filter((g) => g.own);
-  const quick = reacts ? await quickEmoji(client) : [];
+  opening = true;
+  const quick = reacts ? await quickEmoji(client).catch(() => []) : [];
+  opening = false;
   const text = typeof m.text === 'string' && m.type !== 'reaction' ? m.text : null;
   const chosen = await modal((close, dialog) => {
     dialog.classList.add('sheet');
@@ -75,7 +85,7 @@ export async function messageMenu(feed, m, { held = false } = {}) {
           else toast(t('Copying failed.'), 'danger');
         })) : null),
       h('button', { type: 'button', 'data-variant': 'secondary', onclick: () => close() }, t('Close')));
-  });
+  }, feed.app);
   await chosen?.();
 }
 
@@ -107,14 +117,48 @@ function quoteSheet(feed, m) {
       h('footer', { class: 'hstack gap-2 justify-end' },
         h('button', { type: 'button', 'data-variant': 'secondary', onclick: () => close() }, t('Cancel')),
         h('button', { type: 'submit' }, t('Quote'))));
-  });
+  }, feed.app);
 }
 
-/** The text of a message without what stands beside it: its time and state. */
+/** The text of a message in `range`, without what stands beside it: its time and state. */
 function selectedPart(range) {
   const part = range.cloneContents();
   for (const el of part.querySelectorAll('.meta')) el.remove();
   return part.textContent.trim();
+}
+
+const textIn = (li) => li?.querySelector(':scope > .text');
+
+/**
+ * The one message whose text the selection `range` holds: {li, range}, the
+ * range within its text, or null. A triple click or a drag past the end of a
+ * line ends at the start of what comes next, with nothing of it selected.
+ */
+function oneText(list, range) {
+  const start = range.startContainer;
+  const li = (start.nodeType === 1 ? start : start.parentElement)?.closest('.msg');
+  const text = textIn(li);
+  if (!text || !list.contains(li)) return null;
+  const inside = document.createRange();
+  inside.selectNodeContents(text);
+  if (inside.compareBoundaryPoints(Range.START_TO_START, range) < 0) inside.setStart(range.startContainer, range.startOffset);
+  if (inside.compareBoundaryPoints(Range.END_TO_END, range) > 0) {
+    inside.setEnd(range.endContainer, range.endOffset);
+    return { li, range: inside };
+  }
+  let next = li.nextElementSibling;
+  while (next && !textIn(next)) next = next.nextElementSibling;
+  if (next) {
+    const rest = document.createRange();
+    rest.selectNodeContents(textIn(next));
+    // from the start of the next text to the end of the selection
+    if (rest.compareBoundaryPoints(Range.END_TO_START, range) < 0) {
+      if (!next.contains(range.endContainer)) return null;
+      rest.setEnd(range.endContainer, range.endOffset);
+      if (selectedPart(rest)) return null;
+    }
+  }
+  return { li, range: inside };
 }
 
 const anySelection = () => !!window.getSelection()?.toString();
@@ -186,11 +230,9 @@ export function quoteButton(app, list, feed) {
     picked = null;
     const sel = window.getSelection();
     if (feed.writable() && sel?.rangeCount && !sel.isCollapsed) {
-      const range = sel.getRangeAt(0);
-      const at = range.commonAncestorContainer;
-      const text = (at.nodeType === 1 ? at : at.parentElement)?.closest('.msg .text');
-      const m = text && list.contains(text) ? viewOf(text.closest('.msg')) : null;
-      const part = m && takesAnswer(m) && typeof m.text === 'string' ? selectedPart(range) : '';
+      const one = oneText(list, sel.getRangeAt(0));
+      const m = one ? viewOf(one.li) : null;
+      const part = m && takesAnswer(m) && typeof m.text === 'string' ? selectedPart(one.range) : '';
       if (part && m.text.includes(part)) picked = { m, part };
     }
     el.hidden = !picked;

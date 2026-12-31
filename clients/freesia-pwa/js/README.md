@@ -258,21 +258,26 @@ name?, title?, file?, invite?, original?, fragment?, on?, reactions?, author,
 warning?, warningContacts?, placeholder?`.
 
 `original` of a reply, a quote and a reaction is the copy of the message it
-refers to: `{seq, id?, from, own, name, ts, text or file: {name, size}}`.
+refers to: `{seq, id?, from, own, name, contacts?, ts, text or file: {name, size}}`.
 `seq` is null when that message is not in the chat; a queued view has its `id`
-too. `name` is the user's own name for `from` and says only whom the answer
-means: nothing confirms it. `reactions` are those that stand on the message:
+too. `name` is the user's own name for the contact in a direct chat (null for
+a third participant) and the member's name in a group, where `contacts` are
+the contacts the user knows this member as: a member may take any name, so
+show them too. They say only whom the answer means: nothing confirms that
+`from` wrote the copy. `reactions` are those that stand on the message:
 `[{emoji, from, own, author, third}]`, the user's queued ones included; `emoji`
 may be any text of up to 64 bytes. A reaction itself (`text` its emoji, `on`)
 is `shown` only when it holds the `reactions` on a message that is not in the
-chat, or when it changes nothing and has a `warning`.
+chat, or when it changes nothing (a forgery) and has a `warning`: show the
+warning alone then.
 
 `author` in a direct chat: `{status: 'own'}` or `{status: 'peer', name}`. In a
 group: `{status, name, contacts, confirmed}`, where `status` is `own`,
 `contact` (confirmed by a contact's tag), `unconfirmed`, `forgery`,
 `own-forgery` or `contested`. Show `name` as confirmed only when `confirmed`
 is true. `warning` is `third-participant`, `forgery`, `forgery-own-name` or
-`contested`; `warningContacts` names the contacts involved.
+`contested`; `warningContacts` are the contacts who wrote it in the name of
+another member (`forgery`), or all who wrote as this member (`contested`).
 
 An archived message view (`archiveMessages()`) has `archived: true`,
 `archive` (its archive's id), `n` (its index in the archive), `chatTitle`,

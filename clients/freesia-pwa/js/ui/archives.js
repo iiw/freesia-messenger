@@ -10,8 +10,7 @@ import { confirmDialog, modal } from './dialogs.js';
 import { toast, busy } from './feedback.js';
 import { arrange, messageItem, planFeed } from './message.js';
 import { menuSheet } from './chatmenu.js';
-import { flash } from './feed.js';
-import { prefersLessMotion } from './motion.js';
+import { showItem } from './feed.js';
 
 const PAGE = 50;
 
@@ -158,8 +157,7 @@ export function archiveScreen(app, { id }) {
     const el = shown.get(n);
     if (!el) return;
     atEnd = false;
-    el.scrollIntoView({ block: 'center', behavior: prefersLessMotion() ? 'auto' : 'smooth' });
-    flash(el);
+    showItem(el, list);
   };
   let before;
   let more = true;

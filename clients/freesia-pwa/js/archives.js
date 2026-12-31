@@ -38,14 +38,15 @@ import { random } from './crypto.js';
 import { haveFile, safeFileName } from './files.js';
 import { writeZip, readZip, entryBlob, crcOf, isZip } from './zip.js';
 import { messagesOf } from './db.js';
-import { ANSWER_TYPES } from './messages.js';
+import { ANSWER_TYPES, ANSWERABLE, counts } from './messages.js';
+import { hasRoom } from './answers.js';
 
 export const HISTORY_FORMAT = 'freesia-history';
 /** The largest export file that is imported (bytes), as the console client. */
 export const MAX_HISTORY = 256 * 1024 * 1024;
 
 const EVENT_TYPES = new Set(['hello', 'leave', 'meta']);
-const SHOWN = new Set(['text', 'file', 'invite', 'reply', 'quote']);
+const SHOWN = new Set([...ANSWERABLE, 'invite']);
 const ANSWERS = new Set(ANSWER_TYPES);
 const WARNINGS = new Set(['third-participant', 'forgery', 'forgery-own-name', 'contested']);
 
@@ -71,10 +72,10 @@ function readOriginal(o) {
  * Links the answers of a history, whose messages are in the order of
  * `seq`: `original.n` is the index of the message an answer refers to,
  * null if it is not in the file, and `reactions` on a message are those
- * that stand there, [{emoji, author, own, confirmed}]. A reaction on a message that is not
- * there is held by the first one, as in a chat (js/answers.js). The file
- * tells senders apart by name only, so two members of one name share
- * their reactions here.
+ * that stand there, [{emoji, author, own, confirmed}], as many as a chat
+ * keeps. A reaction on a message that is not there is held by the first
+ * one, as in a chat (js/answers.js). The file tells senders apart by name
+ * only, so two members of one name share their reactions here.
  */
 function linkAnswers(messages) {
   const bySeq = new Map();
@@ -92,14 +93,18 @@ function linkAnswers(messages) {
         if (at === undefined && m.on) hosts.set(copy, at = n);
         if (at !== undefined) {
           const host = messages[at];
-          const list = (host.reactions || []).filter((e) => e.emoji !== m.text || e.author !== m.author || e.own !== m.own);
-          if (m.on) list.push({ emoji: m.text, author: m.author, own: m.own, confirmed: m.confirmed });
+          const by = (e) => e.author === m.author && e.own === m.own;
+          const list = (host.reactions || []).filter((e) => e.emoji !== m.text || !by(e));
+          if (m.on && hasRoom(list, by, (e) => e.own, m.own)) list.push({ emoji: m.text, author: m.author, own: m.own, confirmed: m.confirmed });
           if (list.length) host.reactions = list;
-          else delete host.reactions;
+          else {
+            delete host.reactions;
+            if (hosts.get(copy) === at) hosts.delete(copy);
+          }
         }
       }
     }
-    if (SHOWN.has(m.type) && m.type !== 'invite' && !bySeq.has(m.seq)) bySeq.set(m.seq, n);
+    if (ANSWERABLE.has(m.type) && !bySeq.has(m.seq)) bySeq.set(m.seq, n);
   });
 }
 
@@ -250,13 +255,16 @@ export class Archives {
     const files = new Map();
     for await (const m of messagesOf(this.db, chatId)) {
       if (!m.known || !m.valid || !(SHOWN.has(m.type) || EVENT_TYPES.has(m.type) || m.type === 'reaction')) continue;
+      if (m.type === 'reaction' && !counts(m)) continue; // forged: it changed nothing, the chat shows only a warning in its place
+      // one that somebody wrote in the user's name is not the user's
+      const own = m.own && (!m.author || m.author.status === 'own');
       const v = chats.view(rt, m);
       const x = { seq: m.seq, ts: v.ts, server_ts: v.serverTs || 0 }; // the view's times: a later one would not be read back
-      if (m.own) x.author = myName;
+      if (own) x.author = myName;
       else if (group) x.author = v.author?.name || '';
-      else x.author = peer;
-      if (m.own) x.own = true;
-      if (group && (m.own || v.author?.confirmed)) x.confirmed = true;
+      else x.author = v.warning === 'third-participant' ? '' : peer;
+      if (own) x.own = true;
+      if (group && v.author?.confirmed) x.confirmed = true;
       x.type = m.type;
       switch (m.type) {
         case 'text': x.text = m.text; break;

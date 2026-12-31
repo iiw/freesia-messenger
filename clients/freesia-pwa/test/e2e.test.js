@@ -589,6 +589,8 @@ test('group forgeries: a message under the user own from, and a contact writing 
   await waitFor(() => Alice.events.some((e) => e.code === 'forgery-own-name'), 3000, 'own-name forgery');
   const m1 = (await Alice.messages(g)).find((m) => m.text === 'I am Alice');
   assert.equal(m1.warning, 'forgery-own-name');
+  const x = JSON.parse((await Alice.exportChat(g)).text).messages.find((m) => m.text === 'I am Alice');
+  assert.deepEqual([x.own, x.confirmed, x.warning], [undefined, undefined, 'forgery-own-name'], 'not hers in a history file either');
   // at Bob the same message is just not confirmed: Carol is not his contact
   await waitFor(async () => (await Bob.messages(g)).some((m) => m.text === 'I am Alice'));
   assert.equal((await Bob.messages(g)).find((m) => m.text === 'I am Alice').author.status, 'unconfirmed');

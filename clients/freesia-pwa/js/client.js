@@ -34,7 +34,7 @@ const RETRIED = new Set(['limit', 'invite']);
 import { Account, AccountError } from './account.js';
 import { MasterChange, FollowUp } from './master.js';
 import { Chats } from './chats.js';
-import { MAX_TITLE, MAX_GROUP_TITLE } from './messages.js';
+import { ANSWERABLE, MAX_TITLE, MAX_GROUP_TITLE } from './messages.js';
 import * as invitations from './invitations.js';
 import { Files, MemoryFileStore, safeFileName, sniffMedia, PART_SIZE } from './files.js';
 import { AutoDownload } from './autodownload.js';
@@ -46,7 +46,7 @@ import { unb64u, bytesEqual } from './json.js';
 import { qualify, emojiGroups } from './emoji.js';
 
 // for the user interface, which imports the core only through this module
-export { safeFileName, sniffMedia, normaliseInvite, isValidAddress, unb64u, PART_SIZE, MAX_TITLE, MAX_GROUP_TITLE, qualify, emojiGroups };
+export { safeFileName, sniffMedia, normaliseInvite, isValidAddress, unb64u, PART_SIZE, MAX_TITLE, MAX_GROUP_TITLE, ANSWERABLE, qualify, emojiGroups };
 
 export class Client {
   /**

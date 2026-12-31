@@ -11,7 +11,7 @@ import { toast } from './feedback.js';
 import { fadeOut, MOTION, shake } from './motion.js';
 import { memberPicture, withHue } from './pictures.js';
 import { fileActions, freeVideo, jpegOf, videoFrame, viewMedia } from './media.js';
-import { originalCard, reactionBar, reactionText } from './answers.js';
+import { knownAs, originalCard, reactionBar } from './answers.js';
 
 // Messages of one sender less than this apart join into one run.
 const RUN_GAP = 5 * 60 * 1000;
@@ -32,9 +32,7 @@ function authorLine(feed, m) {
       a.confirmed ? null : [' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed'))]);
   }
   if (a.confirmed) {
-    const via = (a.contacts || []).map((c) => c.title).filter(Boolean);
-    const viaOther = via.length && via.join(', ') !== name;
-    return h('div', { class: 'author' }, memberPicture(feed.app.client, feed.chatId, m.from), withHue(userText('strong', name), m.from), viaOther ? h('span', { class: 'text-light' }, ` (${isolateList(via)})`) : null);
+    return h('div', { class: 'author' }, memberPicture(feed.app.client, feed.chatId, m.from), withHue(userText('strong', name), m.from), h('span', { class: 'text-light' }, knownAs(name, a.contacts)));
   }
   return h('div', { class: 'author' }, memberPicture(feed.app.client, feed.chatId, m.from), withHue(userText('strong', name), m.from), ' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed')));
 }
@@ -47,9 +45,9 @@ function warningLine(m) {
       t('This message had a warning when its history was exported: its author may not be who it claims.'));
   }
   switch (m.warning) {
-    case 'forgery': return h('div', { role: 'alert', 'data-variant': 'danger' }, t('Forged: this message claims to come from {name}, but they did not send it.', { name: names }));
+    case 'forgery': return h('div', { role: 'alert', 'data-variant': 'danger' }, t('Forged: {names} wrote this in the name of another member.', { names }));
     case 'forgery-own-name': return h('div', { role: 'alert', 'data-variant': 'danger' }, t('Someone sent this message in your name. You did not send it.'));
-    case 'contested': return h('div', { role: 'alert', 'data-variant': 'warning' }, t('Two members look alike: {names}. Check who wrote this.', { names }));
+    case 'contested': return h('div', { role: 'alert', 'data-variant': 'warning' }, t('Several people wrote as this member: {names}. It is not clear who wrote this.', { names }));
     case 'third-participant': return h('div', { role: 'alert', 'data-variant': 'danger' }, t('Someone else knows the key of this chat: a third participant wrote here.'));
     default: return null;
   }
@@ -504,16 +502,6 @@ const views = new WeakMap(); // the element of a message -> its view now
 export const viewOf = (li) => views.get(li);
 
 /**
- * A reaction that stands by itself: on a message that is not in the chat,
- * the card of its copy, with the chips under it; one that changes nothing
- * (its author is not who it claims), its text under the warning.
- */
-function loneReaction(m, meta) {
-  if (m.reactions?.length) return null;
-  return h('p', { class: 'text' }, m.on === false ? t('Reaction taken back: {emoji}', { emoji: reactionText(m.text) }) : t('Reaction: {emoji}', { emoji: reactionText(m.text) }), meta.el);
-}
-
-/**
  * One message in the feed: {el, update(m)}; el is null for a message that
  * is not shown. update(m) takes a later view of the same message (queued,
  * then stored) and changes only what changed.
@@ -530,15 +518,17 @@ export function messageItem(feed, m) {
   const holder = m.type === 'reaction' && !!m.reactions?.length;
   const li = h('li', { class: status ? 'msg status' : holder ? 'msg holder' : m.own ? 'msg own' : 'msg', dataset: { from: status || m.type === 'reaction' ? '' : runKey(m), kind: m.type } });
   if (m.archived) li.classList.add('archived');
-  if (!holder && (m.archived ? m.author?.status === 'member' : feed.group)) {
+  if (m.type !== 'reaction' && (m.archived ? m.author?.status === 'member' : feed.group)) {
     const a = authorLine(feed, m);
     if (a) li.append(a);
   }
   const w = warningLine(m);
   if (w && !holder) li.append(w);
   const meta = metaView(feed, li);
-  const card = m.original ? originalCard(feed, m) : null;
-  const bar = status ? null : reactionBar(feed, m);
+  // a forged reaction changed nothing: only the warning says that there was one
+  const bare = m.type === 'reaction' && !holder;
+  const card = m.original && !bare ? originalCard(feed, m) : null;
+  const bar = status || bare ? null : reactionBar(feed, m);
   if (card) li.append(card.el);
   let body = null;
   // A file's time sits on its picture or on its size line, unless there
@@ -567,9 +557,7 @@ export function messageItem(feed, m) {
       m.own ? t('You invited {name} to the group {title}', { name, title }) : t('{name} invited you to the group {title}', { name, title }));
     text.append(meta.el);
     li.append(text);
-  } else if (m.type === 'reaction') {
-    li.append(loneReaction(m, meta) || '');
-  } else {
+  } else if (m.type !== 'reaction') {
     if (m.type === 'file') {
       // a file in the archive shows as a downloaded one does
       body = m.archived && !m.file?.key ? archivedFile(m) : fileBody(feed, archivedAsLocal(m), () => placeMeta());
@@ -579,7 +567,7 @@ export function messageItem(feed, m) {
   }
   if (bar) li.append(bar.el);
   const tools = status || m.type === 'reaction' ? null : feed.tools?.(li);
-  if (tools) li.append(tools);
+  if (tools) li.append(tools.el);
   const update = (next) => {
     views.set(li, next);
     li.dataset.seq = next.seq ?? '';
@@ -591,6 +579,7 @@ export function messageItem(feed, m) {
     placeMeta();
     card?.update(next);
     bar?.update(next);
+    tools?.update(next);
     if (failed && was && was !== 'failed') shake(li);
   };
   update(m);

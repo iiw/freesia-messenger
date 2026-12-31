@@ -9,9 +9,10 @@ import { MOTION, prefersLessMotion } from './motion.js';
  * Opens a modal dialog built by `build(close, dialog)`; resolves with its
  * result once it is gone. The dialog's "close" event fires however it
  * closes. close(), Escape and a tap outside let it fade (a sheet slides
- * down) first, at once when the user asked for less motion.
+ * down) first, at once when the user asked for less motion. With `app` the
+ * dialog belongs to the screen it is opened over, and closes when that goes.
  */
-export function modal(build) {
+export function modal(build, app = null) {
   return new Promise((resolve) => {
     const dialog = h('dialog', { closedby: 'any' });
     let result;
@@ -43,6 +44,7 @@ export function modal(build) {
     append(dialog, [build(close, dialog)]);
     document.body.append(dialog);
     dialog.showModal();
+    app?.onLeave(() => { if (dialog.open) dialog.close(); });
   });
 }
 

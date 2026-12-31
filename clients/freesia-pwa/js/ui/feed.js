@@ -15,6 +15,8 @@ import { usedEmoji } from './emoji.js';
 import { FOUND_NAME } from './search.js';
 
 const PAGE = 50;
+// How many pages of nothing but reactions are read before the feed shows.
+const PAGES_AHEAD = 5;
 
 // The feed counts as at its end this close to it (px).
 const AT_END = 80;
@@ -241,7 +243,8 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
       const { own, from, text, file } = m;
       let name = m.author?.name ?? null;
       if (!group) try { name = chatTitle(client.getChat(chatId)); } catch { /* the chat is gone */ }
-      onAnswer({ id: m.id, fragment, thumb: file?.thumb, original: { own, from, name, ...(file ? { file } : { text }) } });
+      const contacts = m.author?.confirmed ? m.author.contacts : null;
+      onAnswer({ id: m.id, fragment, thumb: file?.thumb, original: { own, from, name, contacts, ...(file ? { file } : { text }) } });
     },
     /** Puts the user's reaction on message `m`, or takes it back. */
     async react(m, emoji, on) {
@@ -319,7 +322,13 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
 
   messageGestures(app, list, feed);
   const quote = quoteButton(app, list, feed);
-  const news = reactionJump(app, scroller, cover, reacted, (seq) => elementOf(seq), (seq) => feed.goTo({ seq }));
+  const news = reactionJump(app, scroller, cover, reacted, (seq) => elementOf(seq), (seq) => feed.goTo({ seq }), () => {
+    // every message with new reactions was seen: read, if nothing else is unread
+    try {
+      const chat = client.getChat(chatId);
+      if (chat.unread && chat.reacted.reduce((n, x) => n + x.n, 0) === chat.unread) markRead();
+    } catch { /* the chat is gone */ }
+  });
 
   const build = (m, key) => {
     const it = messageItem(feed, m);
@@ -459,8 +468,9 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
     archMore = !!archive?.count;
     archLine = null;
     let msgs = await loadOlder();
-    // reactions take places in a page without a line of their own
-    while (more && msgs.filter((m) => m.shown).length < PAGE / 2) msgs = [...await loadOlder(), ...msgs];
+    // reactions take places in a page without a line of their own; after a
+    // few pages of them the feed shows, and reads on as it nears its top
+    for (let i = 0; more && i < PAGES_AHEAD && msgs.filter((m) => m.shown).length < PAGE / 2; i++) msgs = [...await loadOlder(), ...msgs];
     const found = focus === undefined ? null : Number(focus);
     if (found !== null && more && found < oldest) {
       // A message found far back (a search): a page after it and a page up
@@ -475,6 +485,7 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
       oldest = found + 1;
       msgs = [...await loadOlder(), ...msgs];
     }
+    const focused = list.contains(document.activeElement);
     clear(list);
     const loads = [];
     let at = -1;
@@ -506,6 +517,7 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
         : [...list.querySelectorAll('li[data-seq]')].find((li) => li.dataset.seq !== '' && Number(li.dataset.seq) >= found);
       if (el) {
         el.scrollIntoView({ block: 'center' });
+        if (focused) focusItem(el);
         keeper.reset(true);
         if (toReaction) { markRead(); toReaction = false; }
         markPlaced();
@@ -652,8 +664,7 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
       return feed.reload();
     }
     if (!el || left) return undefined;
-    el.scrollIntoView({ block: 'center', behavior: prefersLessMotion() ? 'auto' : 'smooth' });
-    flash(el);
+    showItem(el, list);
     return undefined;
   };
 
@@ -699,9 +710,10 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
 /**
  * The button that leads to messages with reactions the user has not seen,
  * over "↓": {el, add(seq), look()}. `first`: the reactions unread when the
- * chat was opened. A message in view counts as seen.
+ * chat was opened. A message in view counts as seen; seen() is called once
+ * none waits.
  */
-function reactionJump(app, sc, cover, first, elementOf, goTo) {
+function reactionJump(app, sc, cover, first, elementOf, goTo, seen) {
   const waiting = new Set(first.map((x) => x.seq));
   const n = h('span', { class: 'badge' });
   const el = h('button', { type: 'button', class: 'icon jump news', hidden: true, onpointerdown: keepFocus, onmousedown: keepFocus, onclick: () => {
@@ -709,6 +721,7 @@ function reactionJump(app, sc, cover, first, elementOf, goTo) {
     waiting.delete(seq);
     show();
     goTo(seq);
+    if (!waiting.size) seen();
   } }, icon('smiley'), n);
   const show = () => {
     const label = tn('{n} messages with new reactions', waiting.size);
@@ -727,6 +740,7 @@ function reactionJump(app, sc, cover, first, elementOf, goTo) {
       if (r?.height && r.bottom > top && r.bottom <= bottom + 1) waiting.delete(seq);
     }
     show();
+    if (!waiting.size) seen();
   };
   sc.addEventListener('scroll', look, { passive: true });
   app.on(document, 'visibilitychange', look);
@@ -742,8 +756,25 @@ function reactionJump(app, sc, cover, first, elementOf, goTo) {
 const FLASH_MS = 2000;
 const flashTimers = new WeakMap();
 
+/** Gives the keyboard's place in the feed to message `el`. */
+function focusItem(el) {
+  el.tabIndex = -1;
+  el.focus({ preventScroll: true });
+}
+
+/**
+ * Moves to message `el` of the feed `list` and flashes it. At once, not
+ * smoothly: earlier messages read on the way, or a picture that takes its
+ * shape, set the scroll position, which ends a smooth scroll halfway.
+ */
+export function showItem(el, list) {
+  el.scrollIntoView({ block: 'center' });
+  if (list.contains(document.activeElement)) focusItem(el);
+  flash(el);
+}
+
 /** The message found by a search: a highlight that fades out (static where the user asked for less motion). */
-export function flash(el) {
+function flash(el) {
   el.classList.remove('flash');
   // a second search for the same message starts the highlight again
   void el.offsetWidth;

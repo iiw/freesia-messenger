@@ -130,5 +130,5 @@ export async function pickEmoji(app) {
       h('div', { class: 'emoji-tabs', role: 'group', 'aria-label': t('Groups of emoji') }, [...tabs.values()]),
       grid, toneRow,
       h('button', { type: 'button', 'data-variant': 'secondary', onclick: () => close() }, t('Close')));
-  });
+  }, app);
 }

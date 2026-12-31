@@ -241,6 +241,15 @@ Version 2 of the console client (replies, quotes, reactions) went through four s
 - **Arguments that are not UTF-8** were missed by all nine agents and found by the review on GitHub: a quoted part cut inside a letter (`head -c`) is in the text by its bytes, but the JSON writer replaces the broken bytes, so nobody saw the quote. Every new argument that ends up in a message needs `checkText`, also when it is compared with a text that is known to be good.
 - **A test with a time limit needs its mutation too.** The test against a slow substring search passed with `strings.Contains` (0.8 s, limit 1 s) until the text was made twice as long.
 
+Version 2 of the PWA, the same day: again four fresh agents with different angles (protocol and hostile input; state over time; the interface in a real browser; regressions and both clients together), 9 to 20 minutes each. One blocker, ten faults to fix. What was new:
+
+- **An `await` put into a loop that had none.** The start-up read each chat's record without a pause; the new "read old answers again" waited inside that loop, so the account's box could finish syncing in between, took the chats not read yet for new ones and wrote empty records over them: groups lost their members and names for good. Instant memory storage hides it; `slowStorage()` in `clients/freesia-pwa/test/helpers.js` gives every call a few ms. Ask of every new `await`: who may run now that could not before, and what do they find half made?
+- **A name others chose, shown in a new place.** The author line said "Mom (Eve)" for the contact Eve who calls herself "Mom"; the new cards and reactions said "Mom" alone. When a name appears in a new place, take the whole rule with it, not the name.
+- **A warning that names people: read it as the victim.** "Forged: this message claims to come from Bob" named the forger as the one who did not write it, since version 1, and a test asserted the sentence. Compare each warning's sentence with what the core puts into it.
+- **A limit in the chat, none in its copy.** 50 reactions of one sender in the chat, all of them in the archive made from it, with quadratic work.
+- **A smooth scroll is cancelled by whatever sets the scroll position,** here the older messages read on the way. A jump to a message goes there at once.
+- **Shared test server:** hundreds of accounts of one reviewer used up the invite code's boxes for the others. Raise `max_boxes` of the dev server's code first (`PATCH /admin/v1/invites/1`).
+
 Two fresh readers of the eighteenth round's fixes (8 and 12 minutes) found each fix right and each one short of its whole fault:
 
 - **A room check must count the work in flight.** "Does one more entry fit?" passed for two chats made at once (or offline one after the other), since an entry is queued only once its boxes exist. Count what is being made, and let the dropped change answer its caller with an error instead of an event only.

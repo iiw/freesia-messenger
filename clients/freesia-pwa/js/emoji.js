@@ -2,9 +2,7 @@
 // emoji, and the groups an emoji picker shows. The list is
 // vendor/unicode-emoji/emoji.js.
 
-import { GROUPS, VERSION } from '../vendor/unicode-emoji/emoji.js';
-
-export { VERSION as EMOJI_VERSION };
+import { GROUPS } from '../vendor/unicode-emoji/emoji.js';
 
 // U+FE0F asks for the emoji form of a character that also has a text form.
 // Input methods leave it out at times; the fully-qualified form has it

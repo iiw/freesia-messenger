@@ -91,6 +91,16 @@ export function gatedWebSocket(servers, name = null) {
 }
 
 const STORES = ['kv', 'chats', 'messages', 'byId', 'outbox', 'transfers', 'archives', 'archived'];
+/** Makes every call of a storage take `ms` milliseconds, as IndexedDB's do. */
+export function slowStorage(storage, ms) {
+  for (const k of Object.getOwnPropertyNames(MemoryStorage.prototype)) {
+    if (!/^(kv|chat|msg|outbox|transfer|archive|record)/.test(k)) continue;
+    const call = storage[k].bind(storage);
+    storage[k] = async (...args) => { await new Promise((r) => setTimeout(r, ms)); return call(...args); };
+  }
+  return storage;
+}
+
 const WRITES = ['kvSet', 'kvDel', 'chatPut', 'chatDel', 'msgPut', 'msgPatch', 'msgDel', 'recordPut', 'outboxPut', 'outboxDel', 'outboxFile', 'transferPut', 'transferDel',
   'archivePut', 'archiveSet', 'archiveDel'];
 

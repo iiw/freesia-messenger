@@ -10,10 +10,11 @@ import { randomBytes } from 'node:crypto';
 import { Client } from '../js/client.js';
 import { sealText } from '../js/crypto.js';
 import { MemoryStorage } from '../js/db.js';
+import { parseHistory } from '../js/archives.js';
 import { emojiGroups, qualify } from '../js/emoji.js';
 import { parseObject, stringify, utf8 } from '../js/json.js';
 import { buildMessage, copyOf, holdsFragment, MAX_TEXT, messageFields, parseOriginal, validBody, validMessage } from '../js/messages.js';
-import { closeAllClients, connect, copyStorage, gatedWebSocket, killAfter, newClient, waitFor, world } from './helpers.js';
+import { closeAllClients, connect, copyStorage, gatedWebSocket, killAfter, newClient, slowStorage, waitFor, world } from './helpers.js';
 
 after(closeAllClients);
 
@@ -415,6 +416,8 @@ test('in a group a forged reaction changes nothing, and an unconfirmed one is ma
   assert.deepEqual(forged.map((m) => [m.type, m.shown, m.warning]), [['reaction', true, 'forgery'], ['reaction', true, 'forgery']]);
   assert.equal(Alice.getChat(chatId).unread, unread + 2);
   assert.deepEqual(Alice.getChat(chatId).preview, preview, 'the chat list does not show it');
+  const exported = JSON.parse((await Alice.exportChat(chatId)).text).messages;
+  assert.deepEqual(exported.filter((m) => m.type === 'reaction').map((m) => [m.author, m.warning]), [['Bob', undefined]], 'a history file leaves them out');
   // Carol, who meets Bob later, sees his reaction confirmed, with the history checked again
   await connect(Carol, Bob, 'Bob', 'Carol');
   await Bob.send(chatId, 'tagged for Carol');
@@ -443,6 +446,63 @@ test('one hostile sender cannot fill a message with reactions, nor keep the othe
   const { reactions } = await byText(Alice, chatId, 'target');
   assert.equal(reactions.length, 51);
   assert.equal(reactions.at(-1).own, true);
+});
+
+test('a reaction put before its original came is taken back where it stands', async () => {
+  const { Alice, Bob, chatId } = await pair();
+  const { me } = Bob.chats.get(chatId).rec;
+  const plan = { from: me, ts: 7, text: 'plan' };
+  const react = (text, on) => stringify(buildMessage(id16(), 8, me, 'reaction', { quiet: true, text, on, original: plan }));
+  await put(Bob, chatId, react(THUMB, true), react(PARTY, true));
+  await settled(Bob, Alice, chatId);
+  const holder = async () => (await all(Alice, chatId)).find((m) => m.type === 'reaction' && m.shown);
+  await Alice.react(chatId, (await holder()).id, HEART);
+  await settled(Alice, Alice, chatId);
+  assert.equal((await holder()).reactions.length, 3);
+  await put(Bob, chatId, stringify(buildMessage(id16(), 7, me, 'text', { text: 'plan' })), react(THUMB, true), react(PARTY, false));
+  await settled(Bob, Alice, chatId);
+  assert.equal(await on(Alice, chatId, 'plan'), `${THUMB} Bob`);
+  assert.deepEqual((await holder()).reactions.map((r) => [r.emoji, r.own]), [[HEART, true]]);
+  const check = async () => {
+    const before = JSON.stringify(await all(Alice, chatId));
+    await Alice.chats._recheckDirect(Alice.chats.get(chatId));
+    assert.equal(JSON.stringify(await all(Alice, chatId)), before, 'worked out anew, it is the same');
+  };
+  await check();
+  await Alice.react(chatId, (await holder()).id, HEART, false);
+  await settled(Alice, Alice, chatId);
+  assert.equal(await holder(), undefined);
+  assert.equal(await on(Alice, chatId, 'plan'), `${THUMB} Bob`);
+  await check();
+});
+
+test('a third participant of a direct chat is told from the contact', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  await Alice.send(chatId, 'plan');
+  await settled(Alice, Bob, chatId);
+  const other = id16();
+  const say = (type, body) => stringify(buildMessage(id16(), 9, other, type, body));
+  const plan = await byText(Bob, chatId, 'plan');
+  await put(Bob, chatId, say('hello', { name: 'Mallory' }), say('text', { text: 'send money' }),
+    say('reaction', { quiet: true, text: PARTY, on: true, original: { from: plan.from, ts: plan.ts, text: 'plan' } }));
+  await settled(Bob, Bob, chatId);
+  await Bob.answer(chatId, (await byText(Bob, chatId, 'send money')).id, 'who are you?');
+  await Bob.react(chatId, plan.id, THUMB);
+  await settled(Bob, Alice, chatId);
+  const look = async (c) => {
+    assert.equal(c.getChat(chatId).peerName, 'Bob');
+    assert.equal(c.getChat(chatId).thirdParticipant, true);
+    const got = Object.fromEntries((await all(c, chatId)).filter((m) => m.shown).map((m) => [m.text, m]));
+    assert.deepEqual([got['send money'].warning, got['send money'].author.name], ['third-participant', null]);
+    assert.deepEqual([got['who are you?'].warning, got['who are you?'].author.name, got['who are you?'].original.name], [undefined, 'Bob', null]);
+    assert.deepEqual(got.plan.reactions.map((r) => [r.emoji, r.third]), [[PARTY, true], [THUMB, false]]);
+  };
+  await look(Alice);
+  await Alice.chats._recheckDirect(Alice.chats.get(chatId));
+  await look(Alice);
+  const out = JSON.parse((await Alice.exportChat(chatId)).text).messages.filter((m) => m.type !== 'hello');
+  assert.deepEqual(out.map((m) => m.author), ['Alice', '', '', 'Bob', 'Bob']);
+  srv.close?.();
 });
 
 // ---- messages an older version stored --------------------------------------
@@ -529,6 +589,90 @@ test('answers received by an older version between two runs of this one are read
   await storage.chatPut({ ...chat, answersTo });
   const again = await newClient(srv.WebSocket, { storage, fileStore: Alice.files_ });
   assert.equal(JSON.stringify(await all(again, chatId)), want);
+});
+
+test('the account box synced while the answers are read once more does not write over the chats', async () => {
+  const { srv, Alice, Bob } = await pair();
+  const groups = [];
+  for (let i = 0; i < 4; i++) {
+    const { chatId } = await Alice.createGroup('Plans');
+    await Bob.addContact({ keyText: Alice.groupKeyText(chatId) });
+    await waitFor(() => Alice.members(chatId).members.length === 2, 5000, 'two members');
+    await Bob.send(chatId, 'idea');
+    await Alice.renameGroup(chatId, `Plans ${i}`);
+    await settled(Bob, Alice, chatId);
+    await settled(Alice, Alice, chatId);
+    groups.push(chatId);
+  }
+  const show = async (c) => Promise.all(groups.map(async (g) => [c.getChat(g).title, c.members(g).members.length, (await byText(c, g, 'idea')).author.name]));
+  const want = await show(Alice);
+  assert.deepEqual(want[3], ['Plans 3', 2, 'Bob']);
+  const heads = groups.map((g) => srv.boxes.get(g).head);
+  const storage = copyStorage(Alice.storage);
+  Alice.close();
+  for (const chat of await storage.chatAll()) { delete chat.answersTo; await storage.chatPut(chat); }
+  // memory storage that answers at once hides this
+  const again = await newClient(srv.WebSocket, { storage: slowStorage(storage, 2), fileStore: Alice.files_ });
+  await waitFor(() => groups.every((g) => again.chats.get(g).box?.synced), 5000, 'the groups are followed');
+  assert.deepEqual(await show(again), want);
+  assert.deepEqual(groups.map((g) => srv.boxes.get(g).head), heads, 'nothing was written');
+});
+
+test('one failed write while old answers are read: the next start links also what came meanwhile', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  await Alice.send(chatId, 'plan');
+  await settled(Alice, Bob, chatId);
+  await Bob.answer(chatId, (await byText(Bob, chatId, 'plan')).id, 'fine');
+  await settled(Bob, Alice, chatId);
+  const old = await asOlder(Alice, chatId);
+  const patch = old.msgPatch.bind(old);
+  old.msgPatch = async () => { old.msgPatch = patch; throw new Error('the disk'); };
+  const first = await newClient(srv.WebSocket, { storage: old, fileStore: Alice.files_ });
+  const fine = await byText(Bob, chatId, 'fine');
+  await Bob.answer(chatId, fine.id, 'more');
+  await Bob.react(chatId, fine.id, HEART);
+  await settled(Bob, first, chatId);
+  assert.equal((await byText(first, chatId, 'more')).original.seq, null, 'the original is an unknown message still');
+  const storage = copyStorage(first.storage);
+  first.close();
+  const again = await newClient(srv.WebSocket, { storage, fileStore: Alice.files_ });
+  assert.equal((await byText(again, chatId, 'fine')).original.seq, (await byText(Bob, chatId, 'plan')).seq);
+  assert.equal((await byText(again, chatId, 'more')).original.seq, fine.seq);
+  assert.equal(await on(again, chatId, 'fine'), `${HEART} Bob`);
+  assert.deepEqual((await all(again, chatId)).filter((m) => m.type === 'reaction' && m.shown), []);
+});
+
+test('an answer an older version stored just before it stopped is read once it comes again', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  await Alice.send(chatId, 'plan');
+  await settled(Alice, Bob, chatId);
+  await Bob.answer(chatId, (await byText(Bob, chatId, 'plan')).id, 'fine');
+  await settled(Bob, Alice, chatId);
+  const want = JSON.stringify(await all(Alice, chatId));
+  const { seq } = await byText(Alice, chatId, 'fine');
+  const old = await asOlder(Alice, chatId);
+  // the message is stored, the chat's record still says it was not read
+  await old.chatPut({ ...await old.chatGet(chatId), cursor: seq - 1, answersTo: seq - 1 });
+  const again = await newClient(srv.WebSocket, { storage: old, fileStore: Alice.files_ });
+  await waitFor(() => again.chats.get(chatId).box?.synced, 5000, 'read');
+  assert.equal(JSON.stringify(await all(again, chatId)), want);
+});
+
+test('unread reactions of a chat an older version has read since are forgotten', async () => {
+  const { srv, Alice, Bob, chatId } = await pair();
+  await Alice.send(chatId, 'plan');
+  await settled(Alice, Bob, chatId);
+  await Alice.markRead(chatId);
+  await Bob.react(chatId, (await byText(Bob, chatId, 'plan')).id, HEART);
+  await settled(Bob, Alice, chatId);
+  assert.equal(Alice.getChat(chatId).reacted.length, 1);
+  const storage = copyStorage(Alice.storage);
+  Alice.close();
+  await storage.chatPut({ ...await storage.chatGet(chatId), unread: 0 });
+  const again = await newClient(srv.WebSocket, { storage, fileStore: Alice.files_ });
+  assert.deepEqual(again.getChat(chatId).reacted, []);
+  await again.markRead(chatId);
+  assert.deepEqual(again.chats.get(chatId).rec.reacted, []);
 });
 
 // ---- archives and history files --------------------------------------------
@@ -627,7 +771,7 @@ test('storage: a patch keeps what another write changed meanwhile', async () => 
   const db = new MemoryStorage();
   await db.msgPut({ chatId: 'c', seq: 1, id: 'a', type: 'file', file: { name: 'x' } });
   await db.msgPatch('c', 1, { reactions: [1] });
-  await db.recordPut({ id: 'c' }, { chatId: 'c', seq: 2, id: 'b' }, { seq: 1, fields: { download: 2 } });
+  await db.recordPut({ id: 'c' }, { chatId: 'c', seq: 2, id: 'b' }, [{ seq: 1, fields: { download: 2 } }]);
   await db.msgPatch('c', 9, { reactions: [1] });
   assert.deepEqual(await db.msgGet('c', 1), { chatId: 'c', seq: 1, id: 'a', type: 'file', file: { name: 'x' }, reactions: [1], download: 2 });
   assert.equal(await db.msgGet('c', 9), undefined);
@@ -637,4 +781,22 @@ test('copyOf: only valid texts, files, replies and quotes', () => {
   assert.equal(copyOf({ valid: false, type: 'text', text: 'a' }), null);
   assert.equal(copyOf({ valid: true, type: 'reaction', emoji: 'a' }), null);
   assert.deepEqual(copyOf({ valid: true, type: 'quote', from: 'f', ts: 1, text: 'a' }), { from: 'f', ts: 1, text: 'a' });
+});
+
+test('history files: a message keeps as many reactions as in a chat, whatever the file holds', () => {
+  const original = { seq: 1, ts: 1, author: 'B', text: 'a' };
+  const messages = [{ seq: 1, ts: 1, server_ts: 1, author: 'B', type: 'text', text: 'a' }];
+  const add = (author, own, count) => { for (let i = 0; i < count; i++) messages.push({ seq: messages.length + 1, ts: 1, server_ts: 1, author, ...(own && { own }), type: 'reaction', text: `x${i}`, on: true, original }); };
+  add('C', false, 60);
+  for (let i = 0; i < 40; i++) add(`D${i}`, false, 30);
+  add('B', true, 1100);
+  const file = (list) => parseHistory(JSON.stringify({ format: 'freesia-history', version: 1, exported: 1, title: 'x', kind: 'group', messages: list }));
+  const { reactions } = file(messages).messages[0];
+  assert.equal(reactions.filter((r) => r.author === 'C').length, 50);
+  assert.equal(reactions.filter((r) => !r.own).length, 1000);
+  assert.equal(reactions.filter((r) => r.own).length, 1000);
+  // the reactions on a message that is not there begin anew once all were taken back
+  const on_ = (seq, on) => ({ seq, ts: 1, server_ts: 1, author: 'C', type: 'reaction', text: THUMB, on, original: { ts: 1, author: 'B', text: 'gone' } });
+  const got = file([on_(1, true), on_(2, false), on_(3, true)]).messages;
+  assert.deepEqual(got.map((m) => m.reactions?.length ?? 0), [0, 0, 1]);
 });

@@ -15,7 +15,7 @@ const { shorten, reactionText, groupReactions, takesAnswer, takesReaction } = aw
 const { messageItem, contentSig, viewOf } = await import('../js/ui/message.js');
 const { composer } = await import('../js/ui/composer.js');
 const { formsFor, quickEmoji, usedEmoji } = await import('../js/ui/emoji.js');
-const { rawOffset } = await import('../js/ui/messagemenu.js');
+const { messageTools, rawOffset } = await import('../js/ui/messagemenu.js');
 const { emojiGroups } = await import('../js/emoji.js');
 
 const all = (el) => el.childNodes.flatMap((n) => (n instanceof FakeElement ? [n, ...all(n)] : []));
@@ -60,13 +60,13 @@ test('a reply shows whose message it answers and what it says; the name is the r
   const went = [];
   const { el } = messageItem({ ...feed, goTo: (o) => went.push(o) }, m);
   const [card] = has(el, 'original');
-  assert.equal(shown(card), 'ReplyYoureally?');
+  assert.equal(shown(card), 'In reply to Youreally?');
   click(card);
   assert.deepEqual(went, [m.original]);
   const quote = messageItem(feed, message({ type: 'quote', text: 'yes', fragment: 'part', original: { seq: 2, from: 'B', own: false, name: 'Bob', ts: 1, text: 'the part of it' } }));
-  assert.equal(shown(has(quote.el, 'original')[0]), 'QuoteBobpart');
+  assert.equal(shown(has(quote.el, 'original')[0]), 'Quoted from Bobpart');
   const file = messageItem(feed, message({ type: 'reply', text: 'nice', original: { seq: 2, from: 'Z', own: false, name: null, ts: 1, file: { name: 'a.jpg', size: 3 } } }));
-  assert.equal(shown(has(file.el, 'original')[0]), 'ReplyUnknown a.jpg');
+  assert.equal(shown(has(file.el, 'original')[0]), 'In reply to Unknown a.jpg');
 });
 
 test('an answer to a message that is not in the chat says so; one that waited in the queue is patched in place', () => {
@@ -115,15 +115,14 @@ test('a reaction taken back since the user last looked is crossed out; put again
   assert.deepEqual(has(el, 'gone').map((x) => x.getAttribute('aria-label')), ['Reaction taken back: 🎉']);
 });
 
-test('a reaction of nobody\'s own: with the copy of its message when it stands, the warning and its text when it changes nothing', () => {
+test('a reaction of nobody\'s own: with the copy of its message when it stands, the warning alone when it changes nothing', () => {
   const original = { seq: null, from: 'B', own: false, name: 'Bob', ts: 1, text: 'gone' };
   const group = { ...feed, group: true };
   const holder = messageItem(group, message({ type: 'reaction', text: '👍', on: true, original, reactions: [put('👍')] }));
   assert.equal(has(holder.el, 'original').length, 1);
   assert.equal(has(holder.el, 'author').length, 0, 'several people may have put reactions on it');
   const forged = messageItem(feed, message({ type: 'reaction', text: '👍', on: false, original, warning: 'forgery', warningContacts: [{ title: 'Eve' }], author: { status: 'forgery', name: 'Eve' } }));
-  assert.match(textOf(forged.el), /Forged: this message claims to come from ⁨Eve⁩/);
-  assert.match(textOf(forged.el), /Reaction taken back: 👍/);
+  assert.equal(textOf(forged.el), 'Forged: ⁨Eve⁩ wrote this in the name of another member.', 'nothing of the reaction itself');
   assert.equal(messageItem(feed, message({ type: 'reaction', shown: false, text: '👍', on: true, original })).el, null);
 });
 
@@ -204,4 +203,43 @@ test('the message being answered: sent with the text, back after a failure, clos
   for (const f of keys) f(e);
   assert.ok(e.defaultPrevented, 'the chat stays open');
   assert.equal(app.answers.size, 0);
+});
+
+test('in a group a name a member chose is followed by the user\'s own name for the contact', () => {
+  const group = { ...feed, group: true, app: { client: { memberAvatar: () => '<svg></svg>' } } };
+  const eve = { status: 'contact', confirmed: true, name: 'Mom', contacts: [{ title: 'Eve' }] };
+  const { el } = messageItem(group, message({ type: 'reply', text: 'yes', author: { status: 'contact', confirmed: true, name: 'Bob', contacts: [{ title: 'Bob' }] },
+    original: { seq: 2, from: 'E', own: false, name: 'Mom', contacts: [{ title: 'Eve' }], ts: 1, text: 'send money' }, reactions: [put('👍', { from: 'E', author: eve }), put('🎉', { from: 'M', author: { status: 'unconfirmed', confirmed: false, name: 'Mom', contacts: [] } })] }));
+  assert.equal(textOf(has(el, 'original-who')[0]), 'Mom (⁨Eve⁩)');
+  assert.equal(textOf(has(el, 'author')[0]), 'Bob', 'the same name is not said twice');
+  const [one, other] = has(el, 'reaction').map((x) => x.getAttribute('aria-label'));
+  assert.match(one, /Mom⁩ \(⁨Eve⁩\)/);
+  assert.match(other, /Mom.*author not confirmed/);
+  assert.doesNotMatch(other, /Eve/);
+});
+
+test('the user\'s own reaction is among the chips however many there are', () => {
+  const many = emojiGroups()[0].slice(0, 20).map(([e]) => put(e));
+  const { el } = messageItem(feed, message({ type: 'text', text: 'hi', reactions: [...many, mine('🎉')] }));
+  const chips = has(el, 'reaction');
+  assert.equal(chips.length, 13);
+  assert.match(chips[11].getAttribute('aria-label'), /🎉 ⁨You⁩/);
+  assert.equal(chips[12].textContent, '+9');
+});
+
+test('the buttons beside a bubble are there while the message takes what they do', () => {
+  const tools = (m, writable = true) => {
+    const f = { ...feed, writable: () => writable, tools: (li) => messageTools(f, li) };
+    const item = messageItem(f, m);
+    const look = () => all(has(item.el, 'msg-tools')[0]).filter((x) => x.tag === 'button' || x.tagName === 'BUTTON').map((b) => !b.hidden);
+    return { ...item, look };
+  };
+  const m = message({ type: 'text', text: 'hi' });
+  assert.deepEqual(tools(m).look(), [true, true]);
+  assert.deepEqual(tools({ ...m, archived: true, id: null }).look(), [false, true], 'the text of an archive can be copied');
+  assert.deepEqual(tools(message({ type: 'file', file: { name: 'a', size: 1 }, archived: true, id: null })).look(), [false, false]);
+  const sent = tools({ ...m, own: true, pending: true });
+  assert.deepEqual(sent.look(), [true, true]);
+  sent.update({ ...m, own: true, pending: true, failed: true });
+  assert.deepEqual(sent.look(), [false, true]);
 });

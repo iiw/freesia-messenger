@@ -67,6 +67,13 @@ const MAX_REACTED = 100;
  * may be empty, so only a missing name says that nobody has joined.
  */
 const hasJoined = (rec) => rec.peerName !== undefined && rec.peerName !== null;
+/**
+ * Whether the sender `from` of a direct chat, not the user, is somebody else
+ * than the contact: the first to write there is taken for the contact.
+ */
+const isThird = (rec, from) => !!rec.peers?.length && from !== rec.peers[0];
+/** The unread reactions of a chat; a version that does not know them counts and resets `unread` alone. */
+const unreadReactions = ({ reacted = [], unread = 0 }) => (reacted.reduce((n, x) => n + x.n, 0) <= unread ? reacted : []);
 /** Whether another group continues this one, which is then read only. */
 /** How long the answer to `push` is waited for. */
 export const PUSH_ANSWER_MS = 30000;
@@ -109,9 +116,11 @@ export class Chats {
     for (const rec of await this.db.chatAll()) {
       // records from before version 101 have no caughtUp
       rec.caughtUp ??= (rec.cursor || 0) > 0;
-      const rt = this._runtime(rec);
+      this._runtime(rec);
+    }
+    for (const rt of this.rt.values()) {
       // a failure must not keep the app from starting: tried again next time
-      await this._readAnswers(rt).catch((e) => { rt.behind = true; this._err(e); });
+      if ((rt.rec.answersTo ?? 0) < (rt.rec.cursor || 0)) await this._readAnswers(rt).catch((e) => { rt.behind = true; this._err(e); });
     }
     this.loaded = true; // from here on a chat not in `rt` does not exist
     await this.reconcile();
@@ -184,7 +193,9 @@ export class Chats {
 
   async _reconcile() {
     const acc = this.account;
-    if (!acc || !acc.current) return;
+    // before init() has read the chats of this device each would be taken for
+    // a new one, and its record written over; init() comes here itself
+    if (!acc || !acc.current || !this.loaded) return;
     for (const e of acc.entries()) {
       const id = boxKeys(e.secret).idText;
       let rt = this.rt.get(id);
@@ -459,20 +470,22 @@ export class Chats {
    * Reads the replies, quotes and reactions once more that a version which
    * did not know them stored as messages of unknown types: those it
    * received since `answersTo`, also after a newer version had run here.
-   * They count as read or unread as they did there.
+   * They count as read or unread as they did there. When this failed
+   * before, those this version stored since are linked again as well: the
+   * messages they answer may have been unknown ones then.
    */
-  async _readAnswers(rt) {
+  async _readAnswers(rt, since = rt.rec.answersTo ?? 0) {
     const { rec } = rt;
     const to = rec.cursor || 0;
-    const since = rec.answersTo ?? 0;
-    if (since >= to) return;
     const found = [];
-    for (const type of ANSWER_TYPES) found.push(...(await this.db.msgOfType(rec.id, type)).filter((m) => m.seq > since));
+    for (const type of ANSWER_TYPES) await this.db.msgOfType(rec.id, type, (m) => { if (m.seq > since) found.push(m.seq); });
     if (found.length) {
       const group = rec.kind === 'group';
-      found.sort((a, b) => a.seq - b.seq); // an answer to an answer finds it
-      for (const m of found) {
-        if (m.known) continue; // read when this was interrupted
+      rt.originals.reset();
+      found.sort((a, b) => a - b); // an answer to an answer finds it
+      for (const seq of found) {
+        const m = await this.db.msgGet(rec.id, seq);
+        if (!m) continue;
         const o = parseObject(m.json);
         const valid = validBody(o, group);
         const fields = { known: true, valid, ...(valid && messageFields(o)) };
@@ -482,7 +495,7 @@ export class Chats {
           fields.target = m.target;
           if (m.copy) fields.copy = m.copy;
         }
-        await this.db.msgPatch(rec.id, m.seq, fields);
+        await this.db.msgPatch(rec.id, seq, fields);
         rt.originals.stored(m);
       }
       if (rec.preview?.type === 'unknown') {
@@ -492,6 +505,7 @@ export class Chats {
       await (group ? this._recheckGroup(rt) : this._recheckDirect(rt));
     }
     rec.answersTo = to;
+    rt.behind = false;
     await this.save(rt);
   }
 
@@ -506,11 +520,10 @@ export class Chats {
       if (!own && !peers.includes(m.from) && peers.length < MAX_PEERS) peers.push(m.from);
       if (m.valid && m.type === 'hello') {
         if (own) rec.ownHello = true;
-        else rec.peerName = cutTitle(m.name, MAX_TITLE);
+        else if (m.from === peers[0]) rec.peerName = cutTitle(m.name, MAX_TITLE);
       }
-      const third = !own && peers.length > 1;
-      if (m.own !== own || !!m.third !== third) await this.db.msgPatch(rec.id, m.seq, { own, third });
-      standing.add({ ...m, own, third });
+      if (m.own !== own) await this.db.msgPatch(rec.id, m.seq, { own });
+      standing.add({ ...m, own });
     }
     await this._stand(rt, standing);
     rec.peers = peers;
@@ -578,6 +591,9 @@ export class Chats {
     // a duplicate by id is discarded
     const there = await stored(this.db.msgById(rt.rec.id, m.id));
     if (there && !(there.seq === seq && rt.unsure === seq)) {
+      // stored as unknown by an older version that then stopped before it
+      // noted so in the chat's record
+      if (!there.known && ANSWER_TYPES.includes(there.type)) await stored(this._readAnswers(rt, there.seq - 1));
       await this._sent(rt, m.id, seq);
       return;
     }
@@ -618,15 +634,14 @@ export class Chats {
             warnings.push({ code: 'third-participant', message: 'someone else knows the key of this chat' });
           }
         }
-        if ((rt.rec.peers || []).length > 1) msg.third = true;
-        if (valid && m.type === 'hello') rt.rec.peerName = cutTitle(m.name, MAX_TITLE);
+        if (valid && m.type === 'hello' && !isThird(rec, m.from)) rec.peerName = cutTitle(m.name, MAX_TITLE);
       }
     }
     if (valid) Object.assign(msg, messageFields(m));
-    let patch = null; // the reactions of the message that a reaction is on
+    let patches = []; // the reactions of the message that a reaction is on
     if (msg.original) {
       await stored(rt.originals.link(msg));
-      if (m.type === 'reaction') patch = await stored(rt.originals.react(msg, rec.me));
+      if (m.type === 'reaction') patches = await stored(rt.originals.react(msg, rec.me));
     }
     if (msg.own) rt.rec.lastOwnTs = Math.max(rt.rec.lastOwnTs || 0, ts || 0);
     if (isNews(msg)) {
@@ -641,7 +656,7 @@ export class Chats {
       if (!msg.own || msg.author?.status === 'own-forgery') {
         if (rt.rec.caughtUp) {
           rt.rec.unread = (rt.rec.unread || 0) + 1;
-          if (m.type === 'reaction') this._reacted(rec, msg, patch);
+          if (m.type === 'reaction') this._reacted(rec, msg, patches);
         }
       } else if (!queued) {
         rt.rec.unread = 0;
@@ -650,7 +665,7 @@ export class Chats {
     }
     if (rt.state) rec.group = rt.state.toJSON();
     try {
-      await stored(this.db.recordPut(rec, msg, patch));
+      await stored(this.db.recordPut(rec, msg, patches));
     } catch (e) {
       rt.unsure = seq;
       rt.originals.reset();
@@ -663,15 +678,17 @@ export class Chats {
     }
     rt.unsure = null;
     rt.originals.stored(msg);
-    if (m.type === 'reaction' && valid) rt.originals.reacted(msg, patch);
+    if (m.type === 'reaction' && valid) rt.originals.reacted(msg, patches);
     // Not part of the transaction: if it is missed, the record read again as
     // a duplicate does it.
     await this._sent(rt, m.id, seq);
     for (const w of warnings) this.emit('warning', { ...w, chatId: rec.id, seq });
     if (valid && m.type === 'invite' && !isGroup && !msg.own) this.emit('invitation', { chatId: rec.id, seq, title: m.title });
     // `touched`: the message whose reactions it changed
-    const touched = patch?.seq ?? (msg.reactions ? seq : null);
+    const touched = patches[0]?.seq ?? (msg.reactions ? seq : null);
     this.emit('message', { chatId: rt.rec.id, message: this.view(rt, msg), ...(m.type === 'reaction' && { touched }) });
+    // the one it replaced stood elsewhere (js/answers.js): rare, so the feed is read again
+    if (patches.length > 1) this.emit('messages-changed', { chatId: rec.id });
   }
 
   /**
@@ -681,8 +698,8 @@ export class Chats {
    * for one that changes nothing, or is taken back from a message that is
    * not in the chat.
    */
-  _reacted(rec, m, patch) {
-    const seq = m.target ?? patch?.seq ?? (m.reactions ? m.seq : null);
+  _reacted(rec, m, patches) {
+    const seq = patches[0]?.seq ?? (m.reactions ? m.seq : null);
     if (seq === null || !counts(m)) return;
     const same = (x) => x.seq === seq && x.emoji === m.emoji && x.from === m.from;
     const list = rec.reacted || [];
@@ -887,7 +904,7 @@ export class Chats {
       server: r.server, via: r.via || null, created: r.created,
       left: !!r.left, deleted: r.state === 'deleted', state: r.state, pending: !!r.pending,
       archived: r.state === 'deleted' && r.archived !== undefined, archive: r.archived || null,
-      peerName: r.peerName ?? null, owner: !!r.owner, unread: r.unread || 0, reacted: r.reacted || [],
+      peerName: r.peerName ?? null, owner: !!r.owner, unread: r.unread || 0, reacted: unreadReactions(r),
       lastTs: shownTime(r.lastTs || 0), preview: r.preview || null, closed: isContinued(r),
       continuedBy: r.continuedBy || [], thirdParticipant: (r.peers || []).length > 1,
       canShowKey: !r.pending && (r.kind === 'group' ? !r.left : !hasJoined(r)),
@@ -929,7 +946,7 @@ export class Chats {
     if (m.invite) out.invite = { title: m.invite.title, server: m.invite.server, replaces: !!m.invite.replaces };
     if (rt.rec.kind === 'direct' || m.author) out.author = this._authorView(rt, m);
     if (rt.rec.kind === 'direct') {
-      if (m.third) out.warning = 'third-participant';
+      if (!m.own && isThird(rt.rec, m.from)) out.warning = 'third-participant';
     } else if (m.author) {
       const a = m.author;
       if (a.status === 'own-forgery') out.warning = 'forgery-own-name';
@@ -941,25 +958,27 @@ export class Chats {
 
   /** Who wrote a message or put a reaction. */
   _authorView(rt, { from, own, author }) {
-    if (rt.rec.kind === 'direct') return own ? { status: 'own' } : { status: 'peer', name: rt.rec.peerName ?? null };
+    if (rt.rec.kind === 'direct') return own ? { status: 'own' } : { status: 'peer', name: isThird(rt.rec, from) ? null : rt.rec.peerName ?? null };
     return { status: author.status, contacts: this.refs(author.writers || []), name: this._nameOf(rt, from),
       confirmed: author.status === 'own' || (author.status === 'contact' && !author.contested) };
   }
 
-  /** The user's name for the sender `from` of a chat: a member's, or the contact's title; null if none is known. */
+  /** The name of the sender `from` of a chat: a member's own one, or the user's for the contact; null if none is known. */
   _nameOf(rt, from) {
     if (rt.rec.kind === 'group') return rt.state?.members.get(from)?.name ?? null;
-    return rt.rec.peers?.includes(from) ? rt.rec.title || rt.rec.peerName || null : null;
+    return from === rt.rec.peers?.[0] ? rt.rec.title || rt.rec.peerName || null : null;
   }
 
   /**
    * The UI form of the message an answer refers to, as its copy has it:
-   * {seq (null: not in this chat), from, own, name, ts, text | file: {name,
-   * size}}. The name says only whom the answer means: nothing confirms it.
+   * {seq (null: not in this chat), from, own, name, contacts (of a group:
+   * those the user knows this member as), ts, text | file: {name, size}}.
+   * The names say only whom the answer means: nothing confirms it.
    */
   _originalView(rt, o, seq) {
     const own = o.from === rt.rec.me;
     const out = { seq: seq ?? null, from: o.from, own, name: own ? null : this._nameOf(rt, o.from), ts: shownTime(o.ts) };
+    if (rt.state && !own && !rt.state.bindings.get(o.from)?.contested) out.contacts = this.refs([...rt.state.boundTo(o.from)]);
     if (o.name === undefined) out.text = o.text;
     else out.file = { name: o.name, size: o.size };
     return out;
@@ -968,7 +987,8 @@ export class Chats {
   /** The UI form of a reaction that stands on a message: {emoji, from, own, author, third}. */
   _reactionView(rt, e) {
     const own = e.from === rt.rec.me;
-    return { emoji: e.emoji, from: e.from, own, author: this._authorView(rt, { ...e, own }), third: !!e.third };
+    return { emoji: e.emoji, from: e.from, own, author: this._authorView(rt, { ...e, own }),
+      third: rt.rec.kind === 'direct' && !own && isThird(rt.rec, e.from) };
   }
 
   pendingView(item) {
@@ -1034,7 +1054,7 @@ export class Chats {
 
   async markRead(chatId) {
     const rt = this.get(chatId);
-    if (rt.rec.unread) { rt.rec.unread = 0; rt.rec.reacted = []; await this.save(rt); this.emit('chats-changed', { chatId }); }
+    if (rt.rec.unread || rt.rec.reacted?.length) { rt.rec.unread = 0; rt.rec.reacted = []; await this.save(rt); this.emit('chats-changed', { chatId }); }
   }
 
   /**

@@ -174,6 +174,10 @@ func (e *Engine) SendQuote(key, ref, fragment, text string) (*ViewMsg, error) {
 	if fragment == "" {
 		return nil, errors.New("the fragment is empty")
 	}
+	// bytes cut inside a character are in the text too, but not as sent
+	if err := checkText(fragment); err != nil {
+		return nil, fmt.Errorf("the fragment cannot be sent: %w", err)
+	}
 	vm, o, err := e.original(key, ref)
 	if err != nil {
 		return nil, err

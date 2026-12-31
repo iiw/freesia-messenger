@@ -238,6 +238,7 @@ Version 2 of the console client (replies, quotes, reactions) went through four s
 - **Different angles, not the same brief four times.** Only the "state over time" agent found the blocker ([histories-kept-by-older-clients.md](histories-kept-by-older-clients.md)); three of four found the same fault in the output.
 - **A fix for the values the report names leaves their siblings.** Quoting authors left titles, then the inviter's name, then the title of a history: [hostile-text-in-output.md](hostile-text-in-output.md).
 - **A walk against a model written from the draft** found two faults of version 1 that all earlier rounds had passed: joining a group again while the `leave` waits, and `listen` counting a cut-off join as read.
+- **Arguments that are not UTF-8** were missed by all nine agents and found by the review on GitHub: a quoted part cut inside a letter (`head -c`) is in the text by its bytes, but the JSON writer replaces the broken bytes, so nobody saw the quote. Every new argument that ends up in a message needs `checkText`, also when it is compared with a text that is known to be good.
 - **A test with a time limit needs its mutation too.** The test against a slow substring search passed with `strings.Contains` (0.8 s, limit 1 s) until the text was made twice as long.
 
 Two fresh readers of the eighteenth round's fixes (8 and 12 minutes) found each fix right and each one short of its whole fault:

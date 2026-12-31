@@ -199,6 +199,8 @@ func TestReplyRefusals(t *testing.T) {
 	srv, alice, _, ka, _ := pair(t)
 	must(t, alice.SendText(ka, "Hello, world"))
 	n := numberOf(t, alice, ka, "Hello, world")
+	must(t, alice.SendText(ka, "Привет"))
+	cyrillic := numberOf(t, alice, ka, "Привет")
 	path, _ := patternFile(t, "a.bin", 10, 1)
 	must(t, alice.SendFile(ka, path))
 	f := numberOf(t, alice, ka, "a.bin")
@@ -230,6 +232,7 @@ func TestReplyRefusals(t *testing.T) {
 		{react(long, "👍"), "#" + long + " is too long to be answered"},
 		{quoted(n, ""), "the fragment is empty"},
 		{quoted(n, "hello"), "does not hold the fragment"},
+		{quoted(cyrillic, "Приве"[:9]), "the fragment cannot be sent: the text is not valid UTF-8"}, // cut inside a letter
 		{quoted(f, "a.bin"), "is a file"},
 		{react(n, "ok"), "not one emoji"},
 		{react(n, "👍👍"), "not one emoji"},

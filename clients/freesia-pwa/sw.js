@@ -16,7 +16,7 @@
 
 // Bump VERSION with every change to the client: a changed sw.js is what
 // tells the browser that there is an update.
-const VERSION = '150';
+const VERSION = '151';
 const CACHE = `freesia-${VERSION}`;
 const STRINGS = 'freesia-strings';
 // Holds the number of the version the user approved, under 'version'.

@@ -1077,8 +1077,12 @@
   button.emoji[aria-pressed=true] { background: color-mix(in srgb, var(--primary) 18%, transparent); }
   .emoji-tabs, .emoji-tones { display: flex; justify-content: space-between; }
   .menu :is(.emoji-tabs, .emoji-tones) > button { flex: 1 0 1.875rem; min-inline-size: 0; font-size: 1.25rem; }
-  .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); grid-auto-rows: 2.75rem; block-size: min(22rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
-  .emoji-grid > button:focus-visible { outline-offset: -2px; } /* the grid cuts what is outside it */
+  /* They lead to the groups of the list under them: grey, so that they are not taken for all there is to choose. */
+  .emoji-tabs > button:not([aria-pressed=true]) { filter: grayscale(1); opacity: 0.65; }
+  .emoji-list { block-size: min(22rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
+  .emoji-list h4 { margin: 0; padding: var(--space-2) var(--space-2) var(--space-1); font-size: var(--text-7); font-weight: var(--font-medium); color: var(--muted-foreground); }
+  .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); grid-auto-rows: 2.75rem; }
+  .emoji-grid > button:focus-visible { outline-offset: -2px; } /* the list cuts what is outside it */
   .quote-text { margin: 0; max-block-size: 40dvh; }
   @media (max-width: 40rem) {
     dialog.sheet {

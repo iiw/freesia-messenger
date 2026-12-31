@@ -1,10 +1,12 @@
 // Choosing an emoji for a reaction: the ones used last, and a sheet with
-// all of the Unicode standard's (js/emoji.js) by group, with skin tones.
+// all of the Unicode standard's (js/emoji.js), group under group, with
+// skin tones.
 
 import { h, icon } from './dom.js';
 import { t } from '../i18n.js';
 import { emojiGroups, qualify } from '../client.js';
 import { modal } from './dialogs.js';
+import { MOTION } from './motion.js';
 
 // Values kept on this device (client.getLocal): the emoji used last, and
 // the skin tone chosen (0 none, 1 to 5, ALL_TONES).
@@ -12,6 +14,8 @@ const RECENT = 'emojiRecent';
 const TONE = 'emojiTone';
 
 const RECENT_KEPT = 32;
+/** How many of them stand over all emoji: two rows on a phone. */
+const RECENT_SHOWN = 16;
 /** How many emoji the menu of a message offers at once. */
 const QUICK = 6;
 const DEFAULTS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -65,33 +69,69 @@ function drawable(list) {
   return out.length > list.length / 2 ? out : list;
 }
 
-/** The arrow keys move over the grid of emoji, which is one stop of the Tab key. */
-function gridArrows(grid) {
-  const move = (from, to) => {
-    if (!to) return;
-    if (from) from.tabIndex = -1;
-    to.tabIndex = 0;
-    to.focus();
+/**
+ * The arrow keys over the emoji of all groups, which are one stop of the Tab
+ * key: {stop(button)} makes `button` that stop. `grids()`: the grids in the
+ * order they are on the screen.
+ */
+function gridArrows(list, grids) {
+  let at = null;
+  const stop = (btn) => {
+    if (at) at.tabIndex = -1;
+    at = btn;
+    if (at) at.tabIndex = 0;
   };
-  grid.addEventListener('keydown', (e) => {
-    const btn = e.target.closest?.('button');
+  list.addEventListener('keydown', (e) => {
+    const btn = e.target.closest?.('.emoji-grid > button');
     if (!btn || e.altKey || e.ctrlKey || e.metaKey) return;
-    const all = [...grid.children];
-    const i = all.indexOf(btn);
-    const row = all.findIndex((b) => b.offsetTop > all[0].offsetTop); // how many in a row; -1: only one row
+    const all = grids();
+    const g = all.indexOf(btn.parentNode);
+    const cells = all[g].children;
+    const i = [...cells].indexOf(btn);
+    const columns = getComputedStyle(all[g]).gridTemplateColumns.split(' ').length;
     const ahead = document.documentElement.dir === 'rtl' ? -1 : 1;
-    const step = { ArrowRight: ahead, ArrowLeft: -ahead, ArrowDown: row, ArrowUp: -row }[e.key];
-    const to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : step === undefined || (row < 0 && /Down|Up/.test(e.key)) ? null : i + step;
-    if (to === null) return;
+    let to;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const n = i + (e.key === 'ArrowRight' ? ahead : -ahead);
+      to = n < 0 ? all[g - 1]?.lastElementChild : cells[n] ?? all[g + 1]?.firstElementChild;
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') to = cellBeside(all.map((x) => x.children), g, i, columns, e.key === 'ArrowDown');
+    else if (e.key === 'Home') to = all[0].firstElementChild;
+    else if (e.key === 'End') to = all.at(-1).lastElementChild;
+    else return;
     e.preventDefault();
-    move(btn, all[to]);
+    if (!to) return;
+    stop(to);
+    to.focus();
   });
+  return { stop };
 }
 
-/** The sheet with all emoji; resolves with the one chosen, or undefined. */
+/**
+ * The cell under (`down`) or over cell `i` of `grids[g]`, grids of cells one
+ * below the other with the same number of columns; in a shorter row its last.
+ */
+export function cellBeside(grids, g, i, columns, down) {
+  const row = (n) => Math.floor(n / columns);
+  const last = grids[g].length - 1;
+  const column = i % columns;
+  if (down) {
+    if (row(i) < row(last)) return grids[g][Math.min(i + columns, last)];
+    const next = grids[g + 1];
+    return next?.[Math.min(column, next.length - 1)];
+  }
+  if (i >= columns) return grids[g][i - columns];
+  const before = grids[g - 1];
+  return before?.[Math.min(row(before.length - 1) * columns + column, before.length - 1)];
+}
+
+/**
+ * The sheet with all emoji, one group under the other, the ones used last on
+ * top; a row of buttons leads to each group. Resolves with the emoji chosen,
+ * or undefined.
+ */
 export async function pickEmoji(app) {
   const { client } = app;
-  const last = await recent(client);
+  const last = (await recent(client)).slice(0, RECENT_SHOWN);
   let tone = Number(await client.getLocal(TONE).catch(() => 0)) || 0;
   const names = [t('Smileys and emotion'), t('People and body'), t('Animals and nature'), t('Food and drink'), t('Travel and places'),
     t('Activities'), t('Objects'), t('Symbols'), t('Flags')];
@@ -99,36 +139,66 @@ export async function pickEmoji(app) {
   if (last.length) groups.unshift({ name: t('Used last'), icon: 'clock', list: () => last, tones: false });
   return modal((close, dialog) => {
     dialog.classList.add('sheet');
-    const title = h('h3', { 'aria-live': 'polite' });
-    const grid = h('div', { class: 'emoji-grid' });
-    gridArrows(grid);
+    const list = h('div', { class: 'emoji-list' });
     const toneRow = h('div', { class: 'emoji-tones', role: 'group', 'aria-label': t('Skin tone') });
-    let open = groups[0];
-    const show = (g) => {
-      open = g;
-      title.textContent = g.name;
-      grid.replaceChildren(...g.list().map((e, i) => h('button', { type: 'button', class: 'ghost emoji', tabindex: i ? -1 : 0, onclick: () => close(e) }, e)));
-      grid.scrollTop = 0;
+    const filled = () => groups.filter((g) => g.grid);
+    const keys = gridArrows(list, () => { fill(); return groups.map((g) => g.grid); });
+    const cells = (g) => g.list().map((e) => h('button', { type: 'button', class: 'ghost emoji', tabindex: -1, onclick: () => close(e) }, e));
+    /** Puts the next `count` groups into the list. */
+    const fill = (count = Infinity) => {
+      for (const g of groups.filter((x) => !x.grid).slice(0, count)) {
+        g.grid = h('div', { class: 'emoji-grid' }, cells(g));
+        g.el = h('section', { role: 'group', 'aria-label': g.name }, h('h4', { 'aria-hidden': 'true' }, g.name), g.grid);
+        list.append(g.el);
+      }
+    };
+    const topOf = (g) => g.el.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    let current = null;
+    const mark = (g) => {
+      if (g === current) return;
+      current = g;
       // kept in its place, so that the sheet does not jump between groups
       toneRow.style.visibility = g.tones ? '' : 'hidden';
       for (const [x, b] of tabs) b.setAttribute('aria-pressed', String(x === g));
     };
-    const tabs = new Map(groups.map((g) => [g, h('button', { type: 'button', class: 'ghost emoji', 'aria-label': g.name, title: g.name, onclick: () => show(g) }, g.icon ? icon(g.icon) : g.face)]));
+    // the group at the top of the list, once most of its name is there
+    list.addEventListener('scroll', () => mark(filled().findLast((g) => topOf(g) < 16) ?? groups[0]), { passive: true });
+    const tabs = new Map(groups.map((g) => [g, h('button', { type: 'button', class: 'ghost emoji', 'aria-label': g.name, title: g.name,
+      onclick: () => {
+        fill();
+        list.scrollTop += topOf(g);
+        keys.stop(g.grid.firstElementChild);
+        mark(g);
+      } }, g.icon ? icon(g.icon) : g.face)]));
     const tones = ['✋', ...TONES.map((x) => `✋${x}`), null].map((face, i) => h('button', { type: 'button', class: 'ghost emoji',
       'aria-label': i ? (face ? t('Skin tone {n}', { n: i }) : t('All skin tones')) : t('No skin tone'), title: face ? undefined : t('All skin tones'),
       onclick: () => {
         tone = i;
         client.setLocal(TONE, i).catch((e) => console.warn('emoji tone', e));
         markTone();
-        show(open);
+        // the same part of the group stays in view, also when all tones make it longer
+        const g = current;
+        const part = topOf(g) / g.el.offsetHeight;
+        for (const x of filled()) if (x.tones) x.grid.replaceChildren(...cells(x));
+        list.scrollTop += topOf(g) - part * g.el.offsetHeight;
+        keys.stop(g.grid.firstElementChild);
       } }, face ?? icon('dots-three')));
     const markTone = () => tones.forEach((b, i) => b.setAttribute('aria-pressed', String(i === tone)));
     markTone();
     toneRow.append(...tones);
-    show(open);
-    return h('div', { class: 'menu emoji-picker' }, title,
+    // what is in view now, the rest once the sheet is up: 1,900 buttons
+    fill(last.length ? 2 : 1);
+    keys.stop(groups[0].grid.firstElementChild);
+    mark(groups[0]);
+    const rest = () => {
+      if (!dialog.isConnected) return;
+      fill(1);
+      if (groups.some((g) => !g.grid)) setTimeout(rest);
+    };
+    setTimeout(rest, MOTION.d3);
+    return h('div', { class: 'menu emoji-picker' }, h('h3', null, t('Reactions')),
       h('div', { class: 'emoji-tabs', role: 'group', 'aria-label': t('Groups of emoji') }, [...tabs.values()]),
-      grid, toneRow,
+      list, toneRow,
       h('button', { type: 'button', 'data-variant': 'secondary', onclick: () => close() }, t('Close')));
   }, app);
 }

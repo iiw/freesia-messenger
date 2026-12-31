@@ -31,8 +31,7 @@ func oneLine(s string, limit int) string {
 	if len(cut) < len(s) {
 		more = "…"
 	}
-	cut = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(cut)
-	return `"` + engine.SafeText(cut) + more + `"`
+	return engine.SafeText(engine.Quoted(cut + more))
 }
 
 // about names the message an answer refers to: its number, its author and
@@ -46,6 +45,8 @@ func about(o *engine.OriginalView, fragment string) string {
 	}
 	var says string
 	switch {
+	case fragment != "" && o.Seq == 0 && fragment != o.Text:
+		says = oneLine(fragment, part) + " of " + oneLine(o.Text, excerpt)
 	case fragment != "":
 		says = oneLine(fragment, part)
 	case o.File:
@@ -61,6 +62,9 @@ func aboutMsg(m *engine.ViewMsg, fragment string) string {
 	return about(&engine.OriginalView{Seq: m.Seq, Author: m.Author, Original: m.Msg.Copy()}, fragment)
 }
 
+// emojiText is the text of a reaction in a line of output.
+func emojiText(s string) string { return engine.SafeText(engine.ShowEmoji(s)) }
+
 // answerLine is the line of a reply, a quote or a reaction whose number,
 // time and author are in head.
 func answerLine(head string, m *engine.ViewMsg) string {
@@ -71,9 +75,9 @@ func answerLine(head string, m *engine.ViewMsg) string {
 		return head + ", quoting " + about(m.Original, m.Msg.Fragment) + ": " + engine.SafeText(m.Msg.Body)
 	}
 	if m.Msg.On {
-		return head + " put " + engine.SafeText(m.Msg.Body) + " on " + about(m.Original, "")
+		return head + " put " + emojiText(m.Msg.Body) + " on " + about(m.Original, "")
 	}
-	return head + " took back " + engine.SafeText(m.Msg.Body) + " from " + about(m.Original, "")
+	return head + " took back " + emojiText(m.Msg.Body) + " from " + about(m.Original, "")
 }
 
 // printReactions prints the reactions that stand on a message, each emoji
@@ -98,7 +102,7 @@ func printReactions(m *engine.ViewMsg) {
 		if n := len(who) - peopleShown; n > 0 {
 			names += fmt.Sprintf(" and %d more", n)
 		}
-		parts = append(parts, engine.SafeText(e)+" "+names)
+		parts = append(parts, emojiText(e)+" "+names)
 	}
 	if n := len(order) - emojiShown; n > 0 {
 		parts = append(parts, fmt.Sprintf("and %d more emoji", n))
@@ -174,8 +178,11 @@ func cmdSendReaction(e *engine.Engine, a []string) error {
 	if err != nil {
 		return err
 	}
+	emoji = emojiText(emoji)
 	what := aboutMsg(to, "")
 	switch {
+	case !sent && e.Queued(key):
+		done(true, "your %s on %s is there already or queued", emoji, what)
 	case !sent:
 		done(false, "your %s is on %s already", emoji, what)
 	case *removeIt:

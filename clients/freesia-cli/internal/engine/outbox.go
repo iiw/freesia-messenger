@@ -285,11 +285,11 @@ func (e *Engine) queuedText(it *OutItem) string {
 	case m.Type == proto.TypeReaction:
 		return ": taking back the reaction " + m.Body
 	case m.Body != "":
-		return ": " + quote(m.Body)
+		return `: "` + m.Body + `"` // as it was typed, to be copied
 	case m.File != nil:
-		return ": the file " + quote(m.File.Name)
+		return ": the file " + Quoted(m.File.Name)
 	case m.Invite != nil:
-		return ": the invitation to the group " + quote(m.Invite.Title)
+		return ": the invitation to the group " + Quoted(m.Invite.Title)
 	}
 	return ""
 }

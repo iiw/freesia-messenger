@@ -1021,6 +1021,13 @@ func (e *Engine) DeleteImported(n int) (string, error) {
 		return "", Advise(fmt.Sprintf("chats/%s.json could not be read (%s) and may name this history", k, why),
 			"Repair that file or restore it from a backup first.")
 	}
+	// a history that another one replaced goes first: it holds the same
+	// messages
+	for _, k := range e.chatKeys() {
+		if err := e.finishRenewal(k); err != nil {
+			return "", err
+		}
+	}
 	title := ""
 	if h, _, err := e.readImported(n, false); err == nil {
 		title = h.Title
@@ -1205,72 +1212,142 @@ func (e *Engine) keepDeletedNote(key string) string {
 	return "it had no messages to keep"
 }
 
-// renewArchive makes the kept history of a deleted chat again if a client
-// of an older protocol version made it without the replies, quotes and
-// reactions it did not know: they are among the chat's records. The new
-// one gets a number of its own, and the old one goes.
+// renewArchive adds to the kept history of a deleted chat the replies,
+// quotes and reactions that an older client, which did not know them, left
+// out of it: they are among the chat's records. What the history holds
+// stays as it is, with the names and warnings of its day, and so does
+// every file. It becomes a new imported history, and the old one goes
+// (finishRenewal).
 func (e *Engine) renewArchive(key string) error {
 	cs := e.st.Chats[key]
+	if e.entry(key) == nil {
+		return nil // who wrote what is not known without it: later, if ever
+	}
 	old := cs.Archived
 	missing := slices.ContainsFunc(cs.Records, func(r StoredRecord) bool {
 		m := storedMessage(r)
 		return m != nil && m.Original != nil
 	})
-	if _, err := os.Stat(e.importPath(old)); err != nil || !missing {
+	done := func() error {
 		cs.ArchivedBy = wire.Version
 		e.st.MarkChat(key)
 		return nil
 	}
-	if len(e.st.Damaged) > 0 {
-		return nil // one may name the old number, see DeleteImported: later
+	if !missing {
+		return done()
 	}
-	n, _, err := e.importChat(key, true)
+	h, err := e.ImportedHistory(old)
+	if err != nil {
+		return nil // damaged or gone, as imported says: it stays as it is
+	}
+	now, _, err := e.chatHistory(key, false)
 	if err != nil {
 		return err
 	}
-	named := []string{key} // the chats whose files name the old one
-	cs.Archived, cs.ArchivedBy = n, wire.Version
-	e.st.MarkChat(key)
-	for _, k := range e.chatKeys() {
-		if other := e.st.Chats[k]; other.Archive == old {
-			named = append(named, k)
-			other.Archive = n
-			e.st.MarkChat(k)
+	held := map[uint64]bool{}
+	from := map[uint64]int{} // of a message with a file: its index in the old history
+	for i, it := range h.Messages {
+		held[it.Seq] = true
+		if it.File != nil {
+			from[it.Seq] = i
 		}
 	}
-	if err := e.Save(); err != nil {
-		// Both stay as long as a saved file may name either; an old one
-		// too many is only listed.
-		if !slices.ContainsFunc(named, func(k string) bool { return !e.st.Unsaved(k) }) {
-			cs.Archived, cs.ArchivedBy = old, 0
-			for _, k := range named {
-				if other := e.st.Chats[k]; other.Archive == n {
-					other.Archive = old
-				}
-			}
-			os.Remove(e.importPath(n))
-			os.RemoveAll(e.importFilesDir(n))
+	count := len(h.Messages)
+	for _, it := range now.Messages {
+		if it.Original != nil && !held[it.Seq] {
+			h.Messages = append(h.Messages, it)
 		}
+	}
+	if len(h.Messages) == count {
+		return done()
+	}
+	sort.SliceStable(h.Messages, func(a, b int) bool { return h.Messages[a].Seq < h.Messages[b].Seq })
+	data, err := json.MarshalIndent(h, "", " ")
+	if err != nil {
+		return err
+	}
+	var files []importFile
+	for i, it := range h.Messages {
+		at, ok := from[it.Seq]
+		if it.File == nil || !ok {
+			continue
+		}
+		path := filepath.Join(e.importFilesDir(old), strconv.Itoa(at))
+		st, err := os.Lstat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		// as it is, also with a size that is not its message's
+		files = append(files, importFile{item: i, size: uint64(st.Size()), link: path,
+			open: func() (io.ReadCloser, error) { return os.Open(path) }})
+	}
+	n, _, err := e.storeImport(data, files, true)
+	if err != nil {
+		return err
+	}
+	// The chat's file is what counts: once it names both, finishRenewal
+	// does the rest, now or in a later command.
+	by := cs.ArchivedBy
+	cs.Archived, cs.ArchivedBy, cs.Renewed = n, wire.Version, old
+	e.st.MarkChat(key)
+	if err := e.Save(); err != nil && e.st.Unsaved(key) {
+		cs.Archived, cs.ArchivedBy, cs.Renewed = old, by, 0
+		os.Remove(e.importPath(n))
+		os.RemoveAll(e.importFilesDir(n))
 		return fmt.Errorf("the state could not be saved: %w", err)
 	}
 	delete(e.kept, key)
-	os.Remove(e.importPath(old))
-	os.RemoveAll(e.importFilesDir(old))
-	e.warnf("chat %q was deleted on the server and its history kept by an older freesia-cli, without the replies and reactions: it is made anew as imported history %d, in place of %d",
+	e.warnf("chat %q was deleted on the server and its history kept by an older freesia-cli, without the replies and reactions: they are added, and it is now imported history %d, in place of %d",
 		e.chatTitle(key), n, old)
 	return nil
 }
 
+// finishRenewal deletes the kept history that renewArchive replaced, once
+// no saved file names it.
+func (e *Engine) finishRenewal(key string) error {
+	cs := e.st.Chats[key]
+	if cs.Renewed == 0 || len(e.st.Damaged) > 0 { // a damaged file may name it, see DeleteImported
+		return nil
+	}
+	old := cs.Renewed
+	for _, k := range e.chatKeys() {
+		if other := e.st.Chats[k]; other.Archive == old {
+			other.Archive = cs.Archived
+			e.st.MarkChat(k)
+		}
+	}
+	if err := e.Save(); err != nil {
+		return err
+	}
+	if err := os.Remove(e.importPath(old)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := os.RemoveAll(e.importFilesDir(old)); err != nil {
+		return err
+	}
+	cs.Renewed = 0
+	e.st.MarkChat(key)
+	return nil
+}
+
 // keepAllDeleted keeps the history of every chat deleted before this
-// was done on deletion, or whose keeping failed.
+// was done on deletion, or whose keeping failed. A chat that the account
+// does not list waits: without its entry nobody can tell who wrote what,
+// or read a group's messages at all.
 func (e *Engine) keepAllDeleted() {
 	for _, k := range e.chatKeys() {
 		if cs := e.st.Chats[k]; cs.Archived > 0 && cs.ArchivedBy < wire.Version {
 			if err := e.renewArchive(k); err != nil {
-				e.warnf("making the history of the deleted chat %q anew failed (%v); it is tried again on the next sync", e.chatTitle(k), err)
+				e.warnf("adding the replies and reactions to the history of the deleted chat %q failed (%v); it is tried again on the next sync", e.chatTitle(k), err)
 			}
 		}
-		if cs := e.st.Chats[k]; cs.Deleted != "" && cs.Archived == 0 && !cs.Creating {
+		if err := e.finishRenewal(k); err != nil {
+			e.warnf("replacing the history of the deleted chat %q failed (%v); it is tried again on the next sync", e.chatTitle(k), err)
+		}
+		if cs := e.st.Chats[k]; cs.Deleted != "" && cs.Archived == 0 && !cs.Creating && e.entry(k) != nil {
 			e.warnf("chat %q was deleted on the server (%s): %s", e.chatTitle(k), cs.Deleted, e.keepDeletedNote(k))
 		}
 	}

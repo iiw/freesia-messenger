@@ -47,7 +47,7 @@ Chats
                                deleted chats, whose history is kept as an imported history
   read CHAT [--all]            sync, then print new (or all) messages
   send CHAT TEXT...            send a text message
-  send-reply CHAT MSG TEXT...  answer a message (MSG: the #number shown by read)
+  send-reply CHAT MSG TEXT...  answer a message (MSG: its number in read, without the #)
   send-quote CHAT MSG --fragment FRAGMENT TEXT...
                                answer a part of a message, given exactly as it is written there
   send-reaction CHAT MSG EMOJI [--remove]
@@ -81,7 +81,7 @@ Chats
 
 Files
   file send CHAT PATH          send a file
-  file get CHAT MSG OUT        download a file (MSG: the #number shown by read)
+  file get CHAT MSG OUT        download a file (MSG: its number in read, without the #)
   file get-all CHAT            download every file of a chat into this home's local copy
   file free CHAT --yes         delete every file of a chat from the server
   file local [CHAT] [--delete] the space downloaded files take in this home; --delete removes

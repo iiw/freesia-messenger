@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -269,6 +270,19 @@ func TestContestedAndFirmBindings(t *testing.T) {
 	}
 	if m := got["five"]; m == nil || !strings.Contains(m.Warning, "FORGERY") || !strings.Contains(m.Warning, "Bob") {
 		t.Errorf("five: %+v", m)
+	}
+	// a contested sender's reaction changes nothing, and an answer to what
+	// it wrote names neither contact
+	one := got["one"].Msg.Copy()
+	tr.srv.Inject(gk.ID, tagged(proto.ReactionJSON(randomID(), 1, f1, "👍", true, one), f1, adSecret))
+	must(t, tr.alice.Sync())
+	if m := lastMsg(tr.alice, g); m.Shown || m.WarnCode != WarnContested || len(standing(t, tr.alice, g, fmt.Sprint(got["one"].Seq))) != 0 {
+		t.Errorf("a contested reaction: %+v", m)
+	}
+	_, err := tr.alice.SendReply(g, fmt.Sprint(got["one"].Seq), "x")
+	must(t, err)
+	if o := lastMsg(tr.alice, g).Original; o.Author != "unknown member "+shortFrom(f1) {
+		t.Errorf("the original of a contested sender: %q", o.Author)
 	}
 	v := tr.alice.GroupView(g)
 	if mem := v.Members[ijson.B64(f2)]; mem == nil || !mem.Firm || !mem.IsMember {

@@ -31,7 +31,7 @@ folder with other files in it is refused (a home has `lock` beside
 | File | Contents |
 |---|---|
 | `account.json` | The format of the home's files (`format`, now 2: a freesia-cli refuses a home of a newer format, since it would drop on its next save what it does not know), the master secret, the account server, the current blob, the account box cursor and generation, pending blob changes, the send queue, unfinished chat creations and file uploads, an unfinished change of the master secret (the new secret and every record written for it), what may be carried over after signing in with a new key, and the invitations declined |
-| `chats/<id>.json` | One file per chat: its secret, cursor, generation, the name of its log and how many of the log's bytes count, read position, the number of the imported history attached to it as an archive, and for a chat deleted on the server the number of the imported history that keeps it (`archived`; -1 when it had no message to keep) and the protocol version of the client that made it (`archived_by`) |
+| `chats/<id>.json` | One file per chat: its secret, cursor, generation, the name of its log and how many of the log's bytes count, read position, the number of the imported history attached to it as an archive, and for a chat deleted on the server the number of the imported history that keeps it (`archived`; -1 when it had no message to keep), the protocol version of the client that made it (`archived_by`) and the number of the one it replaced until that is deleted (`renewed`) |
 | `chats/<id>.<n>.log` | The decrypted records of the chat's messages box, one JSON line each. A new record is appended; only the chat's `.json` file is written again. Format 1 kept them in the `.json` file: the first save moves them, and a home of format 2 is refused by an older freesia-cli |
 | `files/<id>/` | Downloaded files, kept as a local copy |
 | `imports/<n>.json` | Imported chat histories, as the files were imported (for a ZIP, its `history.json`), read only |
@@ -101,8 +101,8 @@ any, follows it indented.
 | `chats [--all]` | List chats: number, id, kind, title, unread count, how the key was exchanged, hidden/left/replaced/deleted. A chat deleted on the server is left out once its history is kept as an imported history, or once it proved to have no message to keep; `--all` lists it too, marked `deleted, history in imported N` or `deleted, no history to keep` |
 | `read CHAT [--all]` | Sync, then print new messages (or the whole history, after the archive attached to the chat) with authors, confirmation status in groups and warnings; for a deleted chat kept as an imported history, one line naming it |
 | `send CHAT TEXT...` | Send a text message. If somebody deletes the chat while a message still waits, a warning prints its text |
-| `send-reply CHAT MSG TEXT...` | Answer a text, a file, a reply or a quote. MSG is the `#number` that `read` prints, with or without the `#`; the line printed names the message answered |
-| `send-quote CHAT MSG --fragment FRAGMENT TEXT...` | Answer a part of a text. FRAGMENT is copied exactly from the message, capital letters and spaces included; the line printed shows what was quoted |
+| `send-reply CHAT MSG TEXT...` | Answer a text, a file, a reply or a quote. MSG is the number that `read` prints, without its `#` (a shell takes `#5` for a comment); the line printed names the message answered |
+| `send-quote CHAT MSG --fragment FRAGMENT TEXT...` | Answer a part of a text. FRAGMENT is copied exactly from the message, capital letters and spaces included, but without what `read` adds: the four spaces before a further line, and a space in place of a tab. The line printed shows what was quoted |
 | `send-reaction CHAT MSG EMOJI [--remove]` | Put exactly one emoji on a message, or take it back. An emoji already there is not sent again. With no such emoji of yours on the message, `--remove` fails and lists those you have there |
 | `listen` | Print the others' unread messages, then stay connected with live subscriptions and print messages as they arrive, reconnecting with growing delays (a lost connection and its return are each said once on stderr); what is printed counts as read. It holds the home's lock, so other commands on that home fail while it runs: to write while listening, sign a second home in as another device (`--home` and `signin`) |
 | `contact new --title T [--via text\|scan]` | Create a direct chat and print its key text to stdout |
@@ -122,7 +122,7 @@ any, follows it indented.
 | `attach CHAT --from OLD` | Keep the history of chat OLD as an imported history, with its downloaded files, and attach it to CHAT: after a direct chat was replaced, the old chat's history above the new one (plan 3.8). `contact add --replace` suggests this command when the chat it joined replaces one |
 | `detach CHAT` | Remove the archive attached to CHAT; the imported history stays |
 | `file send CHAT PATH` | Send a file in parts of 1000000 bytes, then its file message. A file whose parts are not all uploaded when you leave the group or hide the chat is not sent, and a warning names it |
-| `file get CHAT MSG OUT` | Download a file (MSG is the `#number` printed by `read`, or a prefix of the message or file id), check its length and hash, and save it to the new file OUT (0600; an existing file is refused); if OUT is a folder, the file is saved there under the name in its file message, sanitised. A file downloaded before is taken from the local copy in `files/`. A download that loses its connection keeps the parts it has (`<file>.part`, with how far it got in `<file>.part.json`); the next `file get` or `get-all` asks the server only for the rest and says how many parts were already there |
+| `file get CHAT MSG OUT` | Download a file (MSG is the number printed by `read`, without its `#`, or a prefix of the message or file id), check its length and hash, and save it to the new file OUT (0600; an existing file is refused); if OUT is a folder, the file is saved there under the name in its file message, sanitised. A file downloaded before is taken from the local copy in `files/`. A download that loses its connection keeps the parts it has (`<file>.part`, with how far it got in `<file>.part.json`); the next `file get` or `get-all` asks the server only for the rest and says how many parts were already there |
 | `file get-all CHAT` | Download every file of the chat that is not in the local copy (`files/`) into it, newest first, with the checks of `file get`; prints a line per file and a summary, reports a file that fails and goes on with the others |
 | `file free CHAT --yes` | Delete every record of the chat's files box |
 | `file local [CHAT] [--delete]` | How many downloaded files each chat has in the local copy (`files/`) and the space they take; `--delete` removes from this home those the server still has: `file get` or `get-all` downloads them again. A file the server no longer has stays, since no other copy may exist (the files box may have been created again since: its first record is then newer than the message), nor does one stored before the server was restored from a backup; without a connection nothing is removed. The files of a chat deleted on the server whose history is not kept yet are refused, since they are the only copy |
@@ -156,10 +156,18 @@ and its author, with the beginning of its text:
 The line `reactions:` is printed by `read --all`: the emoji that stand
 after everything read, at most ten, with at most ten names each. It
 begins with two spaces, the further lines of a text with four, so a text
-cannot imitate it. An answer carries a copy of the message it refers to.
-When that message is not on this device, the copy is printed whole,
-followed by `(that message is not here)`: it is what the author of the
-answer says was written, and nothing confirms it. In a group, a reaction
+cannot imitate it. An imported or attached history has no such line, only
+the lines of who put and took back what. In every line, texts and names
+of others cannot pass for its other parts: a name with a comma, a bracket
+or another sign that means something there is printed in quotation marks,
+as `"Alice (you)"` for a member who calls themselves so, and so is a
+reaction whose text is no emoji this client knows.
+
+An answer carries a copy of the message it refers to. When that message
+is not on this device, the copy is printed as far as a text is (32768
+characters), beside the fragment of a quote, followed by `(that message
+is not here)`: it is what the author of the answer says was written, and
+nothing confirms it. In a group, a reaction
 that comes with a warning (a forgery, or a sender several contacts wrote
 as) changes nothing, and only the warning is printed.
 
@@ -168,7 +176,11 @@ room in a record (1 MiB). The emoji known are those of Unicode Emoji
 18.0; a newer one is shown when it arrives, and `--remove` takes it back,
 but it cannot be put.
 
-Reactions, also those taken back, count as unread. Unread counts leave out `hello` and `leave` (joins, name changes,
+Reactions, also those taken back, count as unread. `search` looks into
+the text of a reply or a quote, not into the copy it carries, and leaves
+reactions out.
+
+Unread counts leave out `hello` and `leave` (joins, name changes,
 leaves), also when a warning shows them. `chats` marks a chat with an
 archive attached.
 
@@ -256,6 +268,12 @@ then leaves `chats` (`chats --all` lists it) and `read` points to
 `imported n --delete --yes`, which erases the messages there too and
 leaves only who joined, left or invited whom: groups still use that, for
 example to confirm a contact.
+
+A freesia-cli of version 1 did not know replies, quotes and reactions and
+left them out of the histories it kept. They are added on the next sync,
+once: the rest of the history and its files stay as they were, but it
+gets a new number, which a warning tells. A history kept by `attach
+--from` stays without them; the same command again makes a new one.
 
 ### Changing the master secret
 

@@ -19,6 +19,7 @@ import (
 
 	"golang.org/x/crypto/blake2b"
 
+	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/emoji"
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/fcrypto"
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/ijson"
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/proto"
@@ -755,6 +756,33 @@ func SafeText(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// Quoted puts a text of others in quotation marks for a line of output:
+// on one line, with its own quotation marks and backslashes escaped, so
+// that it ends where it seems to end. SafeText still has to be applied.
+func Quoted(s string) string {
+	return `"` + strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", `\`, `\\`, `"`, `\"`).Replace(s) + `"`
+}
+
+// ShowName returns a name as an author is shown: as it is, or Quoted if
+// it holds a character that means something in the lines it stands in,
+// such as "Bob, Carol" or "Alice (you)".
+func ShowName(name string) string {
+	if strings.ContainsAny(name, "\"\\,;:()[]#\r\n") {
+		return Quoted(name)
+	}
+	return name
+}
+
+// ShowEmoji returns the text of a reaction as it is if it is an emoji
+// this client knows, and Quoted otherwise: any text of 64 bytes may stand
+// there.
+func ShowEmoji(s string) string {
+	if _, ok := emoji.Qualify(s); ok {
+		return s
+	}
+	return Quoted(s)
 }
 
 // LocalCopy is what the local copy of a chat's files takes.

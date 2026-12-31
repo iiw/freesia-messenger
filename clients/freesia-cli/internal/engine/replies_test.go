@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/fakeserver"
 	"github.com/iiw/freesia-messenger/clients/freesia-cli/internal/fcrypto"
@@ -220,8 +222,8 @@ func TestReplyRefusals(t *testing.T) {
 		err  error
 		want string
 	}{
-		{reply("1", "x"), "#1 cannot be answered"}, // a hello
-		{reply(reaction, "x"), "cannot be answered"},
+		{reply("1", "x"), "#1 takes no answer"}, // a hello
+		{reply(reaction, "x"), "takes no answer"},
 		{reply("999", "x"), "no message #999"},
 		{reply("abc", "x"), "not the number of a message"},
 		{reply("-1", "x"), "not the number of a message"},
@@ -235,7 +237,7 @@ func TestReplyRefusals(t *testing.T) {
 		{quoted(f, "a.bin"), "is a file"},
 		{react(n, "ok"), "not one emoji"},
 		{react(n, "👍👍"), "not one emoji"},
-		{react(n, ""), "not one emoji"},
+		{react(n, ""), "the emoji is empty"},
 	} {
 		if c.err == nil || !strings.Contains(c.err.Error(), c.want) {
 			t.Errorf("got %v, want %q", c.err, c.want)
@@ -263,13 +265,14 @@ func TestOriginalIsTheEarliest(t *testing.T) {
 	m, err := proto.ParseMessage(first)
 	must(t, err)
 	inject(srv, secret, proto.ReplyJSON(randomID(), 8, me, "too early", m.Copy()), false)
+	inject(srv, secret, proto.ReactionJSON(randomID(), 8, me, "👎", true, m.Copy()), false)
 	inject(srv, secret, first, false)
 	inject(srv, secret, proto.TextJSON(randomID(), 7, me, "same"), false)
 	inject(srv, secret, proto.ReplyJSON(randomID(), 8, me, "in time", m.Copy()), false)
 	inject(srv, secret, proto.ReactionJSON(randomID(), 8, me, "👍", true, m.Copy()), false)
 	must(t, alice.Sync())
 	msgs, _ := alice.Messages(ka)
-	msgs = msgs[len(msgs)-5:]
+	msgs = slices.Delete(msgs[len(msgs)-6:], 1, 2)
 	if msgs[0].Original.Seq != 0 || msgs[3].Original.Seq != msgs[1].Seq || len(msgs[1].Reactions) != 1 || len(msgs[2].Reactions) != 0 {
 		t.Errorf("originals %d and %d of %d, reactions %v and %v", msgs[0].Original.Seq, msgs[3].Original.Seq, msgs[1].Seq, msgs[1].Reactions, msgs[2].Reactions)
 	}
@@ -448,7 +451,7 @@ func TestSearchAnswers(t *testing.T) {
 }
 
 func TestAnswersInHistoryFile(t *testing.T) {
-	_, alice, bob, ka, kb := pair(t)
+	srv, alice, bob, ka, kb := pair(t)
 	must(t, alice.SendText(ka, "Hello"))
 	path, _ := patternFile(t, "a.bin", 10, 1)
 	must(t, alice.SendFile(ka, path))
@@ -462,12 +465,19 @@ func TestAnswersInHistoryFile(t *testing.T) {
 		_, _, _, err = bob.SendReaction(kb, n, "👍", on)
 		must(t, err)
 	}
+	// an own original, with a time that JavaScript cannot hold
+	bobMe := bob.entry(kb).Me
+	late, err := proto.ParseMessage(proto.TextJSON(randomID(), maxHistoryTime+1, bobMe, "late"))
+	must(t, err)
+	inject(srv, bob.st.Chats[kb].Secret, proto.ReplyJSON(randomID(), 1, alice.entry(ka).Me, "so", late.Copy()), false)
+	must(t, bob.Sync())
 	data, err := bob.ExportChat(kb)
 	must(t, err)
 	h, err := ParseHistory(data)
 	must(t, err)
-	if len(h.Messages) != 8 { // two hellos and the six above
-		t.Fatalf("%d messages: %s", len(h.Messages), data)
+	// two hellos, the six above and this one
+	if len(h.Messages) != 9 || h.Messages[8].Original == nil || !h.Messages[8].Original.Own || h.Messages[8].Original.TS != maxHistoryTime {
+		t.Fatalf("the last message: %s", data)
 	}
 	text, name, size := "Hello", "a.bin", uint64(10)
 	want := []HistoryItem{
@@ -513,62 +523,84 @@ func TestAnswersInHistoryFile(t *testing.T) {
 	}
 }
 
-// The history of a deleted chat that an older version kept lacks the
-// answers it did not know: it is made again, once, with its files, and an
-// attachment follows.
-func TestOldArchiveIsMadeAnew(t *testing.T) {
+// oldArchive makes the home of a client of version 1: Alice's chat with
+// Bob was deleted on the server after a file, a text, a reply to it and a
+// second file, and its history kept without the reply, attached to the
+// chat with Carol. It returns the closed home, both chats, the number of
+// the history and the contents of the files.
+func oldArchive(t *testing.T) (srv *fakeserver.Server, home, ka, kac string, old int, contents [2][]byte) {
+	t.Helper()
 	srv, alice, bob, ka, kb := pair(t)
 	carol := newClient(t, srv, "Carol")
-	kac, _ := connect(t, alice, carol, "Carol", "Alice")
-	path, content := patternFile(t, "a.bin", 10, 1)
-	must(t, bob.SendFile(kb, path))
-	must(t, bob.SendText(kb, "Hello"))
-	_, err := bob.SendReply(kb, numberOf(t, bob, kb, "Hello"), "a reply")
-	must(t, err)
+	kac, _ = connect(t, alice, carol, "Carol", "Alice")
+	for i, name := range []string{"a.bin", "b.bin"} {
+		var path string
+		path, contents[i] = patternFile(t, name, 10+i, 1)
+		must(t, bob.SendFile(kb, path))
+		if i == 0 {
+			must(t, bob.SendText(kb, "Hello"))
+			_, err := bob.SendReply(kb, numberOf(t, bob, kb, "Hello"), "a reply")
+			must(t, err)
+		}
+	}
 	must(t, alice.Sync())
-	f, err := alice.FindFile(ka, numberOf(t, alice, ka, "a.bin"))
-	must(t, err)
-	_, err = alice.GetFile(ka, f)
-	must(t, err)
+	for _, name := range []string{"a.bin", "b.bin"} {
+		f, err := alice.FindFile(ka, numberOf(t, alice, ka, name))
+		must(t, err)
+		_, err = alice.GetFile(ka, f)
+		must(t, err)
+	}
 	must(t, alice.Delete(ka))
 	cs := alice.st.Chats[ka]
-	old := cs.Archived
-	_, err = alice.AttachArchive(kac, old)
+	old = cs.Archived
+	_, err := alice.AttachArchive(kac, old)
 	must(t, err)
-	// what version 1 kept: no reply
 	h, err := alice.ImportedHistory(old)
 	must(t, err)
+	// as it was made then: without the reply, with a name and a warning
+	// that today's contacts would not give
 	h.Messages = slices.DeleteFunc(h.Messages, func(it HistoryItem) bool { return it.Type == proto.TypeReply })
+	for i := range h.Messages {
+		if h.Messages[i].Text == "Hello" {
+			h.Messages[i].Author, h.Messages[i].Warning = "Bobby", WarnForgery
+		}
+	}
 	data, err := json.Marshal(h)
 	must(t, err)
 	must(t, os.WriteFile(alice.importPath(old), data, 0o600))
+	must(t, os.Rename(filepath.Join(alice.importFilesDir(old), "5"), filepath.Join(alice.importFilesDir(old), "4")))
 	cs.ArchivedBy = 0
 	alice.st.MarkChat(ka)
-	home := alice.st.Home
 	must(t, alice.Close())
+	return srv, alice.st.Home, ka, kac, old, contents
+}
 
-	alice = open(t, srv, home)
-	must(t, alice.Sync())
+// checkRenewed checks that the history oldArchive made has the reply, in
+// its place, and lost nothing, and that nothing is left of the old one.
+func checkRenewed(t *testing.T, alice *client, ka, kac string, old int, contents [2][]byte) {
+	t.Helper()
 	n := alice.st.Chats[ka].Archived
-	if n == old || alice.st.Chats[kac].Archive != n || !alice.warned("made anew") {
-		t.Fatalf("imported history %d, attached %d, was %d", n, alice.st.Chats[kac].Archive, old)
+	if n == old || alice.st.Chats[kac].Archive != n || alice.st.Chats[ka].Renewed != 0 {
+		t.Fatalf("imported history %d, attached %d, was %d, replaces %d", n, alice.st.Chats[kac].Archive, old, alice.st.Chats[ka].Renewed)
 	}
-	h, err = alice.ImportedHistory(n)
+	h, err := alice.ImportedHistory(n)
 	must(t, err)
-	reply, file := false, ""
+	var got []string
 	for i, it := range h.Messages {
-		reply = reply || it.Type == proto.TypeReply && it.Text == "a reply"
+		s := it.Type + " " + it.Author + " " + it.Text + " " + it.Warning
 		if it.File != nil {
-			file = alice.ImportedFile(n, i, it.File.Size)
+			data, _ := os.ReadFile(alice.ImportedFile(n, i, it.File.Size))
+			for j, want := range contents {
+				if slices.Equal(data, want) {
+					s += fmt.Sprint("file ", j)
+				}
+			}
 		}
+		got = append(got, strings.TrimSpace(s))
 	}
-	if !reply || !h.Deleted || file == "" {
-		t.Errorf("reply %v, deleted %v, file %q", reply, h.Deleted, file)
-	}
-	kept, err := os.ReadFile(file)
-	must(t, err)
-	if !slices.Equal(kept, content) {
-		t.Errorf("the file holds %q", kept)
+	want := []string{"hello Alice", "hello Bob", "file Bob  file 0", "text Bobby Hello forgery", "reply Bob a reply", "file Bob  file 1"}
+	if !slices.Equal(got, want) || !h.Deleted {
+		t.Errorf("deleted %v, messages\n got %q\nwant %q", h.Deleted, got, want)
 	}
 	if list := alice.Imported(); len(list) != 1 {
 		t.Errorf("imported histories: %+v", list)
@@ -576,9 +608,228 @@ func TestOldArchiveIsMadeAnew(t *testing.T) {
 	if _, err := os.Stat(alice.importFilesDir(old)); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the old files: %v", err)
 	}
-	alice.warnings = nil
+}
+
+// The history of a deleted chat that an older version kept lacks the
+// answers it did not know: they are added, once, and nothing else of it
+// changes; an attachment follows.
+func TestOldArchiveGetsAnswers(t *testing.T) {
+	srv, home, ka, kac, old, contents := oldArchive(t)
+	alice := open(t, srv, home)
 	must(t, alice.Sync())
-	if alice.st.Chats[ka].Archived != n || alice.warned("made anew") || alice.st.Chats[ka].ArchivedBy != wire.Version {
-		t.Error("made anew twice")
+	if !alice.warned("they are added") {
+		t.Error("nothing is said")
+	}
+	checkRenewed(t, alice, ka, kac, old, contents)
+	alice.warnings = nil
+	n := alice.st.Chats[ka].Archived
+	must(t, alice.Sync())
+	if alice.st.Chats[ka].Archived != n || len(alice.warnings) != 0 || alice.st.Chats[ka].ArchivedBy != wire.Version {
+		t.Errorf("done twice: %q", alice.warnings)
+	}
+	// a version 1 that ran in between loses the mark: nothing is missing now
+	alice.st.Chats[ka].ArchivedBy = 0
+	must(t, alice.Sync())
+	if alice.st.Chats[ka].Archived != n || len(alice.warnings) != 0 {
+		t.Errorf("made again without need: %q", alice.warnings)
+	}
+}
+
+// Whatever fails or ends the program while a history is replaced, one that
+// has everything stays, and the next command finishes the work.
+func TestOldArchiveInterrupted(t *testing.T) {
+	block := func(t *testing.T, path string) func() {
+		must(t, os.Mkdir(path+".tmp", 0o700)) // files are written through it
+		return func() { must(t, os.Remove(path+".tmp")) }
+	}
+	for name, path := range map[string]func(home, ka, kac string) string{
+		"import":        func(home, _, _ string) string { return filepath.Join(home, "imports", "2.json") },
+		"chat":          func(home, ka, _ string) string { return filepath.Join(home, "chats", ka+".json") },
+		"attached chat": func(home, _, kac string) string { return filepath.Join(home, "chats", kac+".json") },
+		"account":       func(home, _, _ string) string { return filepath.Join(home, "account.json") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv, home, ka, kac, old, contents := oldArchive(t)
+			alice := open(t, srv, home)
+			unblock := block(t, path(home, ka, kac))
+			alice.keepAllDeleted()
+			if len(alice.warnings) == 0 {
+				t.Error("the failure is not said")
+			}
+			// as if the program ended here
+			alice.Close()
+			unblock()
+			alice = open(t, srv, home)
+			for _, k := range []string{ka, kac} {
+				cs := alice.st.Chats[k]
+				if _, err := alice.ImportedHistory(cs.Archive + cs.Archived); err != nil {
+					t.Errorf("after the failure: %v", err)
+				}
+			}
+			must(t, alice.Sync())
+			checkRenewed(t, alice, ka, kac, old, contents)
+		})
+	}
+	// deleting the new history before the old one went deletes both
+	srv, home, ka, kac, old, _ := oldArchive(t)
+	alice := open(t, srv, home)
+	must(t, alice.renewArchive(ka))
+	_, err := alice.DeleteImported(alice.st.Chats[ka].Archived)
+	must(t, err)
+	if len(alice.Imported()) != 0 || alice.st.Chats[ka].Archived != -1 || alice.st.Chats[kac].Archive != 0 {
+		t.Errorf("left: %+v, %d (was %d), %d", alice.Imported(), alice.st.Chats[ka].Archived, old, alice.st.Chats[kac].Archive)
+	}
+}
+
+// A history is not touched when the account does not list the chat, whose
+// messages nobody can read then, or when it cannot be read itself; a
+// damaged file of it stays with it.
+func TestOldArchiveNotTouched(t *testing.T) {
+	srv, home, ka, _, old, _ := oldArchive(t)
+	alice := open(t, srv, home)
+	b := alice.Blob()
+	all := b.Chats
+	b.Chats = slices.DeleteFunc(slices.Clone(all), func(en *proto.ChatEntry) bool { return ChatKey(en.Secret) == ka })
+	alice.keepAllDeleted()
+	cs := alice.st.Chats[ka]
+	if cs.Archived != old || cs.ArchivedBy != 0 {
+		t.Errorf("without its entry: %d by %d", cs.Archived, cs.ArchivedBy)
+	}
+	b.Chats = all
+	good, err := os.ReadFile(alice.importPath(old))
+	must(t, err)
+	must(t, os.WriteFile(alice.importPath(old), good[:len(good)-3], 0o600))
+	alice.keepAllDeleted()
+	if entries, err := os.ReadDir(alice.importFilesDir(old)); err != nil || len(entries) != 2 || cs.Archived != old {
+		t.Errorf("a damaged history: %v, %v, now %d", entries, err, cs.Archived)
+	}
+	must(t, os.WriteFile(alice.importPath(old), good, 0o600))
+	must(t, os.WriteFile(filepath.Join(alice.importFilesDir(old), "4"), []byte("damaged"), 0o600))
+	alice.keepAllDeleted()
+	if data, err := os.ReadFile(filepath.Join(alice.importFilesDir(cs.Archived), "5")); cs.Archived == old || err != nil || string(data) != "damaged" {
+		t.Errorf("a damaged file: %q, %v", data, err)
+	}
+}
+
+// Joining a group again while the leave still waits writes a hello after
+// it: without one the user would be no member, and a new name of the group
+// would change nothing.
+func TestJoinWhileLeaveWaits(t *testing.T) {
+	tr := makeTrio(t)
+	g := tr.group
+	box := fcrypto.BoxKeys(tr.alice.st.Chats[g].Secret).ID
+	refuse := true
+	tr.srv.RefusePut = func(b [32]byte) string {
+		if refuse && b == box {
+			return "limit"
+		}
+		return ""
+	}
+	must(t, tr.carol.LeaveGroup(g))
+	en := tr.carol.entry(g)
+	_, err := tr.carol.JoinGroupKey((&proto.Key{Kind: proto.KindGroup, Server: en.Server, Secret: en.Secret}).Encode())
+	must(t, err)
+	must(t, tr.carol.RenameGroup(g, "Renamed"))
+	refuse = false
+	tr.carol.retryHeld(func(*OutItem) bool { return true })
+	must(t, tr.carol.Sync())
+	must(t, tr.bob.Sync())
+	if title := tr.bob.Title(g); title != "Renamed" || !tr.bob.GroupView(g).IsMember(en.Me) {
+		t.Errorf("Bob sees the title %q; Carol is a member: %v", title, tr.bob.GroupView(g).IsMember(en.Me))
+	}
+	// and leaving again after that is final
+	refuse = true
+	must(t, tr.carol.LeaveGroup(g))
+	_, err = tr.carol.JoinGroupKey((&proto.Key{Kind: proto.KindGroup, Server: en.Server, Secret: en.Secret}).Encode())
+	must(t, err)
+	must(t, tr.carol.LeaveGroup(g))
+	refuse = false
+	tr.carol.retryHeld(func(*OutItem) bool { return true })
+	must(t, tr.carol.Sync())
+	must(t, tr.bob.Sync())
+	if tr.bob.GroupView(g).IsMember(en.Me) {
+		t.Error("Carol left and is still a member")
+	}
+}
+
+// A join cut off while the history was read leaves a chat without an
+// entry: listen must not take its messages for read.
+func TestListenAfterCutJoin(t *testing.T) {
+	srv, alice, bob, ka, _ := pair(t)
+	g, err := alice.CreateGroup("G")
+	must(t, err)
+	for i := range 150 {
+		inject(srv, alice.st.Chats[g].Secret, proto.TextJSON(randomID(), uint64(i), alice.entry(g).Me, "m"), true)
+	}
+	must(t, alice.InviteToGroup(g, ka))
+	must(t, bob.Sync())
+	srv.GetsBeforeDrop = 2 // the second part of the history is cut off
+	bob.AcceptInvitation(bob.Invitations()[0].ID, "")
+	if cs := bob.st.Chats[g]; cs == nil || cs.Cursor == 0 || bob.entry(g) != nil {
+		t.Fatal("the join was not cut off")
+	}
+	must(t, bob.Close())
+	bob = open(t, srv, bob.st.Home)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	must(t, bob.Listen(ctx, func(key string, m *ViewMsg) error {
+		if key == g {
+			t.Errorf("printed #%d of a chat that is not joined", m.Seq)
+		}
+		return nil
+	}, func(string, string) {}))
+	_, err = bob.AcceptInvitation(bob.Invitations()[0].ID, "")
+	must(t, err)
+	if n := bob.unread(g); n != 150 {
+		t.Errorf("%d of 150 messages are unread", n)
+	}
+}
+
+// A name cannot pass for a mark or for several names.
+func TestNamesThatImitate(t *testing.T) {
+	tr := makeTrio(t)
+	g, secret := tr.group, tr.alice.st.Chats[tr.group].Secret
+	var refs []string
+	for _, name := range []string{"Alice (you)", "Bob, Carol", "Mallory"} {
+		from := randomID()
+		inject(tr.srv, secret, proto.HelloJSON(randomID(), 1, from, name), true)
+		text := proto.TextJSON(randomID(), 1, from, "from "+name)
+		inject(tr.srv, secret, text, true)
+		must(t, tr.alice.Sync())
+		refs = append(refs, fmt.Sprint(lastMsg(tr.alice, g).Seq))
+		m, err := proto.ParseMessage(text)
+		must(t, err)
+		inject(tr.srv, secret, proto.ReactionJSON(randomID(), 2, from, "👍", true, m.Copy()), true)
+	}
+	must(t, tr.alice.Sync())
+	for i, want := range []string{`"Alice (you)"`, `"Bob, Carol"`, "Mallory"} {
+		_, err := tr.alice.SendReply(g, refs[i], "x")
+		must(t, err)
+		if got := lastMsg(tr.alice, g).Original.Author; got != want {
+			t.Errorf("the original's author: %s, want %s", got, want)
+		}
+		if got := standing(t, tr.alice, g, refs[i]); !slices.Equal(got, []string{"👍 " + want + " (not confirmed)"}) {
+			t.Errorf("the reaction: %q", got)
+		}
+	}
+}
+
+// A reaction in a form this client would not send can still be taken back.
+func TestTakeBackUnqualified(t *testing.T) {
+	srv, alice, _, ka, _ := pair(t)
+	must(t, alice.SendText(ka, "Hello"))
+	m := lastMsg(alice, ka)
+	for _, text := range []string{"\u2764", "🎉 x"} {
+		inject(srv, alice.st.Chats[ka].Secret, proto.ReactionJSON(randomID(), 1, m.Msg.From, text, true, m.Msg.Copy()), false)
+		must(t, alice.Sync())
+		_, _, _, err := alice.SendReaction(ka, fmt.Sprint(m.Seq), "👍", false)
+		if want := "Your reactions on it: " + ShowEmoji(text); Advice(err) != want {
+			t.Errorf("%q, want %q", Advice(err), want)
+		}
+		_, _, sent, err := alice.SendReaction(ka, fmt.Sprint(m.Seq), text, false)
+		must(t, err)
+		if got := standing(t, alice, ka, fmt.Sprint(m.Seq)); !sent || len(got) != 0 {
+			t.Errorf("left: %q", got)
+		}
 	}
 }

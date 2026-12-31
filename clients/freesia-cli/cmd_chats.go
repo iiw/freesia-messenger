@@ -152,7 +152,7 @@ type importedMsg struct {
 func importedAuthor(name string, own, group bool) string {
 	switch {
 	case own && name != "":
-		return name + " (you)"
+		return engine.ShowName(name) + " (you)"
 	case own:
 		return "you"
 	case name == "" && group:
@@ -160,7 +160,7 @@ func importedAuthor(name string, own, group bool) string {
 	case name == "":
 		return "the other participant"
 	}
-	return name
+	return engine.ShowName(name)
 }
 
 // importedOriginal is the original of a reply, a quote or a reaction of
@@ -168,6 +168,9 @@ func importedAuthor(name string, own, group bool) string {
 func importedOriginal(o *engine.HistoryOriginal, group bool) *engine.OriginalView {
 	v := &engine.OriginalView{Seq: o.Seq, Own: o.Own, Name: o.Author, Author: importedAuthor(o.Author, o.Own, group),
 		Original: &proto.Original{TS: o.TS}}
+	if o.Author == "" && !o.Own {
+		v.Author = "somebody" // the history does not tell a stranger from the other participant
+	}
 	if o.Text != nil {
 		v.Text = *o.Text
 	} else {
@@ -203,15 +206,15 @@ func importedMsgs(e *engine.Engine, n int, h *engine.History) []importedMsg {
 		case proto.TypeHello:
 			who := fmt.Sprint(m.Own, m.Author)
 			if named[who] {
-				vm.Event = `is now called "` + m.Name + `"`
+				vm.Event = "is now called " + engine.Quoted(m.Name)
 			} else {
-				vm.Event = `joined as "` + m.Name + `"`
+				vm.Event = "joined as " + engine.Quoted(m.Name)
 			}
 			named[who] = true
 		case proto.TypeLeave:
 			vm.Event = "left the group"
 		case proto.TypeMeta:
-			vm.Event = `renamed the group to "` + m.Title + `"`
+			vm.Event = "renamed the group to " + engine.Quoted(m.Title)
 		}
 		if m.Warning != "" {
 			vm.Warning = archiveWarnings[m.Warning]

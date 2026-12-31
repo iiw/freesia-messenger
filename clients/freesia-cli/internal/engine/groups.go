@@ -214,6 +214,19 @@ func (tc *tagCheck) names(keys []string) string {
 	return strings.Join(out, ", ")
 }
 
+// shown is names with each name as ShowName shows it.
+func (tc *tagCheck) shown(keys []string) string {
+	var out []string
+	for _, k := range keys {
+		out = append(out, tc.titles[k])
+	}
+	sort.Strings(out)
+	for i, name := range out {
+		out[i] = ShowName(name)
+	}
+	return strings.Join(out, ", ")
+}
+
 // validTag reports whether a group record carries a valid tag of the
 // auth key ak for its sender.
 func validTag(gr *proto.GroupRecord, ak [32]byte) bool {
@@ -268,8 +281,7 @@ func (tc *tagCheck) judge(f string, T []string, mayBeFirm bool, vm *ViewMsg) boo
 			}
 			tc.froms[c][f] = true
 		}
-		vm.Author = tc.names(T)
-		vm.Name = vm.Author
+		vm.Author, vm.Name = tc.shown(T), tc.names(T)
 		vm.Confirmed = true
 		return true
 	case elsewhere || bd.firm:
@@ -406,7 +418,7 @@ func (e *Engine) groupView(key string) *GroupView {
 		switch {
 		case selfOK:
 			vm.Own = true
-			vm.Author = myName + " (you)"
+			vm.Author = ShowName(myName) + " (you)"
 			vm.Name = myName
 			vm.Confirmed = true
 			changes = true
@@ -440,9 +452,9 @@ func (e *Engine) groupView(key string) *GroupView {
 				case !ok:
 					vm.Event = "(" + m.Type + " without a tag of the bound contact: ignored)"
 				case m.Type == proto.TypeHello:
-					vm.Event = "joined as " + quote(m.Name)
+					vm.Event = "joined as " + Quoted(m.Name)
 					if mem.IsMember && mem.Name != m.Name {
-						vm.Event = "is now called " + quote(m.Name) + " (was " + quote(mem.Name) + ")"
+						vm.Event = "is now called " + Quoted(m.Name) + " (was " + Quoted(mem.Name) + ")"
 					}
 					mem.Name = m.Name
 					mem.HasHello = true
@@ -454,14 +466,14 @@ func (e *Engine) groupView(key string) *GroupView {
 			case proto.TypeMeta:
 				if mem.IsMember {
 					v.Name = m.Title
-					vm.Event = "renamed the group to " + quote(m.Title)
+					vm.Event = "renamed the group to " + Quoted(m.Title)
 				}
 			}
 		}
 		if vm.Author == "" {
 			if mem.HasHello {
 				vm.Name = mem.Name
-				vm.Author = mem.Name + " (not confirmed)"
+				vm.Author = ShowName(mem.Name) + " (not confirmed)"
 			} else {
 				vm.Author = "unknown member " + f[:6] + " (not confirmed)"
 			}
@@ -479,14 +491,14 @@ func (e *Engine) groupView(key string) *GroupView {
 	origs.finish(func(from []byte) (name, author string, own bool) {
 		f := ijson.B64(from)
 		if me != nil && bytes.Equal(from, me) {
-			return myName, myName + " (you)", true
+			return myName, ShowName(myName) + " (you)", true
 		}
 		if bd := tc.bind[f]; bd != nil && len(bd.contacts) > 0 && !bd.contested {
-			name = tc.names(keysOf(bd.contacts))
-			return name, name, false
+			keys := keysOf(bd.contacts)
+			return tc.names(keys), tc.shown(keys), false
 		}
 		if mem := v.Members[f]; mem != nil && mem.HasHello {
-			return mem.Name, mem.Name, false
+			return mem.Name, ShowName(mem.Name), false
 		}
 		return "", "unknown member " + f[:6], false
 	})
@@ -521,8 +533,6 @@ func keysOf(m map[string]bool) []string {
 	sort.Strings(out)
 	return out
 }
-
-func quote(s string) string { return "\"" + s + "\"" }
 
 // skeleton is a rough stand-in for the UTS #39 skeleton: case folded,
 // without default-ignorable, bidirectional formatting and space
@@ -563,7 +573,7 @@ func lookAlikes(v *GroupView, titles map[string]string) []string {
 		if alike[skel] == nil {
 			skels = append(skels, skel)
 		}
-		alike[skel] = append(alike[skel], named{kind + " " + quote(name), ids})
+		alike[skel] = append(alike[skel], named{kind + " " + Quoted(name), ids})
 	}
 	// The contacts come first: with many members of one name, the warnings
 	// that count are those about a contact's.
@@ -602,7 +612,7 @@ func (e *Engine) MemberLines(key string) ([]string, error) {
 	}
 	v := e.GroupView(key)
 	titles := e.contactTitles()
-	lines := []string{"group " + quote(v.Name)}
+	lines := []string{"group " + Quoted(v.Name)}
 	for _, f := range v.Order {
 		m := v.Members[f]
 		status := "member"
@@ -612,7 +622,7 @@ func (e *Engine) MemberLines(key string) ([]string, error) {
 		case !m.IsMember:
 			status = "left"
 		}
-		name := quote(m.Name)
+		name := Quoted(m.Name)
 		if !m.HasHello {
 			name = f[:6]
 		}

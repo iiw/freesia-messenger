@@ -415,7 +415,8 @@ func (e *Engine) joinChat(secret []byte, server, kind string, newEntry func(key 
 	cs.Following = true
 	needHello := !e.hasHello(key, en.Me, true)
 	if kind == proto.EntryGroup {
-		needHello = !e.GroupView(key).IsMember(en.Me)
+		// a leave that waits makes the user no member once it is stored
+		needHello = !e.GroupView(key).IsMember(en.Me) || e.queuedFor(key, PurposeLeave)
 	}
 	if needHello && !e.queuedFor(key, PurposeHello) {
 		if err := e.queueMessage(key, proto.HelloJSON(randomID(), e.nowMS(), en.Me, e.Blob().Name), proto.TypeHello, PurposeHello); err != nil {

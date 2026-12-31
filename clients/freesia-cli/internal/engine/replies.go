@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -105,7 +106,7 @@ func (o *originals) finish(name func(from []byte) (name, author string, own bool
 func (e *Engine) FindMessage(key, ref string) (*ViewMsg, error) {
 	seq, err := strconv.ParseUint(strings.TrimPrefix(ref, "#"), 10, 64)
 	if err != nil {
-		return nil, Advise(fmt.Sprintf("%q is not the number of a message", ref), "Use the #number that read prints before the message.")
+		return nil, Advise(fmt.Sprintf("%q is not the number of a message", ref), "Use the number that read prints before the message, without its #.")
 	}
 	msgs, _ := e.Messages(key)
 	for _, m := range msgs {
@@ -131,7 +132,7 @@ func (e *Engine) original(key, ref string) (*ViewMsg, *proto.Original, error) {
 	}
 	o := vm.Msg.Copy()
 	if o == nil {
-		return nil, nil, fmt.Errorf("#%d cannot be answered: only texts, files, replies and quotes can", vm.Seq)
+		return nil, nil, fmt.Errorf("#%d takes no answer and no reaction: only texts, files, replies and quotes do", vm.Seq)
 	}
 	return vm, o, nil
 }
@@ -181,8 +182,9 @@ func (e *Engine) SendQuote(key, ref, fragment, text string) (*ViewMsg, error) {
 		return nil, Advise(fmt.Sprintf("#%d is a file: only a part of a text can be quoted", vm.Seq), "Answer it with send-reply.")
 	}
 	if !proto.HoldsFragment(o.Text, fragment) {
-		return nil, Advise(fmt.Sprintf("#%d does not hold the fragment %s", vm.Seq, quote(fragment)),
-			"Copy it exactly as it is written there, capital letters and spaces included.")
+		return nil, Advise(fmt.Sprintf("#%d does not hold the fragment %s", vm.Seq, Quoted(fragment)),
+			"Copy it exactly as it is written there, capital letters and spaces included. "+
+				"What read adds is not in the message: the four spaces before a further line, and a space in place of a tab.")
 	}
 	return vm, e.postAnswer(key, proto.TypeQuote, vm, func(id []byte, ts uint64, me []byte) []byte {
 		return proto.QuoteJSON(id, ts, me, text, o, fragment)
@@ -193,10 +195,13 @@ func (e *Engine) SendQuote(key, ref, fragment, text string) (*ViewMsg, error) {
 // on false takes it back. It returns the message and the emoji in its
 // full form; sent is false when the emoji is there already.
 func (e *Engine) SendReaction(key, ref, text string, on bool) (vm *ViewMsg, full string, sent bool, err error) {
+	if text == "" {
+		return nil, "", false, errors.New("the emoji is empty")
+	}
 	full, ok := emoji.Qualify(text)
 	if !ok {
 		if on {
-			return nil, "", false, Advise(quote(text)+" is not one emoji",
+			return nil, "", false, Advise(Quoted(text)+" is not one emoji",
 				"Give exactly one emoji of Unicode Emoji "+emoji.Version+" or older.")
 		}
 		full = text // maybe a newer one, put by another client of the user
@@ -206,19 +211,22 @@ func (e *Engine) SendReaction(key, ref, text string, on bool) (vm *ViewMsg, full
 		return nil, "", false, err
 	}
 	mine := e.ownReactions(key, o.Sum)
-	stands := false
-	for _, r := range mine {
-		stands = stands || r == full
+	if !on && slices.Contains(mine, text) {
+		full = text // put in another form than the full one
 	}
+	stands := slices.Contains(mine, full)
 	switch {
 	case on && stands:
 		return vm, full, false, nil
 	case !on && !stands:
 		advice := "You have no reaction on it."
 		if len(mine) > 0 {
+			for i, r := range mine {
+				mine[i] = ShowEmoji(r)
+			}
 			advice = "Your reactions on it: " + strings.Join(mine, " ")
 		}
-		return nil, "", false, Advise(fmt.Sprintf("your %s is not on #%d", full, vm.Seq), advice)
+		return nil, "", false, Advise(fmt.Sprintf("your %s is not on #%d", ShowEmoji(full), vm.Seq), advice)
 	}
 	return vm, full, true, e.postAnswer(key, proto.TypeReaction, vm, func(id []byte, ts uint64, me []byte) []byte {
 		return proto.ReactionJSON(id, ts, me, full, on, o)

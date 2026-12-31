@@ -139,3 +139,17 @@ func TestCopyIsWhole(t *testing.T) {
 		}
 	}
 }
+
+// A reaction's text has 1 to 64 bytes, not characters.
+func TestReactionLength(t *testing.T) {
+	m, err := ParseMessage(TextJSON(make([]byte, 16), 1, make([]byte, 16), "x"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for text, want := range map[string]bool{"": false, "x": true, strings.Repeat("é", 32): true, strings.Repeat("é", 32) + "x": false} {
+		r, err := ParseMessage(ReactionJSON(make([]byte, 16), 1, make([]byte, 16), text, true, m.Copy()))
+		if err != nil || r.Valid != want {
+			t.Errorf("%d bytes: valid %v, %v", len(text), r != nil && r.Valid, err)
+		}
+	}
+}

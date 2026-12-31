@@ -194,9 +194,9 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 		vm.Shown = shown
 		if valid && m.Type == proto.TypeHello {
 			if prev, ok := names[f]; ok {
-				vm.Event = "is now called " + quote(m.Name) + " (was " + quote(prev) + ")"
+				vm.Event = "is now called " + Quoted(m.Name) + " (was " + Quoted(prev) + ")"
 			} else {
-				vm.Event = "joined as " + quote(m.Name)
+				vm.Event = "joined as " + Quoted(m.Name)
 			}
 			names[f] = m.Name
 		}
@@ -211,10 +211,10 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 		f := ijson.B64(vm.Msg.From)
 		switch {
 		case vm.Own:
-			vm.Author = myName + " (you)"
+			vm.Author = ShowName(myName) + " (you)"
 			vm.Name = myName
 		case names[f] != "":
-			vm.Author = names[f]
+			vm.Author = ShowName(names[f])
 			vm.Name = names[f]
 		default:
 			vm.Author = "the other participant"
@@ -228,9 +228,9 @@ func (e *Engine) directView(key string) ([]*ViewMsg, []string) {
 		f := ijson.B64(from)
 		switch {
 		case me != nil && bytes.Equal(from, me):
-			return myName, myName + " (you)", true
+			return myName, ShowName(myName) + " (you)", true
 		case names[f] != "":
-			return names[f], names[f], false
+			return names[f], ShowName(names[f]), false
 		case slices.Contains(others, f):
 			return "", "the other participant", false
 		}

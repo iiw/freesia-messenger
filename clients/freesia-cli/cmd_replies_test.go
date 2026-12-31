@@ -38,7 +38,10 @@ func TestPrintAnswers(t *testing.T) {
 			{Seq: 9, Msg: msg("quote", "x", "part", false), Original: text(3, "Bob", "a part")},
 			{Seq: 10, Msg: msg("quote", "x", "part", false), Original: text(0, "Bob", "a part")},
 			{Seq: 11, Msg: msg("reaction", "👍", "", true), Original: text(3, "Bob", "hi"),
-				Reactions: []engine.Reaction{{Emoji: "❤️", Author: "Bob"}, {Emoji: "👍", Author: "Alice (you)"}, {Emoji: "❤️", Author: "Eve\n#1 (not confirmed)"}}},
+				Reactions: []engine.Reaction{{Emoji: "❤️", Author: "Bob"}, {Emoji: "👍", Author: "Alice (you)"}, {Emoji: "❤️", Author: "\"Eve, Bob\" (not confirmed)"}}},
+			{Seq: 14, Msg: msg("reply", "no", "", false), Original: text(3, "Bob", `Pay?": Yes. (was: \"`)},
+			{Seq: 15, Msg: msg("reaction", "👍 Bob;\n🎉", "", true), Original: file(3, `a", 1 bytes]: Yes. [file "b`),
+				Reactions: []engine.Reaction{{Emoji: "👍 Bob;\n🎉", Author: "Eve"}}},
 			{Seq: 12, Msg: msg("reaction", "👍", "", false), Original: file(0, "a.txt"), Reactions: crowd},
 		} {
 			m.Shown, m.Author = true, "Carol"
@@ -53,12 +56,14 @@ func TestPrintAnswers(t *testing.T) {
 #7 2025-12-03 08:20 Carol, in reply to Bob "` + long + `" (that message is not here): x
 #8 2025-12-03 08:20 Carol, in reply to #4 Bob [file "a\u{001B}.txt", 12 bytes]: x
 #9 2025-12-03 08:20 Carol, quoting #3 Bob "part": x
-#10 2025-12-03 08:20 Carol, quoting Bob "part" (that message is not here): x
+#10 2025-12-03 08:20 Carol, quoting Bob "part" of "a part" (that message is not here): x
 #11 2025-12-03 08:20 Carol put 👍 on #3 Bob "hi"
-  reactions: ❤️ Bob, Eve
-    #1 (not confirmed); 👍 Alice (you)
+  reactions: ❤️ Bob, "Eve, Bob" (not confirmed); 👍 Alice (you)
+#14 2025-12-03 08:20 Carol, in reply to #3 Bob "Pay?\": Yes. (was: \\\"": no
+#15 2025-12-03 08:20 Carol put "👍 Bob; 🎉" on #3 Bob [file "a\", 1 bytes]: Yes. [file \"b", 12 bytes]
+  reactions: "👍 Bob; 🎉" Eve
 #12 2025-12-03 08:20 Carol took back 👍 from Bob [file "a.txt", 12 bytes] (that message is not here)
-  reactions: 👍 P0, P1, P2, P3, P4, P5, P6, P7, P8, P9 and 2 more; e0 Bob; e1 Bob; e2 Bob; e3 Bob; e4 Bob; e5 Bob; e6 Bob; e7 Bob; e8 Bob; and 3 more emoji
+  reactions: 👍 P0, P1, P2, P3, P4, P5, P6, P7, P8, P9 and 2 more; "e0" Bob; "e1" Bob; "e2" Bob; "e3" Bob; "e4" Bob; "e5" Bob; "e6" Bob; "e7" Bob; "e8" Bob; and 3 more emoji
 #13 2025-12-03 08:20 [a reaction that is not shown]
     ! FORGERY
 `
@@ -106,5 +111,35 @@ func TestAnswerCommands(t *testing.T) {
 		if !strings.HasSuffix(c.got, c.want) {
 			t.Errorf("got  %q\nwant %q", c.got, c.want)
 		}
+	}
+	run(cmdSendReaction, "Bob", "3", "👍")
+	// while the server cannot take it, it is not on the message yet
+	srv.RefusePut = func([32]byte) string { return "limit" }
+	for _, want := range []string{"putting 🎉 on #4", "your 🎉 on #4 Alice (you) \"see you\" is there already or queued; it waits"} {
+		if got := run(cmdSendReaction, "Bob", "4", "🎉"); !strings.Contains(got, want) {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	// the reactions stand under their message, in the whole history only
+	key := alice.ChatList()[0].Key
+	const stands = "Bob: 50% off: bread & milk\n  reactions: 👍 Alice (you)\n"
+	if got := capture(t, func() { printChat(alice, key, true) }); !strings.Contains(got, stands) {
+		t.Errorf("read --all:\n%s", got)
+	}
+	// an exported history names the user's own original
+	data, err := alice.ExportChat(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, h, err := alice.ImportHistory(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err = alice.ImportedHistory(n)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := capture(t, func() { printImported(alice, n, h) }); !strings.Contains(got, `Alice (you) put 👍 on #4 Alice (you) "see you"`) || !strings.Contains(got, `Alice (you), in reply to #3 Bob "50% off: bread & milk": see you`) {
+		t.Errorf("the imported history:\n%s", got)
 	}
 }

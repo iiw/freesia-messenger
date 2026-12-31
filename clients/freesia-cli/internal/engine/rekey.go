@@ -789,7 +789,7 @@ func (e *Engine) LeakChecklist() []string {
 		}
 		key := ChatKey(en.Secret)
 		if why := e.st.Damaged[key]; why != "" {
-			lines = append(lines, fmt.Sprintf("chat %s: its file chats/%s.json could not be read (%s); repair it or restore it from a backup, then run this again", quote(en.Title), key, why))
+			lines = append(lines, fmt.Sprintf("chat %s: its file chats/%s.json could not be read (%s); repair it or restore it from a backup, then run this again", Quoted(en.Title), key, why))
 			continue
 		}
 		cs := e.st.Chats[key]
@@ -800,16 +800,16 @@ func (e *Engine) LeakChecklist() []string {
 			if en.Left || repl[string(r[:])] {
 				continue
 			}
-			line := fmt.Sprintf("direct chat %d %s: replace it (contact replace %d) or hide it (hide %d)", n, quote(en.Title), n, n)
+			line := fmt.Sprintf("direct chat %d %s: replace it (contact replace %d) or hide it (hide %d)", n, Quoted(en.Title), n, n)
 			if cs != nil && cs.Deleted != "" {
-				line = fmt.Sprintf("direct chat %d %s (deleted): hide it (hide %d), or replace it (contact replace %d)", n, quote(en.Title), n, n)
+				line = fmt.Sprintf("direct chat %d %s (deleted): hide it (hide %d), or replace it (contact replace %d)", n, Quoted(en.Title), n, n)
 			}
 			lines = append(lines, line)
 		case proto.EntryGroup:
 			if en.Left || cs != nil && cs.Deleted != "" || e.ContinuedBy(key) != "" {
 				continue
 			}
-			lines = append(lines, fmt.Sprintf("group %d %s: recreate it (group recreate %d)", n, quote(e.Title(key)), n))
+			lines = append(lines, fmt.Sprintf("group %d %s: recreate it (group recreate %d)", n, Quoted(e.Title(key)), n))
 		}
 	}
 	return lines

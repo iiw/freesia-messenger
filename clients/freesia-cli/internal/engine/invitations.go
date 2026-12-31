@@ -232,7 +232,7 @@ func (e *Engine) continueGroups() bool {
 		// only a group: the sender of an invitation names the chat, and a
 		// closed one is read only
 		if cs := e.st.Chats[c.Old]; cs != nil && c.Old != c.New && e.isGroup(c.Old) && (c.Mine || cs.Closed == "") {
-			cs.Closed = "continued by the group " + quote(c.Title)
+			cs.Closed = "continued by the group " + Quoted(c.Title)
 			if c.Mine {
 				cs.Closed += " (recreated by you)"
 			}
@@ -262,7 +262,7 @@ func (e *Engine) inviteAll(c *Continuation, ne *proto.ChatEntry) *RecreateResult
 	inv := &proto.InviteMsg{Secret: ne.Secret, Server: ne.Server, Title: e.GroupView(c.New).Name, Replaces: old, Exclude: c.Exclude}
 	for _, k := range c.Invite {
 		if err := e.writable(k); err != nil {
-			res.Skipped = append(res.Skipped, quote(e.chatTitle(k))+": "+err.Error())
+			res.Skipped = append(res.Skipped, Quoted(e.chatTitle(k))+": "+err.Error())
 			continue
 		}
 		ce := e.entry(k)
@@ -271,7 +271,7 @@ func (e *Engine) inviteAll(c *Continuation, ne *proto.ChatEntry) *RecreateResult
 		}
 		id := e.newID()
 		if err := e.queueMessageAs(id, k, proto.InviteJSON(randomID(), e.nowMS(), ce.Me, inv), proto.TypeInvite, PurposeMsg); err != nil {
-			res.Skipped = append(res.Skipped, quote(e.chatTitle(k))+": "+err.Error())
+			res.Skipped = append(res.Skipped, Quoted(e.chatTitle(k))+": "+err.Error())
 			continue
 		}
 		res.Invited = append(res.Invited, Invited{Title: e.chatTitle(k), id: id})
@@ -302,7 +302,7 @@ type Invited struct {
 func (e *Engine) settle(list []Invited) (sent []Invited, failed []string) {
 	for _, i := range list {
 		if why, ok := e.lost[i.id]; ok {
-			failed = append(failed, quote(i.Title)+": "+why)
+			failed = append(failed, Quoted(i.Title)+": "+why)
 			continue
 		}
 		i.Waiting = e.stillQueued(i.id)
@@ -356,7 +356,7 @@ func (e *Engine) memberLabel(v *GroupView, f string) string {
 	}
 	name := "unknown member"
 	if m.HasHello {
-		name = quote(m.Name)
+		name = Quoted(m.Name)
 	}
 	titles := e.contactTitles()
 	var ts []string
@@ -509,9 +509,9 @@ func (e *Engine) findInvitation(id, from string) (*Invitation, error) {
 			}
 		}
 		found = &inv
-		what := fmt.Sprintf("%s from %s at %s", quote(inv.Title), quote(inv.From), inv.Server)
+		what := fmt.Sprintf("%s from %s at %s", Quoted(inv.Title), Quoted(inv.From), inv.Server)
 		if old, belongs, _ := e.InvitationContext(&inv); belongs {
-			what += ", which closes your group " + quote(old)
+			what += ", which closes your group " + Quoted(old)
 		}
 		which = addUnique(which, what)
 	}

@@ -2,7 +2,7 @@
 
 ## Situation
 
-Before changing how a client searches messages (`Chats.search` in `clients/freesia-pwa/js/chats.js`, `Engine.Search` in `clients/freesia-cli/internal/engine/history.go`), or when someone proposes a search index (trigrams, full-text) for a client.
+Before changing how a client searches messages (`Chats.search` in `clients/freesia-pwa/js/chats.js`, `Engine.Search` in `clients/freesia-cli/internal/engine/search.go`), or when someone proposes a search index (trigrams, full-text) for a client.
 
 ## Essence
 

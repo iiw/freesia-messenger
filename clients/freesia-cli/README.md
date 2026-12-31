@@ -156,20 +156,22 @@ and its author, with the beginning of its text:
 The line `reactions:` is printed by `read --all`: the emoji that stand
 after everything read, at most ten, with at most ten names each. It
 begins with two spaces, the further lines of a text with four, so a text
-cannot imitate it. An imported or attached history has no such line, only
-the lines of who put and took back what. In every line, texts and names
-of others cannot pass for its other parts: a name with a comma, a bracket
-or another sign that means something there is printed in quotation marks,
-as `"Alice (you)"` for a member who calls themselves so, and so is a
-reaction whose text is no emoji this client knows.
+cannot imitate it; a warning about a message begins with two spaces and
+`!` for the same reason. An imported or attached history has no such
+line, only the lines of who put and took back what. Names and titles are
+chosen by others, and must not pass for other parts of a line: one with
+a comma, a colon, a bracket or another sign that means something there
+is printed in quotation marks, as `"Alice (you)"` for a member who calls
+themselves so, and so is a reaction whose text is no emoji this client
+knows.
 
 An answer carries a copy of the message it refers to. When that message
 is not on this device, the copy is printed as far as a text is (32768
 characters), beside the fragment of a quote, followed by `(that message
 is not here)`: it is what the author of the answer says was written, and
-nothing confirms it. In a group, a reaction
-that comes with a warning (a forgery, or a sender several contacts wrote
-as) changes nothing, and only the warning is printed.
+nothing confirms it. In a group, a reaction that comes with a warning (a
+forgery, or a sender several contacts wrote as) changes nothing, and
+only the warning is printed.
 
 An answer cannot be sent to a message so long that its copy leaves no
 room in a record (1 MiB). The emoji known are those of Unicode Emoji

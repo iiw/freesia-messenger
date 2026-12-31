@@ -765,21 +765,24 @@ func Quoted(s string) string {
 	return `"` + strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", `\`, `\\`, `"`, `\"`).Replace(s) + `"`
 }
 
-// ShowName returns a name as an author is shown: as it is, or Quoted if
-// it holds a character that means something in the lines it stands in,
-// such as "Bob, Carol" or "Alice (you)".
+// ShowName returns a name or a title as lines of output show it: as it
+// is, or Quoted if it is blank or holds a character that means something
+// there, or looks like one, as in "Bob, Carol" or "Alice (you)".
 func ShowName(name string) string {
-	if strings.ContainsAny(name, "\"\\,;:()[]#\r\n") {
+	special := func(r rune) bool {
+		return strings.ContainsRune("\"\\,;:#，；：＃\r\n", r) || unicode.In(r, unicode.Ps, unicode.Pe)
+	}
+	if strings.TrimSpace(name) == "" || strings.ContainsFunc(name, special) {
 		return Quoted(name)
 	}
 	return name
 }
 
 // ShowEmoji returns the text of a reaction as it is if it is an emoji
-// this client knows, and Quoted otherwise: any text of 64 bytes may stand
-// there.
+// this client knows, with all of its U+FE0F or none, and Quoted
+// otherwise: any text of 64 bytes may stand there.
 func ShowEmoji(s string) string {
-	if _, ok := emoji.Qualify(s); ok {
+	if full, ok := emoji.Qualify(s); ok && (s == full || !strings.ContainsRune(s, '\uFE0F')) {
 		return s
 	}
 	return Quoted(s)

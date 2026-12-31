@@ -1021,9 +1021,13 @@ func (e *Engine) DeleteImported(n int) (string, error) {
 		return "", Advise(fmt.Sprintf("chats/%s.json could not be read (%s) and may name this history", k, why),
 			"Repair that file or restore it from a backup first.")
 	}
-	// a history that another one replaced goes first: it holds the same
-	// messages
+	// a history that another one replaced goes first; the new one holds
+	// its messages too, so that goes with it
 	for _, k := range e.chatKeys() {
+		if cs := e.st.Chats[k]; cs.Renewed == n {
+			n = cs.Archived
+			path = e.importPath(n)
+		}
 		if err := e.finishRenewal(k); err != nil {
 			return "", err
 		}
@@ -1084,6 +1088,11 @@ func (cs *ChatState) eraseMessages() {
 
 // --- Deleted chats ---
 
+// errNoEntry is returned for the history of a deleted chat that the
+// account does not list, as after a join that was cut off: without its
+// entry nobody can tell who wrote what, or read a group's messages at all.
+var errNoEntry = errors.New("the account does not list the chat")
+
 // keepDeleted keeps the history of a chat deleted on the server as an
 // imported history (plan 3.8): what export --files writes, marked
 // deleted, as imports/<n>.json with the files of the local copy moved
@@ -1098,6 +1107,9 @@ func (e *Engine) keepDeleted(key string) (int, error) {
 			return 0, nil
 		}
 		return cs.Archived, nil
+	}
+	if e.entry(key) == nil {
+		return 0, errNoEntry
 	}
 	n, keep, err := e.importChat(key, true)
 	if err != nil {
@@ -1204,6 +1216,8 @@ func (e *Engine) AttachChatHistory(key, old string) (int, error) {
 func (e *Engine) keepDeletedNote(key string) string {
 	n, err := e.keepDeleted(key)
 	switch {
+	case errors.Is(err, errNoEntry):
+		return "what this device had read of it stays in the home, but cannot be shown, since the chat is not in your account"
 	case err != nil:
 		return fmt.Sprintf("its history stays on this device, read only; keeping it as an imported history failed (%v) and is tried again on the next sync", err)
 	case n > 0:
@@ -1221,7 +1235,7 @@ func (e *Engine) keepDeletedNote(key string) string {
 func (e *Engine) renewArchive(key string) error {
 	cs := e.st.Chats[key]
 	if e.entry(key) == nil {
-		return nil // who wrote what is not known without it: later, if ever
+		return nil // errNoEntry: later, if ever
 	}
 	old := cs.Archived
 	missing := slices.ContainsFunc(cs.Records, func(r StoredRecord) bool {
@@ -1236,9 +1250,12 @@ func (e *Engine) renewArchive(key string) error {
 	if !missing {
 		return done()
 	}
+	if _, err := os.Lstat(e.importPath(old)); errors.Is(err, os.ErrNotExist) {
+		return done() // its number may be given to another history
+	}
 	h, err := e.ImportedHistory(old)
 	if err != nil {
-		return nil // damaged or gone, as imported says: it stays as it is
+		return nil // damaged, as imported says: it stays as it is
 	}
 	now, _, err := e.chatHistory(key, false)
 	if err != nil {
@@ -1300,8 +1317,6 @@ func (e *Engine) renewArchive(key string) error {
 		return fmt.Errorf("the state could not be saved: %w", err)
 	}
 	delete(e.kept, key)
-	e.warnf("chat %q was deleted on the server and its history kept by an older freesia-cli, without the replies and reactions: they are added, and it is now imported history %d, in place of %d",
-		e.chatTitle(key), n, old)
 	return nil
 }
 
@@ -1330,13 +1345,14 @@ func (e *Engine) finishRenewal(key string) error {
 	}
 	cs.Renewed = 0
 	e.st.MarkChat(key)
+	e.warnf("chat %q was deleted on the server and its history kept by an older freesia-cli, without the replies and reactions: they are added, and it is now imported history %d, in place of %d",
+		e.chatTitle(key), cs.Archived, old)
 	return nil
 }
 
 // keepAllDeleted keeps the history of every chat deleted before this
 // was done on deletion, or whose keeping failed. A chat that the account
-// does not list waits: without its entry nobody can tell who wrote what,
-// or read a group's messages at all.
+// does not list waits (errNoEntry).
 func (e *Engine) keepAllDeleted() {
 	for _, k := range e.chatKeys() {
 		if cs := e.st.Chats[k]; cs.Archived > 0 && cs.ArchivedBy < wire.Version {

@@ -536,26 +536,30 @@ func (e *Engine) leaveAfterHellos(key string) {
 	if cs == nil || cs.Deleted != "" {
 		return
 	}
-	waiting := map[string][]byte{} // the senders whose last record in the queue is a hello
+	for from, purpose := range e.lastWaiting(key) {
+		if purpose != PurposeHello {
+			continue
+		}
+		if err := e.queueMessage(key, proto.LeaveJSON(randomID(), e.nowMS(), []byte(from)), proto.TypeLeave, PurposeLeave); err != nil {
+			e.warnErr(err)
+		}
+	}
+}
+
+// lastWaiting tells, for each sender with a hello or a leave in the send
+// queue for a group, which of the two waits last.
+func (e *Engine) lastWaiting(key string) map[string]string {
+	cs := e.st.Chats[key]
+	last := map[string]string{}
 	for _, it := range e.acct().Outbox {
 		if it.Chat != key || it.Files || it.Purpose != PurposeHello && it.Purpose != PurposeLeave {
 			continue
 		}
-		from := senderOf(cs, it.Record)
-		if from == nil {
-			continue
-		}
-		if it.Purpose == PurposeHello {
-			waiting[string(from)] = from
-		} else {
-			delete(waiting, string(from))
+		if from := senderOf(cs, it.Record); from != nil {
+			last[string(from)] = it.Purpose
 		}
 	}
-	for _, from := range waiting {
-		if err := e.queueMessage(key, proto.LeaveJSON(randomID(), e.nowMS(), from), proto.TypeLeave, PurposeLeave); err != nil {
-			e.warnErr(err)
-		}
-	}
+	return last
 }
 
 // senderOf returns the sender in a record of a group, or nil.

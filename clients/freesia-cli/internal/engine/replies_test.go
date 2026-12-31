@@ -670,14 +670,16 @@ func TestOldArchiveInterrupted(t *testing.T) {
 			checkRenewed(t, alice, ka, kac, old, contents)
 		})
 	}
-	// deleting the new history before the old one went deletes both
-	srv, home, ka, kac, old, _ := oldArchive(t)
-	alice := open(t, srv, home)
-	must(t, alice.renewArchive(ka))
-	_, err := alice.DeleteImported(alice.st.Chats[ka].Archived)
-	must(t, err)
-	if len(alice.Imported()) != 0 || alice.st.Chats[ka].Archived != -1 || alice.st.Chats[kac].Archive != 0 {
-		t.Errorf("left: %+v, %d (was %d), %d", alice.Imported(), alice.st.Chats[ka].Archived, old, alice.st.Chats[kac].Archive)
+	// deleting either before the old one went deletes both
+	for _, i := range []int{0, 1} {
+		srv, home, ka, kac, old, _ := oldArchive(t)
+		alice := open(t, srv, home)
+		must(t, alice.renewArchive(ka))
+		_, err := alice.DeleteImported([]int{old, alice.st.Chats[ka].Archived}[i])
+		must(t, err)
+		if len(alice.Imported()) != 0 || alice.st.Chats[ka].Archived != -1 || alice.st.Chats[kac].Archive != 0 {
+			t.Errorf("left: %+v, %d (was %d), %d", alice.Imported(), alice.st.Chats[ka].Archived, old, alice.st.Chats[kac].Archive)
+		}
 	}
 }
 
@@ -711,10 +713,44 @@ func TestOldArchiveNotTouched(t *testing.T) {
 	}
 }
 
+// A kept history that was removed by hand is not looked for again: its
+// number may be given to another one.
+func TestOldArchiveGone(t *testing.T) {
+	srv, home, ka, _, old, _ := oldArchive(t)
+	must(t, os.Remove(filepath.Join(home, "imports", fmt.Sprint(old)+".json")))
+	must(t, os.RemoveAll(filepath.Join(home, "imports", fmt.Sprint(old)+".files")))
+	alice := open(t, srv, home)
+	alice.keepAllDeleted()
+	n, _, err := alice.ImportHistory([]byte(`{"format":"freesia-history","version":1,"title":"Work","messages":[]}`))
+	must(t, err)
+	alice.keepAllDeleted()
+	if list := alice.Imported(); n != old || len(list) != 1 || list[0].N != n || list[0].Messages != 0 || alice.st.Chats[ka].Renewed != 0 {
+		t.Errorf("imported histories: %+v", list)
+	}
+}
+
 // Joining a group again while the leave still waits writes a hello after
 // it: without one the user would be no member, and a new name of the group
 // would change nothing.
 func TestJoinWhileLeaveWaits(t *testing.T) {
+	for name, before := range map[string]func(e *client, g string, key []byte){
+		"leave": func(e *client, g string, key []byte) { must(t, e.LeaveGroup(g)) },
+		"hello, leave": func(e *client, g string, key []byte) {
+			must(t, e.SetName("Caroline"))
+			must(t, e.LeaveGroup(g))
+		},
+		"leave, hello, leave": func(e *client, g string, key []byte) {
+			must(t, e.LeaveGroup(g))
+			_, err := e.JoinGroupKey(key)
+			must(t, err)
+			must(t, e.LeaveGroup(g))
+		},
+	} {
+		t.Run(name, func(t *testing.T) { joinWhileLeaveWaits(t, before) })
+	}
+}
+
+func joinWhileLeaveWaits(t *testing.T, before func(e *client, g string, key []byte)) {
 	tr := makeTrio(t)
 	g := tr.group
 	box := fcrypto.BoxKeys(tr.alice.st.Chats[g].Secret).ID
@@ -725,10 +761,17 @@ func TestJoinWhileLeaveWaits(t *testing.T) {
 		}
 		return ""
 	}
-	must(t, tr.carol.LeaveGroup(g))
 	en := tr.carol.entry(g)
-	_, err := tr.carol.JoinGroupKey((&proto.Key{Kind: proto.KindGroup, Server: en.Server, Secret: en.Secret}).Encode())
+	key := (&proto.Key{Kind: proto.KindGroup, Server: en.Server, Secret: en.Secret}).Encode()
+	before(tr.carol, g, key)
+	_, err := tr.carol.JoinGroupKey(key)
 	must(t, err)
+	waiting := len(tr.carol.acct().Outbox)
+	_, err = tr.carol.JoinGroupKey(key)
+	must(t, err)
+	if n := len(tr.carol.acct().Outbox); n != waiting {
+		t.Errorf("joining twice queues %d records more", n-waiting)
+	}
 	must(t, tr.carol.RenameGroup(g, "Renamed"))
 	refuse = false
 	tr.carol.retryHeld(func(*OutItem) bool { return true })
@@ -740,7 +783,7 @@ func TestJoinWhileLeaveWaits(t *testing.T) {
 	// and leaving again after that is final
 	refuse = true
 	must(t, tr.carol.LeaveGroup(g))
-	_, err = tr.carol.JoinGroupKey((&proto.Key{Kind: proto.KindGroup, Server: en.Server, Secret: en.Secret}).Encode())
+	_, err = tr.carol.JoinGroupKey(key)
 	must(t, err)
 	must(t, tr.carol.LeaveGroup(g))
 	refuse = false
@@ -778,6 +821,13 @@ func TestListenAfterCutJoin(t *testing.T) {
 		}
 		return nil
 	}, func(string, string) {}))
+	// a deletion found now does not end in "no messages"
+	bob.warnings = nil
+	bob.chatGone(g, "the chat was deleted on the server")
+	if cs := bob.st.Chats[g]; cs.Archived != 0 || bob.warned("no messages to keep") || !bob.warned("cannot be shown") {
+		t.Errorf("a deleted chat without an entry: %d, %q", cs.Archived, bob.warnings)
+	}
+	bob.st.Chats[g].Deleted = ""
 	_, err = bob.AcceptInvitation(bob.Invitations()[0].ID, "")
 	must(t, err)
 	if n := bob.unread(g); n != 150 {
@@ -802,6 +852,28 @@ func TestNamesThatImitate(t *testing.T) {
 		inject(tr.srv, secret, proto.ReactionJSON(randomID(), 2, from, "👍", true, m.Copy()), true)
 	}
 	must(t, tr.alice.Sync())
+	// a warning names one contact, whatever they call themselves
+	must(t, tr.alice.RenameContact(tr.ab, "Bob, Carol"))
+	inject(tr.srv, secret, proto.TextJSON(randomID(), 3, tr.carol.entry(g).Me, "x"), true, tr.alice.st.Chats[tr.ab].Secret)
+	must(t, tr.alice.Sync())
+	if m := lastMsg(tr.alice, g); m.Warning != `FORGERY: "Bob, Carol" wrote this in the name of another member` {
+		t.Errorf("the warning: %s", m.Warning)
+	}
+	lines, err := tr.alice.MemberLines(g)
+	must(t, err)
+	if !strings.Contains(strings.Join(lines, "\n"), `"Bob": member, your contact "Bob, Carol" (`) {
+		t.Errorf("the members: %q", lines)
+	}
+	for name, want := range map[string]string{"Dr. O'Neil": "Dr. O'Neil", "": `""`, "Al （you）": `"Al （you）"`, "a\"b\\": `"a\"b\\"`} {
+		if got := ShowName(name); got != want {
+			t.Errorf("ShowName(%q) = %s", name, got)
+		}
+	}
+	for text, want := range map[string]string{"\u2764": "\u2764", "\u2764\uFE0F": "\u2764\uFE0F", "👍\uFE0F": "\"👍\uFE0F\"", "ok": `"ok"`} {
+		if got := ShowEmoji(text); got != want {
+			t.Errorf("ShowEmoji(%q) = %s", text, got)
+		}
+	}
 	for i, want := range []string{`"Alice (you)"`, `"Bob, Carol"`, "Mallory"} {
 		_, err := tr.alice.SendReply(g, refs[i], "x")
 		must(t, err)
@@ -819,17 +891,28 @@ func TestTakeBackUnqualified(t *testing.T) {
 	srv, alice, _, ka, _ := pair(t)
 	must(t, alice.SendText(ka, "Hello"))
 	m := lastMsg(alice, ka)
-	for _, text := range []string{"\u2764", "🎉 x"} {
+	for _, c := range []struct{ text, typed string }{{"\u2764", "\u2764"}, {"\u2764", "\u2764\uFE0F"}, {"👍\uFE0F\uFE0F", "👍"}, {"🎉 x", "🎉 x"}} {
+		text := c.text
 		inject(srv, alice.st.Chats[ka].Secret, proto.ReactionJSON(randomID(), 1, m.Msg.From, text, true, m.Msg.Copy()), false)
 		must(t, alice.Sync())
-		_, _, _, err := alice.SendReaction(ka, fmt.Sprint(m.Seq), "👍", false)
+		_, _, _, err := alice.SendReaction(ka, fmt.Sprint(m.Seq), "🎉", false)
 		if want := "Your reactions on it: " + ShowEmoji(text); Advice(err) != want {
 			t.Errorf("%q, want %q", Advice(err), want)
 		}
-		_, _, sent, err := alice.SendReaction(ka, fmt.Sprint(m.Seq), text, false)
+		_, _, sent, err := alice.SendReaction(ka, fmt.Sprint(m.Seq), c.typed, false)
 		must(t, err)
 		if got := standing(t, alice, ka, fmt.Sprint(m.Seq)); !sent || len(got) != 0 {
 			t.Errorf("left: %q", got)
 		}
+	}
+	// of two forms, the one typed
+	for _, text := range []string{"\u2764", "\u2764\uFE0F"} {
+		inject(srv, alice.st.Chats[ka].Secret, proto.ReactionJSON(randomID(), 1, m.Msg.From, text, true, m.Msg.Copy()), false)
+	}
+	must(t, alice.Sync())
+	_, _, _, err := alice.SendReaction(ka, fmt.Sprint(m.Seq), "\u2764\uFE0F", false)
+	must(t, err)
+	if got := standing(t, alice, ka, fmt.Sprint(m.Seq)); !slices.Equal(got, []string{"\u2764 Alice (you)"}) {
+		t.Errorf("left: %q", got)
 	}
 }

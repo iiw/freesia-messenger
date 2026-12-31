@@ -211,8 +211,13 @@ func (e *Engine) SendReaction(key, ref, text string, on bool) (vm *ViewMsg, full
 		return nil, "", false, err
 	}
 	mine := e.ownReactions(key, o.Sum)
-	if !on && slices.Contains(mine, text) {
-		full = text // put in another form than the full one
+	if !on {
+		// another client may have put it in another form than the full one
+		if slices.Contains(mine, text) {
+			full = text
+		} else if i := slices.IndexFunc(mine, func(r string) bool { f, _ := emoji.Qualify(r); return f == full }); i >= 0 {
+			full = mine[i]
+		}
 	}
 	stands := slices.Contains(mine, full)
 	switch {
@@ -225,6 +230,9 @@ func (e *Engine) SendReaction(key, ref, text string, on bool) (vm *ViewMsg, full
 				mine[i] = ShowEmoji(r)
 			}
 			advice = "Your reactions on it: " + strings.Join(mine, " ")
+		}
+		if e.Queued(key) {
+			advice += " What waits in the send queue counts."
 		}
 		return nil, "", false, Advise(fmt.Sprintf("your %s is not on #%d", ShowEmoji(full), vm.Seq), advice)
 	}

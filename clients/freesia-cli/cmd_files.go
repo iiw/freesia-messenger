@@ -30,10 +30,10 @@ func cmdFile(e *engine.Engine, a []string) error {
 			return err
 		}
 		if e.Queued(key) {
-			done(true, "the file %s for %s is uploaded and its message is queued", filepath.Base(pos[1]), e.Title(key))
+			done(true, "the file %s for %s is uploaded and its message is queued", filepath.Base(pos[1]), chatName(e, key))
 			return nil
 		}
-		done(false, "sent the file %s to %s", filepath.Base(pos[1]), e.Title(key))
+		done(false, "sent the file %s to %s", filepath.Base(pos[1]), chatName(e, key))
 		return nil
 	case "get":
 		pos, err := args(flags("file get CHAT MSG OUT"), a, 3, 3)
@@ -93,7 +93,7 @@ func cmdFile(e *engine.Engine, a []string) error {
 		if err := e.FreeFiles(key); err != nil {
 			return err
 		}
-		done(false, "deleted every file of %s from the server", e.Title(key))
+		done(false, "deleted every file of %s from the server", chatName(e, key))
 		return nil
 	case "local":
 		fs := flags("file local [CHAT] [--delete]")
@@ -117,7 +117,7 @@ func cmdFile(e *engine.Engine, a []string) error {
 			var total int64
 			for _, c := range list {
 				total += c.Bytes
-				fmt.Fprintf(stdout, "%-24s  %s  %s\n", engine.SafeText(e.Title(c.Chat)), files(c.Files), sizeText(c.Bytes))
+				fmt.Fprintf(stdout, "%-24s  %s  %s\n", chatName(e, c.Chat), files(c.Files), sizeText(c.Bytes))
 			}
 			if len(list) > 1 {
 				fmt.Fprintf(stdout, "%-24s  %s\n", "total", sizeText(total))
@@ -134,7 +134,7 @@ func cmdFile(e *engine.Engine, a []string) error {
 				if key != "" {
 					return err
 				}
-				fmt.Fprintf(os.Stderr, "freesia-cli: kept the files of %s: %s\n", engine.SafeText(e.Title(c.Chat)), engine.SafeText(engine.Explain(err)))
+				fmt.Fprintf(os.Stderr, "freesia-cli: kept the files of %s: %s\n", chatName(e, c.Chat), engine.SafeText(engine.Explain(err)))
 				continue
 			}
 		}
@@ -172,7 +172,7 @@ func sizeText(n int64) string {
 func getAll(e *engine.Engine, key string) error {
 	todo := e.FilesToDownload(key)
 	if len(todo) == 0 {
-		done(false, "every file of %s is in the local copy already", e.Title(key))
+		done(false, "every file of %s is in the local copy already", chatName(e, key))
 		return nil
 	}
 	failed := 0
@@ -190,7 +190,7 @@ func getAll(e *engine.Engine, key string) error {
 		}
 		fmt.Fprintf(stdout, "%s: downloaded, hash verified%s\n", what, note)
 	}
-	done(false, "downloaded %d of %d files of %s into the local copy (file get %s MSG OUT saves one)", len(todo)-failed, len(todo), e.Title(key), key[:6])
+	done(false, "downloaded %d of %d files of %s into the local copy (file get %s MSG OUT saves one)", len(todo)-failed, len(todo), chatName(e, key), key[:6])
 	if failed > 0 {
 		return engine.Advise(fmt.Sprintf("%d of %d files could not be downloaded", failed, len(todo)),
 			"See the warnings. file get-all tries them again; a file no longer on the server cannot be downloaded.")

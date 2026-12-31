@@ -70,7 +70,7 @@ func cmdChats(e *engine.Engine, a []string) error {
 		if len(flags) > 0 {
 			notes = "  (" + strings.Join(flags, ", ") + ")"
 		}
-		fmt.Fprintf(stdout, "%3d  %s  %-6s  %s%s%s\n", c.Index, c.Short, c.Kind, engine.SafeText(c.Title), unread, notes)
+		fmt.Fprintf(stdout, "%3d  %s  %-6s  %s%s%s\n", c.Index, c.Short, c.Kind, nameText(c.Title), unread, notes)
 	}
 	return nil
 }
@@ -113,7 +113,12 @@ func printMsgFile(key string, m *engine.ViewMsg, prefix, file string) {
 			if key != "" {
 				hint = fmt.Sprintf("(file get %s %d OUT)", key[:6], m.Seq)
 			}
-			fmt.Fprintf(stdout, "%s: [file %q, %d bytes, %s] %s\n", head, engine.SafeText(f.Name), f.Size, engine.SafeText(f.Mime), hint)
+			mime := f.Mime // often with a semicolon, but never with these
+			if strings.ContainsAny(mime, "[]()\"\\\r\n") {
+				mime = engine.Quoted(mime)
+			}
+			mime = engine.SafeText(mime)
+			fmt.Fprintf(stdout, "%s: [file %q, %d bytes, %s] %s\n", head, engine.SafeText(f.Name), f.Size, mime, hint)
 		case m.Msg.Type == proto.TypeInvite:
 			inv := m.Msg.Invite
 			hint := ""
@@ -128,7 +133,8 @@ func printMsgFile(key string, m *engine.ViewMsg, prefix, file string) {
 		}
 	}
 	if m.Warning != "" {
-		fmt.Fprintf(stdout, "    ! %s\n", engine.SafeText(m.Warning))
+		// two spaces: a further line of a text begins with four
+		fmt.Fprintf(stdout, "  ! %s\n", engine.SafeText(m.Warning))
 	}
 }
 
@@ -265,13 +271,13 @@ func printChat(e *engine.Engine, key string, all bool) {
 			attached = fmt.Sprintf("; the archive attached to it is imported history %d", cs.Archive)
 		}
 		fmt.Fprintf(stdout, "== %s (%s) was deleted on the server; its history is kept as imported history %d (imported %d prints it)%s\n",
-			engine.SafeText(e.Title(key)), key[:6], cs.Archived, cs.Archived, attached)
+			chatName(e, key), key[:6], cs.Archived, cs.Archived, attached)
 		if stdout.err == nil {
 			e.MarkRead(key)
 		}
 		return
 	}
-	fmt.Fprintf(stdout, "== %s (%s)\n", engine.SafeText(e.Title(key)), key[:6])
+	fmt.Fprintf(stdout, "== %s (%s)\n", chatName(e, key), key[:6])
 	if cs != nil && cs.Deleted != "" {
 		fmt.Fprintf(stdout, "   ! %s; read only\n", cs.Deleted)
 	}
@@ -322,7 +328,7 @@ func printArchive(e *engine.Engine, key string) {
 	if h == nil {
 		return
 	}
-	fmt.Fprintf(stdout, "--- archive: %s, exported %s (imported history %d, read only) ---\n", engine.SafeText(h.Title), fmtTime(h.Exported), n)
+	fmt.Fprintf(stdout, "--- archive: %s, exported %s (imported history %d, read only) ---\n", nameText(h.Title), fmtTime(h.Exported), n)
 	if h.Deleted {
 		fmt.Fprintln(stdout, "   ! the chat was deleted on its server when it was exported")
 	}
@@ -343,10 +349,10 @@ func cmdSend(e *engine.Engine, a []string) error {
 		return err
 	}
 	if e.Queued(key) {
-		done(true, "the message to %s is queued", e.Title(key))
+		done(true, "the message to %s is queued", chatName(e, key))
 		return nil
 	}
-	done(false, "sent to %s", e.Title(key))
+	done(false, "sent to %s", chatName(e, key))
 	return nil
 }
 
@@ -358,10 +364,10 @@ func cmdListen(e *engine.Engine, a []string) error {
 	defer stop()
 	fmt.Fprintln(os.Stderr, "listening; Ctrl-C stops")
 	return e.Listen(ctx, func(key string, m *engine.ViewMsg) error {
-		printMsg(key, m, "["+engine.SafeText(e.Title(key))+"] ")
+		printMsg(key, m, "["+chatName(e, key)+"] ")
 		return stdout.err
 	}, func(key, w string) {
-		fmt.Fprintf(stdout, "[%s] ! %s\n", engine.SafeText(e.Title(key)), engine.SafeText(w))
+		fmt.Fprintf(stdout, "[%s] ! %s\n", chatName(e, key), engine.SafeText(w))
 	})
 }
 
@@ -429,11 +435,11 @@ func cmdContact(e *engine.Engine, a []string) error {
 		if err != nil {
 			return err
 		}
-		done(false, "joined the chat %s (%s)", e.Title(key), key[:6])
+		done(false, "joined the chat %s (%s)", chatName(e, key), key[:6])
 		if old := e.ReplacedChat(key); old != "" {
 			// plan 3.8: the client offers to show the old chat's history
 			fmt.Fprintf(os.Stderr, "It replaces the chat %s (%s). To show that chat's history above the new one: freesia-cli attach %s --from %s\n",
-				engine.SafeText(e.Title(old)), old[:6], key[:6], old[:6])
+				chatName(e, old), old[:6], key[:6], old[:6])
 		}
 		return nil
 	case "key":
@@ -465,11 +471,11 @@ func cmdContact(e *engine.Engine, a []string) error {
 		if err != nil {
 			return err
 		}
-		old := e.Title(key)
+		old := chatName(e, key)
 		if err := e.RenameContact(key, strings.Join(pos[1:], " ")); err != nil {
 			return err
 		}
-		done(e.PendingChanges() > 0, "renamed %s to %s", old, e.Title(key))
+		done(e.PendingChanges() > 0, "renamed %s to %s", old, chatName(e, key))
 		return nil
 	case "replace":
 		fs := flags("contact replace CHAT [--title T] [--via text|scan]")
@@ -519,7 +525,7 @@ func cmdHide(e *engine.Engine, a []string) error {
 	if err := e.Hide(key); err != nil {
 		return err
 	}
-	done(e.PendingChanges() > 0, "hid the chat %s", e.Title(key))
+	done(e.PendingChanges() > 0, "hid the chat %s", chatName(e, key))
 	return nil
 }
 
@@ -540,7 +546,7 @@ func cmdDelete(e *engine.Engine, a []string) error {
 	if err := e.Delete(key); err != nil {
 		return err
 	}
-	line := "deleted the chat " + e.Title(key) + " on the server"
+	line := "deleted the chat " + chatName(e, key) + " on the server"
 	if cs := e.Chat(key); cs != nil && cs.Archived > 0 {
 		line += fmt.Sprintf("; its history is kept as imported history %d, read only (imported %d prints it)", cs.Archived, cs.Archived)
 	}
@@ -587,7 +593,7 @@ func cmdExport(e *engine.Engine, a []string) error {
 			return err
 		}
 		fmt.Fprintf(os.Stderr, "WARNING: %s holds the history and %s as PLAINTEXT, without encryption: whoever reads the file reads the chat and its files. Keep it as safe as the device.\n", pos[1], files(n))
-		done(false, "wrote the history of %s with %s to %s", e.Title(key), files(n), pos[1])
+		done(false, "wrote the history of %s with %s to %s", chatName(e, key), files(n), pos[1])
 		return nil
 	}
 	data, err := e.ExportChat(key)
@@ -598,7 +604,7 @@ func cmdExport(e *engine.Engine, a []string) error {
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "WARNING: %s holds the history as PLAINTEXT, without encryption: whoever reads the file reads the chat. Keep it as safe as the device.\n", pos[1])
-	done(false, "wrote the history of %s to %s", e.Title(key), pos[1])
+	done(false, "wrote the history of %s to %s", chatName(e, key), pos[1])
 	return nil
 }
 
@@ -615,7 +621,7 @@ func cmdImport(e *engine.Engine, a []string) error {
 	if n := kept; n > 0 {
 		withFiles = " and " + files(n)
 	}
-	done(false, "imported %d: %s, %d messages%s, read only (imported %d prints it)", n, h.Title, h.Count, withFiles, n)
+	done(false, "imported %d: %s, %d messages%s, read only (imported %d prints it)", n, nameText(h.Title), h.Count, withFiles, n)
 	return nil
 }
 
@@ -666,7 +672,7 @@ func cmdImported(e *engine.Engine, a []string) error {
 				fmt.Fprintf(stdout, "%3d  (unreadable: %s)\n", it.N, engine.SafeText(it.Err))
 				continue
 			}
-			fmt.Fprintf(stdout, "%3d  %-6s  %s  %d messages, exported %s\n", it.N, engine.SafeText(it.Kind), engine.SafeText(it.Title), it.Messages, fmtTime(it.Exported))
+			fmt.Fprintf(stdout, "%3d  %-6s  %s  %d messages, exported %s\n", it.N, engine.SafeText(it.Kind), nameText(it.Title), it.Messages, fmtTime(it.Exported))
 		}
 		return nil
 	}
@@ -678,7 +684,7 @@ func cmdImported(e *engine.Engine, a []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "== %s (imported, read only, exported %s)\n", engine.SafeText(h.Title), fmtTime(h.Exported))
+	fmt.Fprintf(stdout, "== %s (imported, read only, exported %s)\n", nameText(h.Title), fmtTime(h.Exported))
 	if h.Deleted {
 		fmt.Fprintln(stdout, "   ! the chat was deleted on its server when it was exported")
 	}
@@ -709,7 +715,7 @@ func cmdAttach(e *engine.Engine, a []string) error {
 		if err != nil {
 			return err
 		}
-		done(false, "kept the history of %s as imported history %d and attached it to %s as an archive; read %s --all shows it", e.Title(old), n, e.Title(key), key[:6])
+		done(false, "kept the history of %s as imported history %d and attached it to %s as an archive; read %s --all shows it", chatName(e, old), n, chatName(e, key), key[:6])
 		return nil
 	}
 	if len(pos) != 2 {
@@ -727,7 +733,7 @@ func cmdAttach(e *engine.Engine, a []string) error {
 	if err != nil {
 		return err
 	}
-	line := fmt.Sprintf("attached the imported history %d (%s) to %s as an archive; read %s --all shows it", n, h.Title, e.Title(key), key[:6])
+	line := fmt.Sprintf("attached the imported history %d (%s) to %s as an archive; read %s --all shows it", n, nameText(h.Title), chatName(e, key), key[:6])
 	if prev != 0 && prev != n {
 		line += fmt.Sprintf(" in place of %d", prev)
 	}
@@ -748,7 +754,7 @@ func cmdDetach(e *engine.Engine, a []string) error {
 	if err != nil {
 		return err
 	}
-	done(false, "detached the archive (imported history %d) from %s; the imported history stays", n, e.Title(key))
+	done(false, "detached the archive (imported history %d) from %s; the imported history stays", n, chatName(e, key))
 	return nil
 }
 
@@ -783,7 +789,7 @@ func cmdSearch(e *engine.Engine, a []string) error {
 		hits = hits[len(hits)-searchShown:]
 	}
 	for _, h := range hits {
-		printMsg(h.Chat, h.Msg, "["+engine.SafeText(e.Title(h.Chat))+"] ")
+		printMsg(h.Chat, h.Msg, "["+chatName(e, h.Chat)+"] ")
 	}
 	return nil
 }

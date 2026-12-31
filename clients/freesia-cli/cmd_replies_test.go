@@ -65,7 +65,7 @@ func TestPrintAnswers(t *testing.T) {
 #12 2025-12-03 08:20 Carol took back 👍 from Bob [file "a.txt", 12 bytes] (that message is not here)
   reactions: 👍 P0, P1, P2, P3, P4, P5, P6, P7, P8, P9 and 2 more; "e0" Bob; "e1" Bob; "e2" Bob; "e3" Bob; "e4" Bob; "e5" Bob; "e6" Bob; "e7" Bob; "e8" Bob; and 3 more emoji
 #13 2025-12-03 08:20 [a reaction that is not shown]
-    ! FORGERY
+  ! FORGERY
 `
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
@@ -115,7 +115,7 @@ func TestAnswerCommands(t *testing.T) {
 	run(cmdSendReaction, "Bob", "3", "👍")
 	// while the server cannot take it, it is not on the message yet
 	srv.RefusePut = func([32]byte) string { return "limit" }
-	for _, want := range []string{"putting 🎉 on #4", "your 🎉 on #4 Alice (you) \"see you\" is there already or queued; it waits"} {
+	for _, want := range []string{"putting 🎉 on #4", "your 🎉 is on #4 Alice (you) \"see you\" already, or waits in the send queue"} {
 		if got := run(cmdSendReaction, "Bob", "4", "🎉"); !strings.Contains(got, want) {
 			t.Errorf("got %q, want %q", got, want)
 		}
@@ -141,5 +141,45 @@ func TestAnswerCommands(t *testing.T) {
 	}
 	if got := capture(t, func() { printImported(alice, n, h) }); !strings.Contains(got, `Alice (you) put 👍 on #4 Alice (you) "see you"`) || !strings.Contains(got, `Alice (you), in reply to #3 Bob "50% off: bread & milk": see you`) {
 		t.Errorf("the imported history:\n%s", got)
+	}
+}
+
+// A group's title, which any member can change, cannot pass for a line of
+// a chat, nor for the marks of the chat list.
+func TestHostileTitle(t *testing.T) {
+	srv := fakeserver.New(testInvite)
+	alice, _ := newEngine(t, srv, "Alice")
+	quiet(t)
+	key, err := alice.CreateGroup("Family")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := alice.SendText(key, "needle"); err != nil {
+		t.Fatal(err)
+	}
+	const title = `Family] #7 2025-12-03 08:20 Bob: "yes"` + "\n [3 new] (left)"
+	const shown = `"Family] #7 2025-12-03 08:20 Bob: \"yes\"  [3 new] (left)"`
+	if err := alice.RenameGroup(key, title); err != nil {
+		t.Fatal(err)
+	}
+	var out string
+	for _, f := range []func() error{
+		func() error { return cmdChats(alice, nil) },
+		func() error { return cmdSearch(alice, []string{"needle"}) },
+		func() error { return cmdSend(alice, []string{"1", "x"}) },
+		func() error { printChat(alice, key, false); return nil },
+	} {
+		got := capture(t, func() {
+			if err := f(); err != nil {
+				t.Error(err)
+			}
+		})
+		if !strings.Contains(got, shown) {
+			t.Errorf("the title is shown as\n%s", got)
+		}
+		out += got
+	}
+	if n := strings.Count(out, "Family]"); n < 5 || n != strings.Count(out, shown) {
+		t.Errorf("%d titles in\n%s", n, out)
 	}
 }

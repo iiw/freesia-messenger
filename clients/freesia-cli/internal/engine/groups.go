@@ -243,7 +243,7 @@ func validTag(gr *proto.GroupRecord, ak [32]byte) bool {
 func (tc *tagCheck) judge(f string, T []string, mayBeFirm bool, vm *ViewMsg) bool {
 	bd := tc.bind[f]
 	if bd != nil && bd.contested {
-		vm.Warning = "CONTESTED: several of your contacts wrote as this member: " + tc.names(keysOf(bd.contacts))
+		vm.Warning = "CONTESTED: several of your contacts wrote as this member: " + tc.shown(keysOf(bd.contacts))
 		vm.WarnCode = WarnContested
 		return false
 	}
@@ -285,7 +285,7 @@ func (tc *tagCheck) judge(f string, T []string, mayBeFirm bool, vm *ViewMsg) boo
 		vm.Confirmed = true
 		return true
 	case elsewhere || bd.firm:
-		vm.Warning = "FORGERY: " + tc.names(T) + " wrote this in the name of another member"
+		vm.Warning = "FORGERY: " + tc.shown(T) + " wrote this in the name of another member"
 		vm.WarnCode = WarnForgery
 		return false
 	}
@@ -293,7 +293,7 @@ func (tc *tagCheck) judge(f string, T []string, mayBeFirm bool, vm *ViewMsg) boo
 	for _, c := range T {
 		bd.contacts[c] = true
 	}
-	vm.Warning = "CONTESTED: several of your contacts wrote as this member: " + tc.names(keysOf(bd.contacts))
+	vm.Warning = "CONTESTED: several of your contacts wrote as this member: " + tc.shown(keysOf(bd.contacts))
 	vm.WarnCode = WarnContested
 	tc.v.Warnings = append(tc.v.Warnings, vm.Warning)
 	return false
@@ -426,7 +426,7 @@ func (e *Engine) groupView(key string) *GroupView {
 			vm.Warning = "FORGERY: someone wrote this in your name"
 			vm.WarnCode = WarnForgeryOwnName
 			if len(T) > 0 {
-				vm.Warning += "; it carries valid tags of " + tc.names(T)
+				vm.Warning += "; it carries valid tags of " + tc.shown(T)
 			}
 		default:
 			firm := first && m.Type == proto.TypeHello && m.Valid && (cs.MinMissing == 0 || cs.MinMissing > r.Seq)
@@ -633,13 +633,13 @@ func (e *Engine) MemberLines(key string) ([]string, error) {
 		case m.Contested:
 			var ts []string
 			for _, k := range m.Bound {
-				ts = append(ts, titles[k])
+				ts = append(ts, ShowName(titles[k]))
 			}
 			how = "CONTESTED between your contacts " + strings.Join(ts, ", ")
 		case len(m.Bound) > 0:
 			var ts []string
 			for _, k := range m.Bound {
-				ts = append(ts, titles[k])
+				ts = append(ts, ShowName(titles[k]))
 			}
 			kind := "provisionally"
 			if m.Firm {

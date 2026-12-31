@@ -57,6 +57,14 @@ func about(o *engine.OriginalView, fragment string) string {
 	return number + engine.SafeText(o.Author) + " " + says + missing
 }
 
+// nameText is a name or a title in a line of output, which it cannot
+// pass for another part of.
+func nameText(s string) string { return engine.SafeText(engine.ShowName(s)) }
+
+// chatName is the title of a chat in a line of output: anyone in a group can
+// change the group's.
+func chatName(e *engine.Engine, key string) string { return nameText(e.Title(key)) }
+
 // aboutMsg is about for a message of a chat.
 func aboutMsg(m *engine.ViewMsg, fragment string) string {
 	return about(&engine.OriginalView{Seq: m.Seq, Author: m.Author, Original: m.Msg.Copy()}, fragment)
@@ -114,10 +122,10 @@ func printReactions(m *engine.ViewMsg) {
 // or, while it waits, queued, and what it refers to.
 func doneAnswer(e *engine.Engine, key, queued, sent, what string) {
 	if e.Queued(key) {
-		done(true, "%s %s in %s is queued", queued, what, e.Title(key))
+		done(true, "%s %s in %s is queued", queued, what, chatName(e, key))
 		return
 	}
-	done(false, "%s %s in %s", sent, what, e.Title(key))
+	done(false, "%s %s in %s", sent, what, chatName(e, key))
 }
 
 func cmdSendReply(e *engine.Engine, a []string) error {
@@ -182,7 +190,7 @@ func cmdSendReaction(e *engine.Engine, a []string) error {
 	what := aboutMsg(to, "")
 	switch {
 	case !sent && e.Queued(key):
-		done(true, "your %s on %s is there already or queued", emoji, what)
+		done(false, "your %s is on %s already, or waits in the send queue", emoji, what)
 	case !sent:
 		done(false, "your %s is on %s already", emoji, what)
 	case *removeIt:

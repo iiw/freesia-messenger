@@ -362,7 +362,7 @@ func (e *Engine) memberLabel(v *GroupView, f string) string {
 	var ts []string
 	for _, k := range m.Bound {
 		if titles[k] != "" {
-			ts = append(ts, titles[k])
+			ts = append(ts, ShowName(titles[k]))
 		}
 	}
 	if len(ts) > 0 {

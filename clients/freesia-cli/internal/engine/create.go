@@ -413,12 +413,20 @@ func (e *Engine) joinChat(secret []byte, server, kind string, newEntry func(key 
 		return "", fmt.Errorf("the %s was not added to the blob", noun)
 	}
 	cs.Following = true
-	needHello := !e.hasHello(key, en.Me, true)
+	needHello := !e.hasHello(key, en.Me, true) && !e.queuedFor(key, PurposeHello)
 	if kind == proto.EntryGroup {
-		// a leave that waits makes the user no member once it is stored
-		needHello = !e.GroupView(key).IsMember(en.Me) || e.queuedFor(key, PurposeLeave)
+		// the last of what waits decides whether the user is a member once
+		// all is stored
+		switch e.lastWaiting(key)[string(en.Me)] {
+		case PurposeLeave:
+			needHello = true
+		case PurposeHello:
+			needHello = false
+		default:
+			needHello = !e.GroupView(key).IsMember(en.Me)
+		}
 	}
-	if needHello && !e.queuedFor(key, PurposeHello) {
+	if needHello {
 		if err := e.queueMessage(key, proto.HelloJSON(randomID(), e.nowMS(), en.Me, e.Blob().Name), proto.TypeHello, PurposeHello); err != nil {
 			return "", err
 		}

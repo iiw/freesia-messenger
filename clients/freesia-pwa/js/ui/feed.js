@@ -36,6 +36,9 @@ const MEDIA_WAIT = 250;
 
 const MEDIA_WAIT_COUNT = 12;
 
+// How much of the chips of a message must be below the header and in view to count as seen (px).
+const CHIP_SEEN = 16;
+
 /**
  * The scrolling of the feed, in its own scroller (`sc`), never the page's.
  * One rule: when the part of the feed in view changes height (the keyboard
@@ -759,8 +762,8 @@ export function feedView(app, chatId, { group, focus, startText, cover, writable
 /**
  * The button that leads to messages with reactions the user has not seen,
  * over "↓": {el, add(seq), look()}. `first`: the reactions unread when the
- * chat was opened. A message in view counts as seen; seen() is called once
- * none waits.
+ * chat was opened. Chips in view once the feed rests count as seen; seen()
+ * is called once none waits.
  */
 function reactionJump(app, sc, cover, first, elementOf, goTo, seen) {
   const waiting = new Set(first.map((x) => x.seq));
@@ -783,27 +786,36 @@ function reactionJump(app, sc, cover, first, elementOf, goTo, seen) {
     show();
     if (!waiting.size) seen();
   };
-  const look = () => {
-    if (!waiting.size || document.visibilityState !== 'visible') return;
-    const top = sc.getBoundingClientRect().top;
-    const bottom = top + sc.clientHeight - cover();
-    for (const seq of waiting) {
-      const li = elementOf(seq);
-      // reactions on a message that is not in the chat, all taken back: nothing is left to see
-      if (li === null) waiting.delete(seq);
-      const r = li?.getBoundingClientRect();
-      // the chips are at the bottom of the bubble
-      if (r?.height && r.bottom > top && r.bottom <= bottom + 1) waiting.delete(seq);
+  const check = () => {
+    if (!waiting.size) return;
+    if (document.visibilityState === 'visible') {
+      const box = sc.getBoundingClientRect().top;
+      const top = box + (parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0); // under the header
+      const bottom = box + sc.clientHeight - cover();
+      for (const seq of waiting) {
+        const li = elementOf(seq);
+        // reactions on a message that is not in the chat, all taken back: nothing is left to see
+        if (li === null) waiting.delete(seq);
+        const r = (li?.querySelector(':scope > .reactions') ?? li)?.getBoundingClientRect();
+        if (r?.height && r.bottom - CHIP_SEEN >= top && r.bottom <= bottom + 1) waiting.delete(seq);
+      }
     }
     show();
     if (!waiting.size) seen();
   };
+  // What the feed flies past was not seen: looked at once it rests.
+  let rest;
+  const look = () => {
+    clearTimeout(rest);
+    rest = setTimeout(check, SCROLL_REST);
+  };
+  app.onLeave(() => clearTimeout(rest));
   sc.addEventListener('scroll', look, { passive: true });
   app.on(document, 'visibilitychange', look);
   return {
     el, look,
     waiting: () => waiting.size > 0,
-    add(seq) { waiting.delete(seq); waiting.add(seq); show(); },
+    add(seq) { waiting.delete(seq); waiting.add(seq); look(); },
     saw,
   };
 }

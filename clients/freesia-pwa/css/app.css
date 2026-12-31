@@ -549,6 +549,8 @@
     gap: var(--space-3);
     padding-inline: var(--page-pad);
     padding-block: calc(var(--bar-h, 3.5rem) + var(--space-3)) 0;
+    /* what is scrolled into view (the focus, a jump) is not under them */
+    scroll-padding-block: var(--bar-h, 3.5rem) var(--composer-h, 3.5rem);
   }
   /* The room under the feed for the composer is a box, not the scroller's
      bottom padding: WebKit left that padding out of what scrolls when the

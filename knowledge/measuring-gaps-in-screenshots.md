@@ -21,4 +21,6 @@ Values of a text with a reaction, in px (2026-12-31): letters to chip 5, chip 24
 
 ## How to verify
 
-`document.elementFromPoint` over a vertical line through the chip counts the px that react to a press: at least 40.
+`document.elementFromPoint` over a vertical line through the chip counts the px that react to a press: 34 (2 above the chip, 8 below it).
+
+Also tap every 4 px down through the bubble (`page.touchscreen.tap`) and note what opens. The browser moves a tap by some 6 px to the nearest button, so an area of a button that reaches 8 px into the text takes the whole lower half of a one-line message: a tap on the words opened the list of reactions instead of the menu of the message. A press area grows away from the text, not over it.

@@ -291,13 +291,13 @@ test('unread: a reaction counts, also one taken back, and says which message it 
   await settled(Bob, Alice, chatId);
   let c = Alice.getChat(chatId);
   assert.equal(c.unread, 2);
-  assert.deepEqual(c.preview, { type: 'reaction', text: HEART, on: true });
+  assert.deepEqual(c.preview, { type: 'reaction', text: HEART, on: true, of: 'one' });
   assert.deepEqual(c.reacted.map((r) => [r.seq, r.emoji, r.on]), [[one.seq, THUMB, true], [one.seq, HEART, true]]);
   await Bob.react(chatId, one.id, THUMB, false);
   await settled(Bob, Alice, chatId);
   c = Alice.getChat(chatId);
   assert.equal(c.unread, 3);
-  assert.deepEqual(c.preview, { type: 'reaction', text: THUMB, on: false });
+  assert.deepEqual(c.preview, { type: 'reaction', text: THUMB, on: false, of: 'one' });
   assert.deepEqual(c.reacted.map((r) => [r.emoji, r.on]), [[HEART, true], [THUMB, false]]);
   await Alice.markRead(chatId);
   c = Alice.getChat(chatId);

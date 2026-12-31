@@ -703,7 +703,7 @@
   /* The reactions on a message (reactionBar() in js/ui/answers.js), right
      under its text; the time stands at the end of their row. */
   .reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-block-start: 0.375rem; -webkit-user-select: none; user-select: none; clear: both; }
-  .text + .reactions { margin-block-start: 0.125rem; }
+  .msg:not(.has-media) > :is(.text, .file) + .reactions { margin-block-start: 0.125rem; }
   .reaction {
     all: unset;
     box-sizing: border-box;
@@ -724,8 +724,8 @@
   }
   /* the height above, not the least height of the app's other buttons */
   button.reaction { min-block-size: 0; cursor: pointer; }
-  /* a touch area taller than the chip */
-  button.reaction::after { content: ""; position: absolute; inset: -0.5rem -0.125rem -0.625rem; }
+  /* a touch area taller than the chip, but not over the text: a tap there opens the menu of the message */
+  button.reaction::after { content: ""; position: absolute; inset: -0.125rem -0.125rem -0.625rem; }
   button.reaction:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
   .reaction.own { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, var(--background)); }
   .reaction > .emoji { font-size: 0.9375rem; line-height: 1.375rem; overflow: hidden; text-overflow: ellipsis; }
@@ -735,10 +735,14 @@
   .reaction.gone { border-style: dashed; }
   .emoji.gone::before, .reaction.gone::before { content: ""; position: absolute; inset-inline: 0.375rem; inset-block-start: 50%; border-block-start: 2px solid currentColor; rotate: -12deg; }
   .reaction-groups { overflow-y: auto; max-block-size: 60dvh; padding: var(--space-1) var(--space-3); scroll-padding-block: var(--space-1); /* room for the ring of the focus */ display: flex; flex-direction: column; gap: var(--space-3); }
-  .reaction-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-  .reaction-head > .emoji { font-size: 1.5rem; }
-  .menu .reaction-head > button { inline-size: auto; margin-inline-start: auto; }
-  .reaction-groups ul { list-style: none; margin: 0; padding: 0; }
+  /* one row: the emoji, the number, the names, the button; the names take a row of their own when it is too narrow */
+  .reaction-groups section { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--space-2); line-height: 1.5rem; }
+  .reaction-groups section > * { padding-block: 0.5rem; }
+  .reaction-groups section > .emoji { font-size: 1.5rem; }
+  .reaction-groups section > .n { min-inline-size: 1.25rem; }
+  .menu .reaction-groups button { inline-size: auto; margin-inline-start: auto; }
+  .reaction-groups section > ul { flex: 1 1 6rem; min-inline-size: 0; list-style: none; margin: 0; padding: var(--space-1) 0; }
+  .reaction-groups .badge { white-space: normal; }
   .reaction-groups li { margin: 0; padding-block: var(--space-1); overflow-wrap: anywhere; }
 
   /* Reply and the menu of a message, beside its bubble, while the mouse is
@@ -1079,7 +1083,9 @@
   .quick-emoji, .emoji-tabs, .emoji-tones { flex-wrap: wrap; }
   .quick-emoji { display: flex; justify-content: space-between; gap: var(--space-1); }
   .menu .quick-emoji > button { flex: 1 0 2.25rem; min-inline-size: 0; block-size: 2.75rem; }
-  .quick-emoji > button.icon { font-size: 1.5rem; color: var(--muted-foreground); }
+  .quick-emoji > button.icon { font-size: 1.25rem; color: var(--foreground); }
+  /* a round button, not one more face in the row */
+  .quick-emoji .round { flex: none; display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: 50%; background: color-mix(in srgb, var(--foreground) 9%, transparent); }
   button.emoji[aria-pressed=true] { background: color-mix(in srgb, var(--primary) 18%, transparent); }
   .emoji-tabs, .emoji-tones { display: flex; justify-content: space-between; }
   .menu :is(.emoji-tabs, .emoji-tones) > button { flex: 1 0 1.875rem; min-inline-size: 0; font-size: 1.25rem; }

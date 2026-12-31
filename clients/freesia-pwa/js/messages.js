@@ -257,7 +257,7 @@ export const isNews = (msg) => isShown(msg) || (msg.valid && msg.type === 'react
 /** The chat list's preview of a stored message. */
 export function previewOf(m) {
   if (['text', 'reply', 'quote'].includes(m.type)) return { type: 'text', text: m.text.slice(0, 200) };
-  if (m.type === 'reaction') return { type: 'reaction', text: m.emoji, on: m.on };
+  if (m.type === 'reaction') return { type: 'reaction', text: m.emoji, on: m.on, of: (m.original?.text ?? m.original?.name)?.slice(0, 200) };
   if (m.type === 'file') return { type: 'file', name: m.file?.name?.slice(0, 200) };
   if (m.type === 'invite') return { type: 'invite', title: m.invite?.title?.slice(0, 200) };
   if (!m.known) return { type: 'unknown' };

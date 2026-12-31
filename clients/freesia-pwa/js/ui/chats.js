@@ -19,14 +19,15 @@ function badges(c) {
   return out;
 }
 
-/** The last message of a chat in its row; of a reaction the emoji alone, crossed out when it was taken back. */
+/** The last message of a chat in its row; of a reaction the emoji, crossed out when it was taken back, and the text it is on. */
 function preview(c) {
   const p = c.preview;
   const attrs = { class: 'chat-preview text-light' };
   if (p?.type !== 'reaction') return userText('span', previewText(c), attrs);
   const emoji = reactionText(p.text);
   const words = p.on === false ? t('Reaction taken back: {emoji}', { emoji }) : t('Reaction: {emoji}', { emoji });
-  return h('span', attrs, h('span', { class: p.on === false ? 'emoji gone' : 'emoji', role: 'img', 'aria-label': words, title: words }, emoji));
+  // cut at the end of the text, whichever way it is read
+  return h('span', { ...attrs, dir: p.of ? 'auto' : null }, h('span', { class: p.on === false ? 'emoji gone' : 'emoji', role: 'img', 'aria-label': words, title: words }, emoji), p.of ? ` “${p.of}”` : '');
 }
 
 function previewText(c) {

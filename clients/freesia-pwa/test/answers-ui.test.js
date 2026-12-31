@@ -225,6 +225,7 @@ test('the emoji offered first are the ones used last', async () => {
   const kept = new Map([['emojiRecent', ['nonsense', 7, '🎉']]]);
   const client = { getLocal: async (k) => kept.get(k), setLocal: async (k, v) => { kept.set(k, v); } };
   assert.deepEqual(await quickEmoji(client), ['🎉', '👍', '❤️', '😂', '😮', '😢']);
+  assert.deepEqual(await quickEmoji(client, ['😢', '🚀', 'no emoji']), ['😢', '🚀', '🎉', '👍', '❤️', '😂'], 'the user\'s own are always there to be taken back');
   await usedEmoji(client, '👍');
   await usedEmoji(client, '🥾');
   assert.deepEqual(kept.get('emojiRecent'), ['🥾', '👍', '🎉']);

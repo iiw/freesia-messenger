@@ -28,9 +28,9 @@ async function recent(client) {
   return Array.isArray(list) ? list.filter((e) => typeof e === 'string' && qualify(e) === e) : [];
 }
 
-/** The emoji offered first: the ones used last, filled up with the usual ones. */
-export async function quickEmoji(client) {
-  return [...new Set([...await recent(client), ...DEFAULTS])].slice(0, QUICK);
+/** The emoji offered first: `own`, which the user has put on the message, then the ones used last, filled up with the usual ones. */
+export async function quickEmoji(client, own = []) {
+  return [...new Set([...own.filter((e) => qualify(e) === e), ...await recent(client), ...DEFAULTS])].slice(0, QUICK);
 }
 
 /** Notes that the user put `emoji`. */
@@ -127,9 +127,9 @@ export function cellBeside(grids, g, i, columns, down) {
 /**
  * The sheet with all emoji, one group under the other, the ones used last on
  * top; a row of buttons leads to each group. Resolves with the emoji chosen,
- * or undefined.
+ * or undefined. `own`: the ones the user has put, marked.
  */
-export async function pickEmoji(app) {
+export async function pickEmoji(app, own = []) {
   const { client } = app;
   const last = (await recent(client)).slice(0, RECENT_SHOWN);
   let tone = Number(await client.getLocal(TONE).catch(() => 0)) || 0;
@@ -143,7 +143,7 @@ export async function pickEmoji(app) {
     const toneRow = h('div', { class: 'emoji-tones', role: 'group', 'aria-label': t('Skin tone') });
     const filled = () => groups.filter((g) => g.grid);
     const keys = gridArrows(list, () => { fill(); return groups.map((g) => g.grid); });
-    const cells = (g) => g.list().map((e) => h('button', { type: 'button', class: 'ghost emoji', tabindex: -1, onclick: () => close(e) }, e));
+    const cells = (g) => g.list().map((e) => h('button', { type: 'button', class: 'ghost emoji', tabindex: -1, 'aria-pressed': own.includes(e) ? 'true' : null, onclick: () => close(e) }, e));
     /** Puts the next `count` groups into the list. */
     const fill = (count = Infinity) => {
       for (const g of groups.filter((x) => !x.grid).slice(0, count)) {

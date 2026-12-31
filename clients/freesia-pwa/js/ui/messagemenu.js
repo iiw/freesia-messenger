@@ -116,9 +116,11 @@ export async function messageMenu(feed, m) {
   const answers = live && takesAnswer(m);
   const reacts = live && takesReaction(m);
   const mine = groupReactions(m.reactions).filter((g) => g.own);
+  const ownOf = (e) => mine.find((g) => g.key === e);
+  const toggle = (e) => { const own = ownOf(e); feed.react(m, own ? own.emoji : e, !own); };
   const here = feed.app.current;
   opening = true;
-  const quick = reacts ? await quickEmoji(client).catch(() => []) : [];
+  const quick = reacts ? await quickEmoji(client, mine.map((g) => g.key)).catch(() => []) : [];
   opening = false;
   if (feed.app.current !== here) return;
   const text = typeof m.text === 'string' && m.type !== 'reaction' ? m.text : null;
@@ -133,13 +135,10 @@ export async function messageMenu(feed, m) {
     return h('div', { class: 'menu' },
       h('h3', { dir: 'auto', class: 'menu-message' }, shorten(text ?? m.file?.name ?? t('Reactions'), 80)),
       reacts ? h('div', { class: 'quick-emoji', role: 'group', 'aria-label': t('Reactions') },
-        quick.map((e) => {
-          const own = mine.find((g) => g.key === e);
-          return h('button', { type: 'button', class: 'ghost emoji', 'aria-pressed': String(!!own), onclick: () => close(() => feed.react(m, own ? own.emoji : e, !own)) }, e);
-        }),
-        iconButton(t('More emoji'), icon('smiley'), { class: 'icon ghost', onclick: next(async () => {
-          const e = await pickEmoji(feed.app);
-          if (e) feed.react(m, e, true);
+        quick.map((e) => h('button', { type: 'button', class: 'ghost emoji', 'aria-pressed': String(!!ownOf(e)), onclick: () => close(() => toggle(e)) }, e)),
+        iconButton(t('More emoji'), h('span', { class: 'round' }, icon('plus')), { class: 'icon ghost', onclick: next(async () => {
+          const e = await pickEmoji(feed.app, mine.map((g) => g.key));
+          if (e) toggle(e);
         }) })) : null,
       h('div', { class: 'menu-rows' },
         answers ? row(t('Reply'), now(() => feed.answer(m))) : null,

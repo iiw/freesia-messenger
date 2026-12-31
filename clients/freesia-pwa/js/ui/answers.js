@@ -236,16 +236,15 @@ export function reactionSheet(feed, m, key) {
         // what no emoji is can be taken back, not put
         const known = qualify(g.key) !== null;
         return h('section', null,
-          h('div', { class: 'reaction-head' },
-            h('span', { class: 'emoji' }, reactionText(g.key)),
-            h('span', { class: 'text-light' }, String(g.list.length)),
-            can && (g.own || known)
-              ? h('button', { type: 'button', 'data-variant': 'secondary', 'aria-label': `${g.own ? t('Take back') : t('Add yours')} ${reactionText(g.key)}`, onclick: () => { close(); feed.react(m, g.emoji, !g.own); } }, g.own ? t('Take back') : t('Add yours'))
-              : null),
+          h('span', { class: 'emoji' }, reactionText(g.key)),
+          h('span', { class: 'n text-light' }, String(g.list.length)),
           h('ul', null, g.list.map((e) => h('li', null,
             feed.group && !e.own ? memberPicture(feed.app.client, feed.chatId, e.from) : null,
             userText('span', whoPut(feed, e)),
-            doubtful(e) && !e.third ? [' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed'))] : null))));
+            doubtful(e) && !e.third ? [' ', h('span', { class: 'badge', 'data-variant': 'warning' }, t('author not confirmed'))] : null))),
+          can && (g.own || known)
+            ? h('button', { type: 'button', 'data-variant': 'secondary', 'aria-label': `${g.own ? t('Take back') : t('Add yours')} ${reactionText(g.key)}`, onclick: () => { close(); feed.react(m, g.emoji, !g.own); } }, g.own ? t('Take back') : t('Add yours'))
+            : null);
       })),
       h('button', { type: 'button', 'data-variant': 'secondary', onclick: () => close() }, t('Close')));
   }, feed.app);

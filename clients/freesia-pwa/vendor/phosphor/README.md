@@ -27,6 +27,8 @@ Only the icons the client uses are copied, all in the regular weight, into one s
 | `users-three` | A group in the chat list |
 | `x` | Close the media viewer |
 | `play` | A video in the feed |
+| `smiley` | The button that leads to new reactions |
+| `plus` | All emoji, after the six offered first |
 | `arrow-bend-up-left` | Reply; quote the selected part (mirrored for right-to-left languages) |
 | `smiley` | All emoji; go to messages with new reactions |
 | `caret-left` | The previous picture or video in the viewer (mirrored for right-to-left languages) |
